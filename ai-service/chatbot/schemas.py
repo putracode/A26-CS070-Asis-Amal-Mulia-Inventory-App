@@ -1,0 +1,24 @@
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant", "system"]
+    content: Any
+
+
+class ChatRequest(BaseModel):
+    question: str | None = Field(default=None, min_length=1, max_length=1000)
+    messages: list[ChatMessage] | None = None
+    session_id: str = Field(default="default-session", min_length=1, max_length=100)
+    user_id: str = Field(default="default-user", min_length=1, max_length=100)
+    stock_context: list[dict[str, Any]] | None = None
+    auth_token: str | None = None
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    session_id: str
