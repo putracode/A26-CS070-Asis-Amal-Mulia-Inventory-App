@@ -22,3 +22,8 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local AI agent configs
+.agents/
+.claude/
+skills-lock.json
