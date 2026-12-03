@@ -1,0 +1,143 @@
+import { useEffect, useRef } from "react";
+import { Link, NavLink } from "react-router-dom";
+import { ChevronRight, LogOut, Sparkles, X } from "lucide-react";
+import { Badge } from "./ui";
+import { navGroups } from "../data/nav";
+import { storeStatus } from "../data/mock";
+import { cx } from "../lib/ui-helpers";
+
+const CLOSE_MS = 200;
+
+/**
+ * Mobile navigation drawer (design "Mobile · Variasi Navigasi", variant E).
+ * A modal <dialog>: the browser traps focus, makes the page inert, handles
+ * Escape and returns focus to the menu button on close.
+ */
+export default function NavDrawer({ id, open, onClose, onClosed, user, items, onAskAssistant, onSignOut }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (open) {
+      delete dialog.dataset.closing;
+      if (!dialog.open) dialog.showModal();
+      return;
+    }
+    if (!dialog.open) return;
+    // Play the exit, then close for real.
+    dialog.dataset.closing = "";
+    const t = setTimeout(() => {
+      dialog.close();
+      delete dialog.dataset.closing;
+      onClosed?.();
+    }, CLOSE_MS);
+    return () => clearTimeout(t);
+    // onClosed is read when the timer fires; re-running on its identity would restart the exit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const item = "flex w-full items-center gap-3 rounded-md px-3 py-[11px] text-left text-body";
+
+  return (
+    <dialog
+      id={id}
+      ref={ref}
+      aria-label="Menu"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // Only the backdrop reports the dialog itself as the target.
+      onClick={(e) => e.target === ref.current && onClose()}
+      className="drawer fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(316px,calc(100vw-3rem))] max-w-none border-0 bg-surface p-0 text-fg shadow-panel"
+    >
+      <div className="flex h-full flex-col gap-[18px] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+        <div className="flex items-center gap-3 pl-1">
+          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-small font-bold text-brand">
+            {user.initials}
+          </span>
+          <p className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="truncate text-title-sm font-bold">{user.name}</span>
+            <span className="text-small text-fg-secondary">{user.roleLabel} · Amal Mulia</span>
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup menu"
+            className="grid size-[34px] shrink-0 place-items-center rounded-md bg-muted text-fg"
+          >
+            <X size={17} aria-hidden />
+          </button>
+        </div>
+
+        <Link to="/penjualan" onClick={onClose} className="on-dark flex items-center gap-3 rounded-lg bg-brand-strong p-3.5">
+          <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+            <span className="flex items-center gap-1.5 text-small font-semibold text-brand-accent">
+              <span aria-hidden className="size-[7px] rounded-full bg-brand-accent" />
+              {storeStatus.label}
+            </span>
+            <span className="tabular text-title font-bold text-fg-on-brand">{storeStatus.today}</span>
+            <span className="sr-only">Lihat penjualan hari ini</span>
+          </span>
+          <ChevronRight size={18} aria-hidden className="shrink-0 text-brand-tint" />
+        </Link>
+
+        <nav aria-label="Menu utama" className="-mx-1 flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto overscroll-contain px-1">
+          {navGroups.map((group) => {
+            const groupItems = items.filter((i) => i.group === group);
+            if (group === "Analisis") groupItems.push({ assistant: true });
+            if (!groupItems.length) return null;
+            return (
+              <section key={group} aria-labelledby={`laci-${group}`} className="flex flex-col gap-1.5">
+                <h2 id={`laci-${group}`} className="eyebrow px-0.5 pb-1">
+                  {group}
+                </h2>
+                <ul className="flex flex-col gap-0.5">
+                  {groupItems.map((i) =>
+                    i.assistant ? (
+                      <li key="asisten">
+                        <button type="button" onClick={onAskAssistant} className={cx(item, "row-hover font-medium")}>
+                          <Sparkles size={19} aria-hidden className="shrink-0 text-fg-secondary" />
+                          Asisten AI
+                        </button>
+                      </li>
+                    ) : (
+                      <li key={i.to}>
+                        <NavLink
+                          to={i.to}
+                          onClick={onClose}
+                          className={({ isActive }) => cx(item, isActive ? "bg-brand-soft font-bold text-brand" : "row-hover font-medium")}
+                        >
+                          {({ isActive }) => (
+                            <>
+                              <i.icon size={19} aria-hidden className={cx("shrink-0", isActive ? "text-brand" : "text-fg-secondary")} />
+                              <span className="min-w-0 flex-1">{i.drawerLabel ?? i.label}</span>
+                              {i.badge && (
+                                <Badge tone={i.badge.tone}>
+                                  <span aria-hidden>{i.badge.text}</span>
+                                  <span className="sr-only">{i.badge.srText}</span>
+                                </Badge>
+                              )}
+                            </>
+                          )}
+                        </NavLink>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </section>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-3 border-t border-line pt-3">
+          <button type="button" onClick={onSignOut} className={cx(item, "row-hover flex-1 font-semibold text-danger")}>
+            <LogOut size={18} aria-hidden className="shrink-0" />
+            Keluar
+          </button>
+          <span className="pr-1 text-small text-fg-secondary">v1.0</span>
+        </div>
+      </div>
+    </dialog>
+  );
+}

@@ -1,0 +1,517 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..600&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens from the "asis amal" design file. Primitives first,
+   semantic roles second; components only use the semantic names. */
+:root {
+  --sage-25: #f8f9f6;
+  --sage-50: #f5f6f2;
+  --sage-100: #eef0ea;
+  --sage-150: #e8ece1;
+  --sage-200: #dcdfd6;
+  --sage-300: #dad7cd;
+  --sage-400: #a3b18a;
+  --sage-500: #588157;
+  --sage-600: #3a5a40;
+  --sage-700: #344e41;
+  --sage-900: #1e2a22;
+  --gray-300: #b6bbb2;
+  --gray-400: #8e948b;
+  --gray-600: #646b63;
+  --white: #ffffff;
+  --red-25: #fff7f7;
+  --red-50: #fdebeb;
+  --red-600: #d63939;
+  --orange-50: #fff1e6;
+  --orange-700: #c2410c;
+  --sand-100: #e7e7db;
+  --sand-200: #d5d4c2;
+  --sand-300: #c4c3b2;
+  --coal-400: #9a9b8f;
+  --coal-500: #6e6f66;
+  --coal-600: #5d5e55;
+  --coal-700: #4a4b44;
+  --coal-800: #33352f;
+  --coal-850: #2a2c27;
+  --coal-900: #161815;
+
+  --bg-page: var(--sage-50);
+  --bg-surface: var(--white);
+  --bg-subtle: var(--sage-25);
+  --bg-muted: var(--sage-100);
+  --bg-brand-soft: var(--sage-150);
+  --border: var(--sage-200);
+  --text-primary: var(--sage-900);
+  --text-secondary: var(--gray-600);
+  --text-placeholder: var(--gray-400);
+  --text-disabled: var(--gray-300);
+  --text-on-brand: var(--white);
+  --brand: var(--sage-600);
+  --brand-strong: var(--sage-700);
+  --brand-mid: var(--sage-500);
+  --brand-accent: var(--sage-400);
+  --brand-tint: var(--sage-300);
+  --danger: var(--red-600);
+  --danger-bg: var(--red-50);
+  --danger-bg-subtle: var(--red-25);
+  --warning: var(--orange-700);
+  --warning-bg: var(--orange-50);
+  --tag-paper: #f7f5ee;
+  --tag-glyph: #cbc8bc;
+  --tag-hole-edge: #c9c5b6;
+  --tag-perforation: #b7b3a4;
+
+  --mk-bg: var(--sand-100);
+  --mk-bg-alt: var(--sand-200);
+  --mk-border: var(--sand-300);
+  --mk-ink: var(--coal-900);
+  --mk-ink-secondary: var(--coal-600);
+  --mk-ink-muted: var(--coal-500);
+  --mk-ink-soft: var(--coal-700);
+  --mk-dark-bg: var(--coal-900);
+  --mk-dark-raised: var(--coal-850);
+  --mk-dark-text: var(--sand-100);
+  --mk-dark-muted: var(--coal-400);
+  --mk-dark-border: var(--coal-800);
+
+  /* Motion: strong ease-out for enters and state changes, ease-in-out for on-screen
+     movement, and the icon cross-fade curve. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-icon: cubic-bezier(0.2, 0, 0, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 7.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    margin: 0;
+    font-family: theme("fontFamily.sans");
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #root {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .on-dark:focus-visible,
+  .on-dark :focus-visible {
+    outline-color: var(--mk-dark-text);
+  }
+
+  button:not(:disabled),
+  [role="button"],
+  label[for] {
+    cursor: pointer;
+  }
+
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+@layer components {
+  /* Uppercase overline used for pretitles, table heads and stat labels. */
+  .eyebrow {
+    @apply text-caption font-semibold uppercase text-fg-secondary;
+    letter-spacing: 0.06em;
+  }
+
+  .card {
+    @apply rounded-md border border-line bg-surface;
+  }
+
+  .card-header {
+    @apply flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-line px-5 py-3.5;
+  }
+
+  .card-title {
+    @apply min-w-[10rem] flex-1 text-title-sm font-semibold text-fg;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3.5 py-[9px] text-body font-semibold;
+    transition-property: background-color, border-color, color, scale;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  .btn:not(:disabled):active {
+    scale: 0.96;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand text-fg-on-brand;
+  }
+
+  .btn-secondary {
+    @apply btn border border-line bg-surface text-fg;
+  }
+
+  .input {
+    @apply flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-[9px] text-base sm:text-body;
+  }
+
+  .input:focus-within {
+    @apply border-brand-mid;
+  }
+
+  .assistant-composer {
+    @apply flex items-end gap-1.5 rounded-lg border border-line bg-surface p-1.5;
+    transition-property: border-color;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  .assistant-composer:focus-within {
+    border-color: var(--brand);
+  }
+
+  .assistant-composer:has(input:focus-visible),
+  .assistant-composer:has(textarea:focus-visible) {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .assistant-chip {
+    @apply inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-start text-small font-medium text-brand;
+    transition-property: background-color, border-color, color, scale;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  .assistant-chip:not(:disabled):active {
+    scale: 0.96;
+  }
+
+  .mk-label {
+    @apply font-mono text-mk-label uppercase;
+    letter-spacing: 0.15em;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (hover: hover) {
+  .btn-primary:hover {
+    background-color: var(--brand-strong);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--bg-subtle);
+  }
+
+  .row-hover:hover {
+    background-color: var(--bg-subtle);
+  }
+
+  .danger-hover:hover {
+    background-color: var(--danger-bg);
+    color: var(--danger);
+  }
+
+  .chip-hover:hover {
+    background-color: var(--bg-muted);
+  }
+
+  .assistant-chip:not(:disabled):hover {
+    background-color: var(--bg-brand-soft);
+    border-color: var(--brand-accent);
+  }
+
+  .on-dark-hover:not(:disabled):hover {
+    background-color: rgb(255 255 255 / 0.14);
+    color: var(--text-on-brand);
+  }
+
+  .fab-hover:not(:disabled):hover {
+    background-color: var(--brand);
+  }
+
+  .link-hover:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Staggered first-load entrance for marketing sections only. */
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    animation: enter 300ms var(--ease-out) both;
+  }
+
+  .enter-2 {
+    animation-delay: 100ms;
+  }
+
+  .enter-3 {
+    animation-delay: 200ms;
+  }
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      filter: blur(4px);
+      transform: translateY(12px);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion utilities. Movement, scale and blur only run when the reader has not
+   asked for reduced motion; opacity fades stay as the gentle fallback.
+   ------------------------------------------------------------------------- */
+
+/* Enter on mount via @starting-style. Exits are instant. */
+.appear {
+  transition-property: opacity, translate;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+  .appear {
+    opacity: 0;
+  }
+}
+
+/* Contextual icon swap: scale 0.25 → 1, opacity, blur 4px → 0. */
+.icon-in {
+  transition-property: opacity, scale, filter;
+  transition-duration: 300ms;
+  transition-timing-function: var(--ease-icon);
+}
+
+@starting-style {
+  .icon-in {
+    opacity: 0;
+  }
+}
+
+/* Accordion panel: grid rows 0fr → 1fr, content fades with it. */
+.disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition-property: grid-template-rows, margin-top;
+  transition-duration: 300ms;
+  transition-timing-function: var(--ease-in-out);
+}
+
+.disclosure[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.disclosure > * {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.disclosure[data-open="true"] > * {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .appear {
+      translate: 0 4px;
+    }
+
+    .icon-in {
+      scale: 0.25;
+      filter: blur(4px);
+    }
+  }
+
+  /* Marketing scroll reveal, fired once by IntersectionObserver in Landing. */
+  [data-reveal] {
+    transition-property: opacity, translate;
+    transition-duration: 300ms;
+    transition-timing-function: var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  [data-reveal]:not([data-revealed]) {
+    opacity: 0;
+    translate: 0 12px;
+  }
+
+  /* Login label tag: one swing on first load, pivoting where the string meets the tag. */
+  .tag-swing {
+    transform-origin: 50% 0;
+    animation: tag-swing 700ms var(--ease-out) both;
+  }
+
+  @keyframes tag-swing {
+    0% {
+      rotate: -2.5deg;
+      opacity: 0;
+    }
+    25% {
+      opacity: 1;
+    }
+    55% {
+      rotate: 0.8deg;
+    }
+    100% {
+      rotate: 0deg;
+    }
+  }
+}
+
+/* Mobile nav drawer: slides in from the left edge (350ms), leaves in 200ms.
+   With reduced motion it fades instead of sliding. */
+.drawer {
+  transition-property: translate, opacity;
+  transition-duration: 350ms;
+  transition-timing-function: var(--ease-drawer);
+}
+
+.drawer[data-closing] {
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.drawer::backdrop {
+  background-color: rgb(30 42 34 / 0.6);
+  transition: opacity 350ms var(--ease-out);
+}
+
+.drawer[data-closing]::backdrop {
+  opacity: 0;
+  transition-duration: 200ms;
+}
+
+@starting-style {
+  .drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer[data-closing] {
+    translate: -100% 0;
+  }
+
+  @starting-style {
+    .drawer[open] {
+      translate: -100% 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer[data-closing] {
+    opacity: 0;
+  }
+
+  @starting-style {
+    .drawer[open] {
+      opacity: 0;
+    }
+  }
+}
+
+/* Modal dialogs (sign out, delete account): scrim fades in 150ms, the dialog
+   fades and grows from 0.98 in 200ms. Closing is instant. Reduced motion: fade only. */
+.modal {
+  transition-property: opacity, scale;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.modal::backdrop {
+  background-color: rgb(30 42 34 / 0.5);
+  transition: opacity 150ms var(--ease-out);
+}
+
+@starting-style {
+  .modal[open],
+  .modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .modal[open] {
+      scale: 0.98;
+    }
+  }
+}
+
+/* Leaving the app after sign-out: the page fades for 200ms before /login. */
+.app-leaving {
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+/* AI Assistant floating panel: scales from trigger at bottom-end (250ms in, 150ms out).
+   Under reduced motion it fades cleanly without translate or scale. */
+.assistant-panel {
+  transform-origin: bottom right;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition-property: opacity, transform, visibility;
+  transition-duration: 150ms, 150ms, 0s;
+  transition-delay: 0s, 0s, 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+[dir="rtl"] .assistant-panel {
+  transform-origin: bottom left;
+}
+
+.assistant-panel[data-open="true"] {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: 250ms, 250ms, 0s;
+  transition-delay: 0s, 0s, 0s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-panel[data-open="false"] {
+    transform: translateY(8px) scale(0.98);
+  }
+
+  .assistant-panel[data-open="true"] {
+    transform: translateY(0) scale(1);
+  }
+}

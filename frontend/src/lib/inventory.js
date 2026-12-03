@@ -1,0 +1,111 @@
+import api from "../services/api";
+
+/**
+ * Inventory helpers shared by Produk & Stok and Stok Masuk.
+ *
+ * The backend stores one row per size (one SKU each), named
+ * "<category> - <VARIANT> (Uk. <size>)". The pages group those rows back into
+ * products by the name without the size.
+ */
+
+const PAGE = 500; // the API's maximum page size
+
+/** Every product row, following `offset` until a short page comes back. */
+export async function fetchAllProducts() {
+  const all = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const { data } = await api.get("/products", { params: { limit: PAGE, offset } });
+    const rows = data.data ?? [];
+    all.push(...rows);
+    if (rows.length < PAGE) return all;
+  }
+}
+
+/** "Rok Panjang SD - MERAH (Uk. L)" → "Rok Panjang SD - MERAH" */
+export function productBase(fullName = "") {
+  return fullName.replace(/\s*\(Uk\.[^)]*\)\s*$/, "").trim();
+}
+
+// Abbreviations kept in capitals: school levels and stock codes seen in the data.
+const keepUpper = /^(TK|SD|SMP|SMA|SMK|PDL|BB)$/;
+
+/** "Rok Panjang SD - MERAH" → "Rok Panjang SD - Merah" (variant out of all caps). */
+export function displayName(base) {
+  const i = base.lastIndexOf(" - ");
+  if (i === -1) return base;
+  const variant = base
+    .slice(i + 3)
+    .split(/\s+/)
+    .map((w) => (keepUpper.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase()))
+    .join(" ");
+  return `${base.slice(0, i)} - ${variant}`;
+}
+
+/** Backend alert_status → the tone names the UI already uses. */
+export const alertTone = { KRITIS: "danger", MENIPIS: "warning", AMAN: "ok" };
+export const alertLabel = { danger: "Kritis", warning: "Menipis", ok: "Aman" };
+const severity = { danger: 2, warning: 1, ok: 0 };
+
+/** Group SKU rows into products, keeping the API's SKU order (sizes ascend within a product). */
+export function groupProducts(rows) {
+  const map = new Map();
+  for (const r of rows) {
+    const key = productBase(r.full_name) || `${r.category} - ${r.variant_name}`;
+    let g = map.get(key);
+    if (!g) {
+      g = {
+        key,
+        name: displayName(key),
+        category: r.category,
+        variant: r.variant_name,
+        level: r.school_level,
+        unit: r.unit,
+        skus: [],
+      };
+      map.set(key, g);
+    }
+    g.skus.push({
+      id: r.id,
+      sku: r.sku_code,
+      size: r.size,
+      stock: r.current_stock,
+      min: r.min_stock_threshold,
+      price: r.wholesale_price,
+      status: alertTone[r.alert_status] ?? "ok",
+      restock: r.recommended_restock_qty ?? 0,
+    });
+  }
+  return [...map.values()].map((g) => {
+    const prices = g.skus.map((s) => s.price).filter((p) => p != null);
+    return {
+      ...g,
+      total: g.skus.reduce((n, s) => n + s.stock, 0),
+      status: g.skus.reduce((worst, s) => (severity[s.status] > severity[worst] ? s.status : worst), "ok"),
+      priceMin: prices.length ? Math.min(...prices) : null,
+      priceMax: prices.length ? Math.max(...prices) : null,
+    };
+  });
+}
+
+/** Level filter chips. A row like "Pramuka / SMP" matches both Pramuka and SMP. */
+export const levelFilters = ["Semua", "SD", "SMP", "SMA", "Pramuka", "Umum", "Adat"];
+export function matchesLevel(level, filter) {
+  if (filter === "Semua") return true;
+  return level.split("/").some((part) => part.trim() === filter);
+}
+
+const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
+export const formatRupiah = (n) => rupiah.format(n);
+const plain = new Intl.NumberFormat("id-ID");
+export const formatNumber = (n) => plain.format(n);
+
+/** "Rp 57.000" or "Rp 57.000–71.000" for a price range. */
+export function priceRange(min, max) {
+  if (min == null) return "—";
+  if (min === max) return formatRupiah(min);
+  return `${formatRupiah(min)}–${plain.format(max)}`;
+}
+
+/** Let the header refresh its low-stock count after stock changes anywhere. */
+export const STOCK_CHANGED = "stok:berubah";
+export const announceStockChange = () => window.dispatchEvent(new Event(STOCK_CHANGED));
