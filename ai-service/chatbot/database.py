@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Generator
 
@@ -8,7 +9,8 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "chatbot_sessions.db"
+DB_PATH = Path(os.getenv("CHATBOT_DB_PATH") or BASE_DIR / "chatbot_sessions.db")
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 DATABASE_URL = f"sqlite:///{DB_PATH.as_posix()}"
 
 
