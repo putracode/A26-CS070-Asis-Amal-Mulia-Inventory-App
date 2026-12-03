@@ -47,45 +47,101 @@ asis-inventory-app/
 ## 4. Alur Kerja Kontrak API (Contract-First)
 Seluruh skema data request dan response disepakati pada dokumen [`docs/api-contract.md`](docs/api-contract.md) bersama [`docs/data-dictionary.md`](docs/data-dictionary.md) sejak Minggu 1, memungkinkan Frontend, Backend, Data Science, dan AI Service bekerja secara paralel dengan data contoh (mock) tanpa saling menunggu.
 
-## 5. Menjalankan dengan Docker
+## 5. Panduan Development dengan Docker
 
-Pasang Docker Desktop atau OrbStack, lalu salin konfigurasi dari root proyek:
+Jalankan semua perintah berikut dari root repository. Docker Desktop atau OrbStack harus terpasang dan berjalan. Node.js, Python, dan PostgreSQL tidak perlu dipasang di host untuk menjalankan aplikasi dengan Compose. Build pertama membutuhkan koneksi internet.
+
+### 5.1 Persiapan branch dan konfigurasi
+
+Ambil `dev` terbaru, lalu buat branch pekerjaan:
+
+```bash
+git switch dev
+git pull --ff-only origin dev
+git switch -c feat/nama-pekerjaan
+```
+
+Salin contoh konfigurasi **hanya jika `.env` root belum ada**, agar secret lokal tidak tertimpa:
 
 ```bash
 cp .env.example .env
+```
+
+Di PowerShell gunakan `Copy-Item .env.example .env`. Buka `.env` di root dan sesuaikan:
+
+| Variabel | Kegunaan |
+| --- | --- |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Kredensial database lokal Compose. Ganti password contoh. |
+| `POSTGRES_PORT` | Port PostgreSQL di host; default `5433`. Jika bentrok, misalnya gunakan `15433`. |
+| `ACCESS_TOKEN_KEY`, `REFRESH_TOKEN_KEY` | Secret JWT yang berbeda dan acak; ganti nilai contoh. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Akun owner awal untuk login. Ganti password contoh. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Konfigurasi chatbot. Tanpa API key chatbot tidak tersedia, tetapi forecasting tetap dapat digunakan. |
+| `VITE_API_URL` | URL backend yang dapat diakses browser; default `http://localhost:3000`. |
+| `WATCH_POLLING` | Set `true` jika hot reload bind mount tidak bekerja, terutama di Windows. |
+
+Compose membaca `.env` root; file `.env` per service tidak diperlukan untuk Compose. Jangan commit atau membagikan `.env`, API key, dan password melalui kanal publik. Password contoh hanya untuk development, bukan deployment publik. Karena kredensial database disisipkan ke URL koneksi, gunakan karakter alfanumerik yang aman untuk URL.
+
+### 5.2 Menjalankan aplikasi
+
+```bash
 docker compose up --build
 ```
 
-Di PowerShell gunakan `Copy-Item .env.example .env`. Isi `GEMINI_API_KEY` di `.env` jika ingin memakai chatbot; forecasting tetap tersedia tanpa API key. Ganti password dan secret contoh sebelum digunakan di lingkungan bersama.
+Tunggu migrasi, pembuatan akun owner, dan server selesai dimulai. Untuk menjalankan di latar belakang gunakan `docker compose up -d --build`. Periksa status dengan `docker compose ps`; PostgreSQL seharusnya berstatus `healthy`.
 
-| Layanan | Alamat |
+| Layanan | Alamat di host |
 | --- | --- |
 | Frontend | http://localhost:5173 |
-| Backend | http://localhost:3000 |
+| Backend | http://localhost:3000/health |
 | AI Swagger | http://localhost:8000/docs |
-| PostgreSQL | localhost:5433 |
+| PostgreSQL | `localhost:5433`, atau port `POSTGRES_PORT` yang dipilih |
 
-Migrasi dan akun owner dibuat otomatis. Untuk memuat data contoh sekali:
+Buka frontend dan login dengan `ADMIN_EMAIL` serta `ADMIN_PASSWORD` dari `.env`. Migrasi dan akun owner dibuat otomatis saat backend mulai. Untuk memuat data contoh dari Data Science secara manual:
 
 ```bash
 docker compose exec backend npm run seed:ds
 ```
 
-Perintah harian:
+Jalankan seed pada database lokal yang dituju, bukan database bersama. Data disimpan di volume PostgreSQL sehingga tetap ada setelah `docker compose down`.
+
+### 5.3 Perintah harian dan verifikasi
 
 ```bash
+docker compose ps
 docker compose logs -f backend
+docker compose logs -f ai-service
 docker compose exec backend npm test
-docker compose down          # data tetap tersimpan
-docker compose down -v       # hapus data
+docker compose exec frontend npm run lint
+docker compose exec frontend npm run build
+docker compose down
 ```
 
-Jika `package.json` atau `requirements.txt` berubah, jalankan `docker compose up --build -V` untuk membangun ulang image dan volume anonim dependensi. Jika hot reload tidak berjalan (terutama di Windows), atur `WATCH_POLLING=true` di `.env`, lalu jalankan ulang Compose.
+Perubahan kode frontend, backend, dan AI service dimuat ulang selama container development berjalan. Jika dependensi berubah, jalankan `docker compose up --build -V` untuk membangun ulang image dan memperbarui volume anonim `node_modules`.
 
-Untuk mode mirip produksi dengan volume terpisah:
+`docker compose down -v` **menghapus** volume PostgreSQL dan sesi chatbot untuk proyek development. Jangan jalankan jika data masih dibutuhkan. Mengubah kredensial di `.env` setelah volume dibuat tidak otomatis mengganti password PostgreSQL atau password owner yang sudah tersimpan; migrasikan kredensial yang ada atau gunakan database baru hanya setelah data diamankan.
+
+### 5.4 Aturan kerja menuju `dev`
+
+1. Kerjakan perubahan di branch `feat/*` yang dibuat dari `dev` terbaru; jangan commit atau push langsung ke `dev` maupun `main`.
+2. Jalankan pemeriksaan yang relevan dan pastikan tidak ada secret atau data lokal dalam perubahan.
+3. Push branch fitur dan buat pull request ke `dev`; jelaskan perubahan dan hasil pengujian.
+4. Tunggu CI dan review tim sebelum merge. CI memeriksa kebijakan branch, backend, frontend, AI service, dan build Docker.
+5. Setelah terintegrasi dan diverifikasi di `dev`, perubahan menuju `main` dilakukan melalui pull request dari `dev`.
+
+Aturan ini juga berlaku untuk agen dan model AI. Proteksi GitHub perlu dikonfigurasi oleh admin; dokumen ini sendiri tidak memblokir direct push.
+
+### 5.5 Pemecahan masalah dan mode mirip produksi
+
+- **Port sudah dipakai:** ubah `POSTGRES_PORT` jika port PostgreSQL bentrok, lalu jalankan ulang Compose. Port aplikasi `3000`, `8000`, dan `5173` juga harus tersedia.
+- **Hot reload tidak berjalan:** set `WATCH_POLLING=true` di `.env`, lalu jalankan ulang Compose.
+- **Chatbot gagal:** pastikan `GEMINI_API_KEY` valid dan lihat `docker compose logs -f ai-service`. Jangan menempelkan API key ke laporan.
+- **Login atau koneksi database gagal setelah mengganti `.env`:** periksa kredensial yang tersimpan di volume; jangan hapus volume sebelum mencadangkan data.
+
+Untuk mencoba mode mirip produksi, hentikan development terlebih dahulu karena port backend dan AI sama:
 
 ```bash
+docker compose down
 docker compose -f compose.prod.yaml up --build
 ```
 
-Frontend tersedia di http://localhost:8080. URL API frontend ditentukan saat build melalui `VITE_API_URL`.
+Frontend mode ini tersedia di http://localhost:8080. Mode prod menggunakan volume terpisah dan `VITE_API_URL` ditentukan saat build. Hentikan dengan `docker compose -f compose.prod.yaml down`. Konfigurasi ini belum merupakan panduan deployment publik yang aman.
