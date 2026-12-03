@@ -1,0 +1,402 @@
+﻿sku_code,category,variant_name,full_name,school_level,size,unit,current_stock,min_stock_threshold,wholesale_price
+SKU-0001,Atasan Pendek,SD,Atasan Pendek - SD (Uk. 8),SD,8,pcs,40,10,57000
+SKU-0002,Atasan Pendek,SD,Atasan Pendek - SD (Uk. 9),SD,9,pcs,60,15,59000
+SKU-0003,Atasan Pendek,SD,Atasan Pendek - SD (Uk. 15),SD,15,pcs,30,15,71000
+SKU-0004,Atasan Pendek,SD,Atasan Pendek - SD (Uk. 16),SD,16,pcs,20,15,73000
+SKU-0005,Atasan Pendek,SMP,Atasan Pendek - SMP (Uk. 13),SMP,13,pcs,30,15,67000
+SKU-0006,Atasan Pendek,SMP,Atasan Pendek - SMP (Uk. 14),SMP,14,pcs,20,15,69000
+SKU-0007,Atasan Pendek,SMP,Atasan Pendek - SMP (Uk. M),SMP,M,pcs,10,15,77000
+SKU-0008,Atasan Pendek,SMP,Atasan Pendek - SMP (Uk. L),SMP,L,pcs,10,15,77000
+SKU-0009,Atasan Pendek,SMP,Atasan Pendek - SMP (Uk. XL),SMP,XL,pcs,8,10,82000
+SKU-0010,Atasan Pendek,SMP,Atasan Pendek - SMP (Uk. L3),SMP,L3,pcs,10,10,87000
+SKU-0011,Atasan Pendek,SMA,Atasan Pendek - SMA (Uk. 14),SMA,14,pcs,70,15,69000
+SKU-0012,Atasan Pendek,SMA,Atasan Pendek - SMA (Uk. 15),SMA,15,pcs,90,15,71000
+SKU-0013,Atasan Pendek,SMA,Atasan Pendek - SMA (Uk. M),SMA,M,pcs,10,15,77000
+SKU-0014,Atasan Pendek,SMA,Atasan Pendek - SMA (Uk. L),SMA,L,pcs,38,15,77000
+SKU-0015,Atasan Pendek,SMA,Atasan Pendek - SMA (Uk. L3),SMA,L3,pcs,20,10,87000
+SKU-0016,Atasan Pendek,SMA,Atasan Pendek - SMA (Uk. L4),SMA,L4,pcs,10,10,88500
+SKU-0017,Atasan Pendek,SMA,Atasan Pendek - SMA (Uk. L5),SMA,L5,pcs,20,5,93500
+SKU-0018,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. 9),Umum / Polos,9,pcs,10,15,59000
+SKU-0019,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. 10),Umum / Polos,10,pcs,20,15,61000
+SKU-0020,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. 14),Umum / Polos,14,pcs,30,15,69000
+SKU-0021,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. 16),Umum / Polos,16,pcs,20,15,73000
+SKU-0022,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. M),Umum / Polos,M,pcs,10,15,77000
+SKU-0023,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. L),Umum / Polos,L,pcs,10,15,77000
+SKU-0024,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. XL),Umum / Polos,XL,pcs,25,10,82000
+SKU-0025,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. L3),Umum / Polos,L3,pcs,20,10,87000
+SKU-0026,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. L4),Umum / Polos,L4,pcs,5,10,88500
+SKU-0027,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. L5),Umum / Polos,L5,pcs,4,5,93500
+SKU-0028,Atasan Pendek,POLOS,Atasan Pendek - POLOS (Uk. L7),Umum / Polos,L7,pcs,10,5,103500
+SKU-0029,Atasan Pendek,PENGGALANG LAKI,Atasan Pendek - PENGGALANG LAKI (Uk. 8),Pramuka,8,pcs,25,10,57000
+SKU-0030,Atasan Pendek,PENGGALANG LAKI,Atasan Pendek - PENGGALANG LAKI (Uk. 12),Pramuka,12,pcs,40,15,65000
+SKU-0031,Atasan Pendek,PENGGALANG LAKI,Atasan Pendek - PENGGALANG LAKI (Uk. 13),Pramuka,13,pcs,10,15,67000
+SKU-0032,Atasan Pendek,PENGGALANG LAKI,Atasan Pendek - PENGGALANG LAKI (Uk. 14),Pramuka,14,pcs,40,15,69000
+SKU-0033,Atasan Pendek,PENGGALANG LAKI,Atasan Pendek - PENGGALANG LAKI (Uk. 15),Pramuka,15,pcs,10,15,71000
+SKU-0034,Atasan Pendek,PENGGALANG LAKI,Atasan Pendek - PENGGALANG LAKI (Uk. 16),Pramuka,16,pcs,10,15,73000
+SKU-0035,Atasan Pendek,PENGGALANG LAKI,Atasan Pendek - PENGGALANG LAKI (Uk. M),Pramuka,M,pcs,30,15,77000
+SKU-0036,Atasan Pendek,PENGGALANG LAKI,Atasan Pendek - PENGGALANG LAKI (Uk. L),Pramuka,L,pcs,30,15,77000
+SKU-0037,Atasan Pendek,PENGGALANG LAKI,Atasan Pendek - PENGGALANG LAKI (Uk. XL),Pramuka,XL,pcs,60,10,82000
+SKU-0038,Atasan Pendek,PENGGALANG LAKI,Atasan Pendek - PENGGALANG LAKI (Uk. L4),Pramuka,L4,pcs,30,10,88500
+SKU-0039,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. 9),Pramuka,9,pcs,56,15,59000
+SKU-0040,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. 10),Pramuka,10,pcs,20,15,61000
+SKU-0041,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. 11),Pramuka,11,pcs,32,15,63000
+SKU-0042,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. 12),Pramuka,12,pcs,40,15,65000
+SKU-0043,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. 13),Pramuka,13,pcs,36,15,67000
+SKU-0044,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. 14),Pramuka,14,pcs,47,15,69000
+SKU-0045,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. 15),Pramuka,15,pcs,40,15,71000
+SKU-0046,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. 16),Pramuka,16,pcs,47,15,73000
+SKU-0047,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. S),Pramuka,S,pcs,20,15,77000
+SKU-0048,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. M),Pramuka,M,pcs,30,15,77000
+SKU-0049,Atasan Pendek,SIAGA FULL KANCING,Atasan Pendek - SIAGA FULL KANCING (Uk. L),Pramuka,L,pcs,10,15,77000
+SKU-0050,Atasan Pendek,SIAGA WANGKI,Atasan Pendek - SIAGA WANGKI (Uk. 8),Pramuka,8,pcs,56,10,57000
+SKU-0051,Atasan Pendek,SIAGA WANGKI,Atasan Pendek - SIAGA WANGKI (Uk. 9),Pramuka,9,pcs,55,15,59000
+SKU-0052,Atasan Pendek,SIAGA WANGKI,Atasan Pendek - SIAGA WANGKI (Uk. 10),Pramuka,10,pcs,40,15,61000
+SKU-0053,Atasan Pendek,SIAGA WANGKI,Atasan Pendek - SIAGA WANGKI (Uk. 11),Pramuka,11,pcs,36,15,63000
+SKU-0054,Atasan Pendek,SIAGA WANGKI,Atasan Pendek - SIAGA WANGKI (Uk. 12),Pramuka,12,pcs,8,15,65000
+SKU-0055,Atasan Pendek,SIAGA WANGKI,Atasan Pendek - SIAGA WANGKI (Uk. 15),Pramuka,15,pcs,28,15,71000
+SKU-0056,Atasan Pendek,SIAGA WANGKI,Atasan Pendek - SIAGA WANGKI (Uk. 16),Pramuka,16,pcs,5,15,73000
+SKU-0057,Atasan Pendek,SKODER,Atasan Pendek - SKODER (Uk. 13),Pramuka / Umum,13,pcs,10,15,67000
+SKU-0058,Atasan Pendek,SKODER,Atasan Pendek - SKODER (Uk. 16),Pramuka / Umum,16,pcs,15,15,73000
+SKU-0059,Atasan Pendek,SKODER,Atasan Pendek - SKODER (Uk. S),Pramuka / Umum,S,pcs,30,15,77000
+SKU-0060,Atasan Pendek,SKODER,Atasan Pendek - SKODER (Uk. M),Pramuka / Umum,M,pcs,10,15,77000
+SKU-0061,Atasan Pendek,SKODER,Atasan Pendek - SKODER (Uk. L),Pramuka / Umum,L,pcs,20,15,77000
+SKU-0062,Atasan Pendek,SKODER,Atasan Pendek - SKODER (Uk. XL),Pramuka / Umum,XL,pcs,26,10,82000
+SKU-0063,Atasan Pendek,SKODER,Atasan Pendek - SKODER (Uk. L3),Pramuka / Umum,L3,pcs,15,10,87000
+SKU-0064,Atasan Panjang,SD,Atasan Panjang - SD (Uk. 8),SD,8,pcs,60,10,60000
+SKU-0065,Atasan Panjang,SD,Atasan Panjang - SD (Uk. 11),SD,11,pcs,50,15,66000
+SKU-0066,Atasan Panjang,SD,Atasan Panjang - SD (Uk. 14),SD,14,pcs,20,15,73000
+SKU-0067,Atasan Panjang,SD,Atasan Panjang - SD (Uk. 15),SD,15,pcs,20,15,75000
+SKU-0068,Atasan Panjang,SD,Atasan Panjang - SD (Uk. M),SD,M,pcs,10,15,81000
+SKU-0069,Atasan Panjang,SD,Atasan Panjang - SD (Uk. L),SD,L,pcs,55,15,81000
+SKU-0070,Atasan Panjang,SMP,Atasan Panjang - SMP (Uk. 13),SMP,13,pcs,30,15,71000
+SKU-0071,Atasan Panjang,SMP,Atasan Panjang - SMP (Uk. 14),SMP,14,pcs,10,15,73000
+SKU-0072,Atasan Panjang,SMP,Atasan Panjang - SMP (Uk. 16),SMP,16,pcs,5,15,76500
+SKU-0073,Atasan Panjang,SMP,Atasan Panjang - SMP (Uk. S),SMP,S,pcs,5,15,81000
+SKU-0074,Atasan Panjang,SMP,Atasan Panjang - SMP (Uk. M),SMP,M,pcs,50,15,81000
+SKU-0075,Atasan Panjang,SMP,Atasan Panjang - SMP (Uk. L),SMP,L,pcs,10,15,81000
+SKU-0076,Atasan Panjang,SMP,Atasan Panjang - SMP (Uk. XL),SMP,XL,pcs,70,10,86000
+SKU-0077,Atasan Panjang,SMA,Atasan Panjang - SMA (Uk. 14),SMA,14,pcs,20,15,73000
+SKU-0078,Atasan Panjang,SMA,Atasan Panjang - SMA (Uk. 15),SMA,15,pcs,10,15,75000
+SKU-0079,Atasan Panjang,SMA,Atasan Panjang - SMA (Uk. 16),SMA,16,pcs,15,15,76500
+SKU-0080,Atasan Panjang,SMA,Atasan Panjang - SMA (Uk. S),SMA,S,pcs,10,15,81000
+SKU-0081,Atasan Panjang,SMA,Atasan Panjang - SMA (Uk. M),SMA,M,pcs,125,15,81000
+SKU-0082,Atasan Panjang,SMA,Atasan Panjang - SMA (Uk. L),SMA,L,pcs,110,15,81000
+SKU-0083,Atasan Panjang,SMA,Atasan Panjang - SMA (Uk. XL),SMA,XL,pcs,50,10,86000
+SKU-0084,Atasan Panjang,SMA,Atasan Panjang - SMA (Uk. L3),SMA,L3,pcs,20,10,91000
+SKU-0085,Atasan Panjang,POLOS,Atasan Panjang - POLOS (Uk. 10),Umum / Polos,10,pcs,40,15,64000
+SKU-0086,Atasan Panjang,POLOS,Atasan Panjang - POLOS (Uk. 11),Umum / Polos,11,pcs,20,15,66000
+SKU-0087,Atasan Panjang,POLOS,Atasan Panjang - POLOS (Uk. 12),Umum / Polos,12,pcs,40,15,68000
+SKU-0088,Atasan Panjang,POLOS,Atasan Panjang - POLOS (Uk. 14),Umum / Polos,14,pcs,40,15,73000
+SKU-0089,Atasan Panjang,POLOS,Atasan Panjang - POLOS (Uk. 15),Umum / Polos,15,pcs,30,15,75000
+SKU-0090,Atasan Panjang,POLOS,Atasan Panjang - POLOS (Uk. M),Umum / Polos,M,pcs,10,15,81000
+SKU-0091,Atasan Panjang,POLOS,Atasan Panjang - POLOS (Uk. L),Umum / Polos,L,pcs,40,15,81000
+SKU-0092,Atasan Panjang,POLOS,Atasan Panjang - POLOS (Uk. XL),Umum / Polos,XL,pcs,30,10,86000
+SKU-0093,Atasan Panjang,PENGGALANG PEREMPUAN,Atasan Panjang - PENGGALANG PEREMPUAN (Uk. 10),Pramuka,10,pcs,20,15,64000
+SKU-0094,Atasan Panjang,PENGGALANG PEREMPUAN,Atasan Panjang - PENGGALANG PEREMPUAN (Uk. 12),Pramuka,12,pcs,10,15,68000
+SKU-0095,Atasan Panjang,PENGGALANG PEREMPUAN,Atasan Panjang - PENGGALANG PEREMPUAN (Uk. 14),Pramuka,14,pcs,10,15,73000
+SKU-0096,Atasan Panjang,PENGGALANG PEREMPUAN,Atasan Panjang - PENGGALANG PEREMPUAN (Uk. 15),Pramuka,15,pcs,10,15,75000
+SKU-0097,Atasan Panjang,PENGGALANG PEREMPUAN,Atasan Panjang - PENGGALANG PEREMPUAN (Uk. 16),Pramuka,16,pcs,10,15,76500
+SKU-0098,Atasan Panjang,PENGGALANG PEREMPUAN,Atasan Panjang - PENGGALANG PEREMPUAN (Uk. M),Pramuka,M,pcs,20,15,81000
+SKU-0099,Atasan Panjang,PENGGALANG PEREMPUAN,Atasan Panjang - PENGGALANG PEREMPUAN (Uk. L),Pramuka,L,pcs,10,15,81000
+SKU-0100,Atasan Panjang,PENGGALANG PEREMPUAN,Atasan Panjang - PENGGALANG PEREMPUAN (Uk. XL),Pramuka,XL,pcs,10,10,86000
+SKU-0101,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. 9),Pramuka,9,pcs,8,15,62000
+SKU-0102,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. 10),Pramuka,10,pcs,10,15,64000
+SKU-0103,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. 12),Pramuka,12,pcs,10,15,68000
+SKU-0104,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. 13),Pramuka,13,pcs,20,15,71000
+SKU-0105,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. 14),Pramuka,14,pcs,30,15,73000
+SKU-0106,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. 15),Pramuka,15,pcs,20,15,75000
+SKU-0107,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. 16),Pramuka,16,pcs,30,15,76500
+SKU-0108,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. S),Pramuka,S,pcs,50,15,81000
+SKU-0109,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. M),Pramuka,M,pcs,34,15,81000
+SKU-0110,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. L),Pramuka,L,pcs,23,15,81000
+SKU-0111,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. XL),Pramuka,XL,pcs,14,10,86000
+SKU-0112,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. L3),Pramuka,L3,pcs,14,10,91000
+SKU-0113,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. L4),Pramuka,L4,pcs,3,10,95000
+SKU-0114,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. L5),Pramuka,L5,pcs,10,5,100000
+SKU-0115,Atasan Panjang,PENGGALANG LAKI,Atasan Panjang - PENGGALANG LAKI (Uk. L6),Pramuka,L6,pcs,5,5,104000
+SKU-0116,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. 8),Pramuka,8,pcs,10,10,60000
+SKU-0117,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. 9),Pramuka,9,pcs,20,15,62000
+SKU-0118,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. 10),Pramuka,10,pcs,60,15,64000
+SKU-0119,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. 11),Pramuka,11,pcs,40,15,66000
+SKU-0120,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. 12),Pramuka,12,pcs,85,15,68000
+SKU-0121,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. 13),Pramuka,13,pcs,100,15,71000
+SKU-0122,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. 14),Pramuka,14,pcs,40,15,73000
+SKU-0123,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. 15),Pramuka,15,pcs,20,15,75000
+SKU-0124,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. 16),Pramuka,16,pcs,10,15,76500
+SKU-0125,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. M),Pramuka,M,pcs,10,15,81000
+SKU-0126,Atasan Panjang,SIAGA FULL KANCING,Atasan Panjang - SIAGA FULL KANCING (Uk. L),Pramuka,L,pcs,10,15,81000
+SKU-0127,Atasan Panjang,PEMBINA,Atasan Panjang - PEMBINA (Uk. 15),Pramuka,15,pcs,40,15,75000
+SKU-0128,Atasan Panjang,PEMBINA,Atasan Panjang - PEMBINA (Uk. 16),Pramuka,16,pcs,30,15,76500
+SKU-0129,Atasan Panjang,PEMBINA,Atasan Panjang - PEMBINA (Uk. S),Pramuka,S,pcs,20,15,81000
+SKU-0130,Atasan Panjang,PEMBINA,Atasan Panjang - PEMBINA (Uk. M),Pramuka,M,pcs,10,15,81000
+SKU-0131,Atasan Panjang,PEMBINA,Atasan Panjang - PEMBINA (Uk. L),Pramuka,L,pcs,34,15,81000
+SKU-0132,Atasan Panjang,PEMBINA,Atasan Panjang - PEMBINA (Uk. XL),Pramuka,XL,pcs,30,10,86000
+SKU-0133,Atasan Panjang,PEMBINA,Atasan Panjang - PEMBINA (Uk. L3),Pramuka,L3,pcs,18,10,91000
+SKU-0134,Atasan Panjang,PEMBINA,Atasan Panjang - PEMBINA (Uk. L4),Pramuka,L4,pcs,10,10,95000
+SKU-0135,Atasan Panjang,PEMBINA,Atasan Panjang - PEMBINA (Uk. L5),Pramuka,L5,pcs,10,5,100000
+SKU-0136,Atasan Panjang,BAJU PADANG,Atasan Panjang - BAJU PADANG (Uk. 14),Adat / Tradisional,14,pcs,30,15,73000
+SKU-0137,Atasan Panjang,BAJU PADANG,Atasan Panjang - BAJU PADANG (Uk. XL),Adat / Tradisional,XL,pcs,20,10,86000
+SKU-0138,Atasan Panjang,BAJU PADANG,Atasan Panjang - BAJU PADANG (Uk. L3),Adat / Tradisional,L3,pcs,10,10,91000
+SKU-0139,Atasan Panjang,ATASAN PANGSI,Atasan Panjang - ATASAN PANGSI (Uk. 8),Adat / Pangsi,8,pcs,16,10,60000
+SKU-0140,Atasan Panjang,ATASAN PANGSI,Atasan Panjang - ATASAN PANGSI (Uk. XL),Adat / Pangsi,XL,pcs,10,10,86000
+SKU-0141,Atasan Panjang,SKODER,Atasan Panjang - SKODER (Uk. 16),Pramuka / Umum,16,pcs,30,15,76500
+SKU-0142,Atasan Panjang,SKODER,Atasan Panjang - SKODER (Uk. S),Pramuka / Umum,S,pcs,10,15,81000
+SKU-0143,Atasan Panjang,SKODER,Atasan Panjang - SKODER (Uk. L),Pramuka / Umum,L,pcs,30,15,81000
+SKU-0144,Atasan Panjang,SKODER,Atasan Panjang - SKODER (Uk. XL),Pramuka / Umum,XL,pcs,44,10,86000
+SKU-0145,Rok Rempel 3/4,BIRU FAMATEX,Rok Rempel 3/4 - BIRU FAMATEX (Uk. L3),SMP,L3,pcs,10,10,111000
+SKU-0146,Rok Rempel 3/4,BIRU FAMATEX,Rok Rempel 3/4 - BIRU FAMATEX (Uk. L4),SMP,L4,pcs,10,10,116000
+SKU-0147,Rok Rempel 3/4,BIRU BLACK,Rok Rempel 3/4 - BIRU BLACK (Uk. S),SMP,S,pcs,20,15,97000
+SKU-0148,Rok Rempel 3/4,BIRU BLACK,Rok Rempel 3/4 - BIRU BLACK (Uk. M),SMP,M,pcs,20,15,97000
+SKU-0149,Rok Rempel 3/4,BIRU BLACK,Rok Rempel 3/4 - BIRU BLACK (Uk. L),SMP,L,pcs,26,15,97000
+SKU-0150,Rok Rempel 3/4,BIRU BLACK,Rok Rempel 3/4 - BIRU BLACK (Uk. XL),SMP,XL,pcs,30,10,103000
+SKU-0151,Rok Rempel 3/4,ABU,Rok Rempel 3/4 - ABU (Uk. S),SMA,S,pcs,38,15,97000
+SKU-0152,Rok Rempel 3/4,ABU,Rok Rempel 3/4 - ABU (Uk. M),SMA,M,pcs,26,15,97000
+SKU-0153,Rok Rempel 3/4,ABU,Rok Rempel 3/4 - ABU (Uk. L),SMA,L,pcs,34,15,97000
+SKU-0154,Rok Rempel 3/4,ABU,Rok Rempel 3/4 - ABU (Uk. XL),SMA,XL,pcs,22,10,103000
+SKU-0155,Rok Rempel 3/4,ABU,Rok Rempel 3/4 - ABU (Uk. L6),SMA,L6,pcs,11,5,97000
+SKU-0156,Rok Rempel 3/4,PUTIH,Rok Rempel 3/4 - PUTIH (Uk. S),SMP / SMA,S,pcs,20,15,97000
+SKU-0157,Rok Rempel 3/4,PUTIH,Rok Rempel 3/4 - PUTIH (Uk. M),SMP / SMA,M,pcs,10,15,97000
+SKU-0158,Rok Rempel 3/4,PUTIH,Rok Rempel 3/4 - PUTIH (Uk. L),SMP / SMA,L,pcs,10,15,97000
+SKU-0159,Rok Rempel 3/4,PUTIH,Rok Rempel 3/4 - PUTIH (Uk. L4),SMP / SMA,L4,pcs,5,10,116000
+SKU-0160,Rok Rempel 3/4,PUTIH,Rok Rempel 3/4 - PUTIH (Uk. L5),SMP / SMA,L5,pcs,10,5,97000
+SKU-0161,Rok Rempel 3/4,COKELAT,Rok Rempel 3/4 - COKELAT (Uk. XL),Pramuka,XL,pcs,10,10,103000
+SKU-0162,Rok Rempel 3/4,COKELAT,Rok Rempel 3/4 - COKELAT (Uk. L3),Pramuka,L3,pcs,30,10,111000
+SKU-0163,Rok Rempel 3/4,HITAM,Rok Rempel 3/4 - HITAM (Uk. S),Umum / Sekolah,S,pcs,25,15,97000
+SKU-0164,Rok Rempel 3/4,HITAM,Rok Rempel 3/4 - HITAM (Uk. L),Umum / Sekolah,L,pcs,10,15,97000
+SKU-0165,Rok Rempel 3/4,HITAM,Rok Rempel 3/4 - HITAM (Uk. XL),Umum / Sekolah,XL,pcs,22,10,103000
+SKU-0166,Rok Rempel 3/4,HITAM,Rok Rempel 3/4 - HITAM (Uk. L4),Umum / Sekolah,L4,pcs,19,10,116000
+SKU-0167,Rok Rempel 3/4,HITAM,Rok Rempel 3/4 - HITAM (Uk. L5),Umum / Sekolah,L5,pcs,10,5,97000
+SKU-0168,Rok Rempel 3/4,HITAM,Rok Rempel 3/4 - HITAM (Uk. L6),Umum / Sekolah,L6,pcs,10,5,97000
+SKU-0169,Rok Rempel Full,BIRU FAMATEX,Rok Rempel Full - BIRU FAMATEX (Uk. L3),SMP,L3,pcs,20,10,100500
+SKU-0170,Rok Rempel Full,BIRU FAMATEX,Rok Rempel Full - BIRU FAMATEX (Uk. L6),SMP,L6,pcs,5,5,118500
+SKU-0171,Rok Rempel Full,BIRU FAMATEX,Rok Rempel Full - BIRU FAMATEX (Uk. L7),SMP,L7,pcs,6,5,127500
+SKU-0172,Rok Rempel Full,BIRU BB,Rok Rempel Full - BIRU BB (Uk. SS),SMP,SS,pcs,18,10,108500
+SKU-0173,Rok Rempel Full,ABU,Rok Rempel Full - ABU (Uk. S),SMA,S,pcs,30,15,96500
+SKU-0174,Rok Rempel Full,ABU,Rok Rempel Full - ABU (Uk. M),SMA,M,pcs,30,15,96500
+SKU-0175,Rok Rempel Full,ABU,Rok Rempel Full - ABU (Uk. L),SMA,L,pcs,24,15,96500
+SKU-0176,Rok Rempel Full,ABU,Rok Rempel Full - ABU (Uk. XL),SMA,XL,pcs,24,10,98500
+SKU-0177,Rok Rempel Full,ABU,Rok Rempel Full - ABU (Uk. L3),SMA,L3,pcs,20,10,100500
+SKU-0178,Rok Rempel Full,ABU,Rok Rempel Full - ABU (Uk. L4),SMA,L4,pcs,20,10,102500
+SKU-0179,Rok Rempel Full,ABU,Rok Rempel Full - ABU (Uk. L5),SMA,L5,pcs,10,5,114500
+SKU-0180,Rok Rempel Full,ABU,Rok Rempel Full - ABU (Uk. L6),SMA,L6,pcs,10,5,118500
+SKU-0181,Rok Rempel Full,ABU,Rok Rempel Full - ABU (Uk. L7),SMA,L7,pcs,7,5,127500
+SKU-0182,Rok Rempel Full,PUTIH,Rok Rempel Full - PUTIH (Uk. S),SMP / SMA,S,pcs,10,15,96500
+SKU-0183,Rok Rempel Full,PUTIH,Rok Rempel Full - PUTIH (Uk. M),SMP / SMA,M,pcs,10,15,96500
+SKU-0184,Rok Rempel Full,PUTIH,Rok Rempel Full - PUTIH (Uk. L),SMP / SMA,L,pcs,10,15,96500
+SKU-0185,Rok Rempel Full,PUTIH,Rok Rempel Full - PUTIH (Uk. XL),SMP / SMA,XL,pcs,10,10,98500
+SKU-0186,Rok Rempel Full,COKELAT,Rok Rempel Full - COKELAT (Uk. L4),Pramuka,L4,pcs,5,10,102500
+SKU-0187,Rok Rempel Full,COKELAT,Rok Rempel Full - COKELAT (Uk. L5),Pramuka,L5,pcs,5,5,114500
+SKU-0188,Rok Rempel Full,COKELAT,Rok Rempel Full - COKELAT (Uk. L7),Pramuka,L7,pcs,5,5,127500
+SKU-0189,Rok Rempel Full,HITAM,Rok Rempel Full - HITAM (Uk. S),Umum / Sekolah,S,pcs,20,15,96500
+SKU-0190,Rok Rempel Full,HITAM,Rok Rempel Full - HITAM (Uk. M),Umum / Sekolah,M,pcs,10,15,96500
+SKU-0191,Rok Rempel Full,HITAM,Rok Rempel Full - HITAM (Uk. L),Umum / Sekolah,L,pcs,20,15,96500
+SKU-0192,Rok Rempel Full,HITAM,Rok Rempel Full - HITAM (Uk. XL),Umum / Sekolah,XL,pcs,10,10,98500
+SKU-0193,Rok Rempel Full,HITAM,Rok Rempel Full - HITAM (Uk. L3),Umum / Sekolah,L3,pcs,10,10,100500
+SKU-0194,Rok Rempel Full,HITAM,Rok Rempel Full - HITAM (Uk. L6),Umum / Sekolah,L6,pcs,10,5,118500
+SKU-0195,Rok Span Panjang SMP,BIRU FAMATEX,Rok Span Panjang SMP - BIRU FAMATEX (Uk. S),SMP,S,pcs,20,15,80500
+SKU-0196,Rok Span Panjang SMP,BIRU FAMATEX,Rok Span Panjang SMP - BIRU FAMATEX (Uk. M),SMP,M,pcs,22,15,80500
+SKU-0197,Rok Span Panjang SMP,BIRU FAMATEX,Rok Span Panjang SMP - BIRU FAMATEX (Uk. L),SMP,L,pcs,21,15,80500
+SKU-0198,Rok Span Panjang SMP,BIRU FAMATEX,Rok Span Panjang SMP - BIRU FAMATEX (Uk. XL),SMP,XL,pcs,25,10,82500
+SKU-0199,Rok Span Panjang SMP,BIRU FAMATEX,Rok Span Panjang SMP - BIRU FAMATEX (Uk. L5),SMP,L5,pcs,7,5,95500
+SKU-0200,Rok Span Panjang SMP,BIRU FAMATEX,Rok Span Panjang SMP - BIRU FAMATEX (Uk. L7),SMP,L7,pcs,5,5,105500
+SKU-0201,Rok Span Panjang SMP,PUTIH,Rok Span Panjang SMP - PUTIH (Uk. S),SMP,S,pcs,10,15,80500
+SKU-0202,Rok Span Panjang SMP,COKELAT,Rok Span Panjang SMP - COKELAT (Uk. M),Pramuka / SMP,M,pcs,10,15,80500
+SKU-0203,Rok Span Panjang SMP,COKELAT,Rok Span Panjang SMP - COKELAT (Uk. L),Pramuka / SMP,L,pcs,20,15,80500
+SKU-0204,Rok Span Panjang SMA,HITAM BELAH DEPAN,Rok Span Panjang SMA - HITAM BELAH DEPAN (Uk. M),SMA,M,pcs,20,15,80500
+SKU-0205,Rok Span Panjang SMA,HITAM BELAH DEPAN,Rok Span Panjang SMA - HITAM BELAH DEPAN (Uk. L),SMA,L,pcs,20,15,80500
+SKU-0206,Rok Span Panjang SMA,HITAM BELAH DEPAN,Rok Span Panjang SMA - HITAM BELAH DEPAN (Uk. L3),SMA,L3,pcs,10,10,84500
+SKU-0207,Rok Span Panjang SMA,HITAM BELAH DEPAN,Rok Span Panjang SMA - HITAM BELAH DEPAN (Uk. L6),SMA,L6,pcs,10,5,100500
+SKU-0208,Rok Span Panjang SMA,HITAM BELAH DEPAN,Rok Span Panjang SMA - HITAM BELAH DEPAN (Uk. L7),SMA,L7,pcs,10,5,105500
+SKU-0209,Rok Span Panjang SMA,ABU,Rok Span Panjang SMA - ABU (Uk. S),SMA,S,pcs,10,15,80500
+SKU-0210,Rok Span Panjang SMA,ABU,Rok Span Panjang SMA - ABU (Uk. M),SMA,M,pcs,23,15,80500
+SKU-0211,Rok Span Panjang SMA,ABU,Rok Span Panjang SMA - ABU (Uk. L),SMA,L,pcs,10,15,80500
+SKU-0212,Rok Span Panjang SMA,ABU,Rok Span Panjang SMA - ABU (Uk. XL),SMA,XL,pcs,40,10,82500
+SKU-0213,Rok Span Panjang SMA,ABU,Rok Span Panjang SMA - ABU (Uk. L3),SMA,L3,pcs,20,10,84500
+SKU-0214,Rok Span Panjang SMA,ABU,Rok Span Panjang SMA - ABU (Uk. L6),SMA,L6,pcs,15,5,100500
+SKU-0215,Rok Span Panjang SMA,ABU,Rok Span Panjang SMA - ABU (Uk. L7),SMA,L7,pcs,18,5,105500
+SKU-0216,Rok Span Panjang SMA,PUTIH,Rok Span Panjang SMA - PUTIH (Uk. S),SMA,S,pcs,10,15,80500
+SKU-0217,Rok Span Panjang SMA,SPAN REBEL COKELAT,Rok Span Panjang SMA - SPAN REBEL COKELAT (Uk. M),Pramuka / SMA,M,pcs,20,15,80500
+SKU-0218,Rok Span Panjang SMA,SPAN REBEL COKELAT,Rok Span Panjang SMA - SPAN REBEL COKELAT (Uk. L),Pramuka / SMA,L,pcs,10,15,80500
+SKU-0219,Rok Span Panjang SMA,SPAN REBEL COKELAT,Rok Span Panjang SMA - SPAN REBEL COKELAT (Uk. XL),Pramuka / SMA,XL,pcs,20,10,82500
+SKU-0220,Rok Span Panjang SMA,SPAN REBEL COKELAT,Rok Span Panjang SMA - SPAN REBEL COKELAT (Uk. L3),Pramuka / SMA,L3,pcs,11,10,84500
+SKU-0221,Rok Span Panjang SMA,SPAN REBEL HITAM,Rok Span Panjang SMA - SPAN REBEL HITAM (Uk. S),SMA,S,pcs,10,15,80500
+SKU-0222,Rok Span Panjang SMA,SPAN REBEL HITAM,Rok Span Panjang SMA - SPAN REBEL HITAM (Uk. M),SMA,M,pcs,20,15,80500
+SKU-0223,Rok Span Panjang SMA,SPAN REBEL HITAM,Rok Span Panjang SMA - SPAN REBEL HITAM (Uk. L),SMA,L,pcs,10,15,80500
+SKU-0224,Rok Span Panjang SMA,SPAN REBEL HITAM,Rok Span Panjang SMA - SPAN REBEL HITAM (Uk. XL),SMA,XL,pcs,10,10,82500
+SKU-0225,Celana Panjang Pangsi,CELANA PANGSI,Celana Panjang Pangsi - CELANA PANGSI (Uk. 7),Adat / Pangsi,7,pcs,10,10,54000
+SKU-0226,Celana Panjang Pangsi,CELANA PANGSI,Celana Panjang Pangsi - CELANA PANGSI (Uk. 9),Adat / Pangsi,9,pcs,10,15,56000
+SKU-0227,Celana Panjang Pangsi,CELANA PANGSI,Celana Panjang Pangsi - CELANA PANGSI (Uk. 29),Adat / Pangsi,29,pcs,10,10,59500
+SKU-0228,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 4),SD,4,pcs,28,10,69000
+SKU-0229,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 5),SD,5,pcs,10,15,70500
+SKU-0230,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 9),SD,9,pcs,10,15,76500
+SKU-0231,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 10),SD,10,pcs,19,15,78000
+SKU-0232,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 11),SD,11,pcs,10,15,81500
+SKU-0233,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 12),SD,12,pcs,18,15,83000
+SKU-0234,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 13),SD,13,pcs,29,15,84500
+SKU-0235,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 14),SD,14,pcs,10,15,86000
+SKU-0236,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 15),SD,15,pcs,10,15,93500
+SKU-0237,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 16),SD,16,pcs,10,15,95000
+SKU-0238,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 17),SD,17,pcs,15,10,96500
+SKU-0239,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 18),SD,18,pcs,10,10,98000
+SKU-0240,Celana Panjang SD,MERAH,Celana Panjang SD - MERAH (Uk. 19),SD,19,pcs,20,10,99500
+SKU-0241,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 5),SD,5,pcs,10,15,70500
+SKU-0242,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 6),SD,6,pcs,20,10,72000
+SKU-0243,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 7),SD,7,pcs,20,10,73500
+SKU-0244,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 8),SD,8,pcs,20,10,75000
+SKU-0245,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 9),SD,9,pcs,10,15,76500
+SKU-0246,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 10),SD,10,pcs,8,15,78000
+SKU-0247,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 11),SD,11,pcs,10,15,81500
+SKU-0248,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 14),SD,14,pcs,17,15,86000
+SKU-0249,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 15),SD,15,pcs,17,15,93500
+SKU-0250,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 16),SD,16,pcs,15,15,95000
+SKU-0251,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 17),SD,17,pcs,10,10,96500
+SKU-0252,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 18),SD,18,pcs,15,10,98000
+SKU-0253,Celana Panjang SD,PUTIH,Celana Panjang SD - PUTIH (Uk. 20),SD,20,pcs,10,10,101000
+SKU-0254,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 4),Pramuka / SD,4,pcs,10,10,69000
+SKU-0255,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 5),Pramuka / SD,5,pcs,10,15,70500
+SKU-0256,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 6),Pramuka / SD,6,pcs,30,10,72000
+SKU-0257,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 8),Pramuka / SD,8,pcs,20,10,75000
+SKU-0258,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 9),Pramuka / SD,9,pcs,10,15,76500
+SKU-0259,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 10),Pramuka / SD,10,pcs,10,15,78000
+SKU-0260,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 11),Pramuka / SD,11,pcs,20,15,81500
+SKU-0261,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 12),Pramuka / SD,12,pcs,20,15,83000
+SKU-0262,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 13),Pramuka / SD,13,pcs,34,15,84500
+SKU-0263,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 14),Pramuka / SD,14,pcs,30,15,86000
+SKU-0264,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 15),Pramuka / SD,15,pcs,20,15,93500
+SKU-0265,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 16),Pramuka / SD,16,pcs,10,15,95000
+SKU-0266,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 17),Pramuka / SD,17,pcs,10,10,96500
+SKU-0267,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 18),Pramuka / SD,18,pcs,10,10,98000
+SKU-0268,Celana Panjang SD,COKELAT,Celana Panjang SD - COKELAT (Uk. 20),Pramuka / SD,20,pcs,20,10,101000
+SKU-0269,Celana Panjang SD,HITAM,Celana Panjang SD - HITAM (Uk. 4),SD,4,pcs,20,10,69000
+SKU-0270,Celana Panjang SD,HITAM,Celana Panjang SD - HITAM (Uk. 5),SD,5,pcs,20,15,70500
+SKU-0271,Celana Panjang SD,HITAM,Celana Panjang SD - HITAM (Uk. 6),SD,6,pcs,10,10,72000
+SKU-0272,Celana Panjang SD,HITAM,Celana Panjang SD - HITAM (Uk. 7),SD,7,pcs,20,10,73500
+SKU-0273,Celana Panjang SD,HITAM,Celana Panjang SD - HITAM (Uk. 8),SD,8,pcs,20,10,75000
+SKU-0274,Celana Panjang SD,HITAM,Celana Panjang SD - HITAM (Uk. 9),SD,9,pcs,10,15,76500
+SKU-0275,Celana Panjang SD,HITAM,Celana Panjang SD - HITAM (Uk. 10),SD,10,pcs,10,15,78000
+SKU-0276,Celana Panjang SD,HITAM,Celana Panjang SD - HITAM (Uk. 11),SD,11,pcs,10,15,81500
+SKU-0277,Celana Panjang SD,HITAM,Celana Panjang SD - HITAM (Uk. 12),SD,12,pcs,10,15,83000
+SKU-0278,Celana Panjang SD,HITAM,Celana Panjang SD - HITAM (Uk. 13),SD,13,pcs,10,15,84500
+SKU-0279,Celana Panjang SD,PDL HITAM,Celana Panjang SD - PDL HITAM (Uk. 4),Pramuka / SD,4,pcs,21,10,69000
+SKU-0280,Celana Panjang SD,PDL HITAM,Celana Panjang SD - PDL HITAM (Uk. 6),Pramuka / SD,6,pcs,17,10,72000
+SKU-0281,Celana Panjang SD,PDL HITAM,Celana Panjang SD - PDL HITAM (Uk. 7),Pramuka / SD,7,pcs,10,10,73500
+SKU-0282,Celana Panjang SD,PDL HITAM,Celana Panjang SD - PDL HITAM (Uk. 8),Pramuka / SD,8,pcs,8,10,75000
+SKU-0283,Celana Panjang SD,PDL HITAM,Celana Panjang SD - PDL HITAM (Uk. 10),Pramuka / SD,10,pcs,15,15,78000
+SKU-0284,Celana Panjang SD,PDL HITAM,Celana Panjang SD - PDL HITAM (Uk. 14),Pramuka / SD,14,pcs,10,15,86000
+SKU-0285,Celana Panjang SD,PDL HITAM,Celana Panjang SD - PDL HITAM (Uk. 19),Pramuka / SD,19,pcs,10,10,99500
+SKU-0286,Celana Panjang SD,PDL HITAM,Celana Panjang SD - PDL HITAM (Uk. 20),Pramuka / SD,20,pcs,5,10,101000
+SKU-0287,Celana Panjang SD,PDL COKELAT,Celana Panjang SD - PDL COKELAT (Uk. 4),Pramuka / SD,4,pcs,10,10,69000
+SKU-0288,Celana Panjang SD,PDL COKELAT,Celana Panjang SD - PDL COKELAT (Uk. 5),Pramuka / SD,5,pcs,10,15,70500
+SKU-0289,Celana Panjang SD,PDL COKELAT,Celana Panjang SD - PDL COKELAT (Uk. 6),Pramuka / SD,6,pcs,20,10,72000
+SKU-0290,Celana Panjang SD,PDL COKELAT,Celana Panjang SD - PDL COKELAT (Uk. 10),Pramuka / SD,10,pcs,10,15,78000
+SKU-0291,Celana Panjang SD,PDL COKELAT,Celana Panjang SD - PDL COKELAT (Uk. 17),Pramuka / SD,17,pcs,13,10,96500
+SKU-0292,Celana Panjang SD,PDL COKELAT,Celana Panjang SD - PDL COKELAT (Uk. 18),Pramuka / SD,18,pcs,10,10,98000
+SKU-0293,Celana Panjang SD,PDL COKELAT,Celana Panjang SD - PDL COKELAT (Uk. 19),Pramuka / SD,19,pcs,10,10,99500
+SKU-0294,Celana Panjang SD,PDL COKELAT,Celana Panjang SD - PDL COKELAT (Uk. 20),Pramuka / SD,20,pcs,5,10,101000
+SKU-0295,Celana Pendek SD,MERAH,Celana Pendek SD - MERAH (Uk. 4),SD,4,pcs,26,10,56000
+SKU-0296,Celana Pendek SD,MERAH,Celana Pendek SD - MERAH (Uk. 8),SD,8,pcs,10,10,64000
+SKU-0297,Celana Pendek SD,MERAH,Celana Pendek SD - MERAH (Uk. 11),SD,11,pcs,20,15,67000
+SKU-0298,Celana Pendek SD,MERAH,Celana Pendek SD - MERAH (Uk. 12),SD,12,pcs,20,15,69000
+SKU-0299,Celana Pendek SD,MERAH,Celana Pendek SD - MERAH (Uk. 14),SD,14,pcs,10,15,73000
+SKU-0300,Celana Pendek SD,PUTIH,Celana Pendek SD - PUTIH (Uk. 6),SD,6,pcs,16,10,60000
+SKU-0301,Celana Pendek SD,PUTIH,Celana Pendek SD - PUTIH (Uk. 7),SD,7,pcs,10,10,62000
+SKU-0302,Celana Pendek SD,PUTIH,Celana Pendek SD - PUTIH (Uk. 8),SD,8,pcs,10,10,64000
+SKU-0303,Celana Pendek SD,PUTIH,Celana Pendek SD - PUTIH (Uk. 9),SD,9,pcs,20,15,65000
+SKU-0304,Celana Pendek SD,PUTIH,Celana Pendek SD - PUTIH (Uk. 10),SD,10,pcs,10,15,66000
+SKU-0305,Celana Pendek SD,PUTIH,Celana Pendek SD - PUTIH (Uk. 11),SD,11,pcs,4,15,67000
+SKU-0306,Celana Pendek SD,PUTIH,Celana Pendek SD - PUTIH (Uk. 12),SD,12,pcs,20,15,69000
+SKU-0307,Celana Pendek SD,PUTIH,Celana Pendek SD - PUTIH (Uk. 13),SD,13,pcs,8,15,71000
+SKU-0308,Celana Pendek SD,COKELAT,Celana Pendek SD - COKELAT (Uk. 8),Pramuka / SD,8,pcs,20,10,64000
+SKU-0309,Celana Pendek SD,COKELAT,Celana Pendek SD - COKELAT (Uk. 12),Pramuka / SD,12,pcs,5,15,69000
+SKU-0310,Rok Panjang SD,MERAH,Rok Panjang SD - MERAH (Uk. 4),SD,4,pcs,70,10,57500
+SKU-0311,Rok Panjang SD,MERAH,Rok Panjang SD - MERAH (Uk. 5),SD,5,pcs,70,15,59500
+SKU-0312,Rok Panjang SD,MERAH,Rok Panjang SD - MERAH (Uk. 6),SD,6,pcs,20,10,61500
+SKU-0313,Rok Panjang SD,MERAH,Rok Panjang SD - MERAH (Uk. 7),SD,7,pcs,90,10,63500
+SKU-0314,Rok Panjang SD,MERAH,Rok Panjang SD - MERAH (Uk. 8),SD,8,pcs,40,10,65500
+SKU-0315,Rok Panjang SD,MERAH,Rok Panjang SD - MERAH (Uk. SS),SD,SS,pcs,25,10,71500
+SKU-0316,Rok Panjang SD,MERAH,Rok Panjang SD - MERAH (Uk. L),SD,L,pcs,12,15,82500
+SKU-0317,Rok Panjang SD,MERAH,Rok Panjang SD - MERAH (Uk. L3),SD,L3,pcs,25,10,89500
+SKU-0318,Rok Panjang SD,MERAH,Rok Panjang SD - MERAH (Uk. L4),SD,L4,pcs,10,10,94000
+SKU-0319,Rok Panjang SD,PUTIH,Rok Panjang SD - PUTIH (Uk. 4),SD,4,pcs,10,10,57500
+SKU-0320,Rok Panjang SD,PUTIH,Rok Panjang SD - PUTIH (Uk. 7),SD,7,pcs,20,10,63500
+SKU-0321,Rok Panjang SD,PUTIH,Rok Panjang SD - PUTIH (Uk. 8),SD,8,pcs,48,10,65500
+SKU-0322,Rok Panjang SD,PUTIH,Rok Panjang SD - PUTIH (Uk. SS),SD,SS,pcs,16,10,71500
+SKU-0323,Rok Panjang SD,COKELAT,Rok Panjang SD - COKELAT (Uk. 4),Pramuka / SD,4,pcs,62,10,57500
+SKU-0324,Rok Panjang SD,COKELAT,Rok Panjang SD - COKELAT (Uk. 6),Pramuka / SD,6,pcs,60,10,61500
+SKU-0325,Rok Panjang SD,COKELAT,Rok Panjang SD - COKELAT (Uk. 7),Pramuka / SD,7,pcs,40,10,63500
+SKU-0326,Rok Panjang SD,COKELAT,Rok Panjang SD - COKELAT (Uk. 8),Pramuka / SD,8,pcs,60,10,65500
+SKU-0327,Rok Panjang SD,COKELAT,Rok Panjang SD - COKELAT (Uk. SS),Pramuka / SD,SS,pcs,15,10,71500
+SKU-0328,Rok Panjang SD,COKELAT,Rok Panjang SD - COKELAT (Uk. S),Pramuka / SD,S,pcs,5,15,82500
+SKU-0329,Rok Panjang SD,COKELAT,Rok Panjang SD - COKELAT (Uk. M),Pramuka / SD,M,pcs,5,15,82500
+SKU-0330,Rok Panjang SD,HITAM,Rok Panjang SD - HITAM (Uk. 9),SD,9,pcs,10,15,67500
+SKU-0331,Celana Panjang (Uk. 24-50),PDL COKELAT,Celana Panjang (Uk. 24-50) - PDL COKELAT (Uk. 23),Pramuka,23,pcs,10,10,103000
+SKU-0332,Celana Panjang (Uk. 24-50),PUTIH,Celana Panjang (Uk. 24-50) - PUTIH (Uk. 24),SMP / SMA,24,pcs,10,10,75000
+SKU-0333,Celana Panjang (Uk. 24-50),HITAM,Celana Panjang (Uk. 24-50) - HITAM (Uk. 24),SMP / SMA / Umum,24,pcs,20,10,75000
+SKU-0334,Celana Panjang (Uk. 24-50),PDL HITAM,Celana Panjang (Uk. 24-50) - PDL HITAM (Uk. 24),Pramuka / Umum,24,pcs,10,10,75000
+SKU-0335,Celana Panjang (Uk. 24-50),PDL COKELAT,Celana Panjang (Uk. 24-50) - PDL COKELAT (Uk. 24),Pramuka,24,pcs,10,10,75000
+SKU-0336,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 25),Pramuka,25,pcs,10,10,76000
+SKU-0337,Celana Panjang (Uk. 24-50),PDL HITAM,Celana Panjang (Uk. 24-50) - PDL HITAM (Uk. 25),Pramuka / Umum,25,pcs,10,10,76000
+SKU-0338,Celana Panjang (Uk. 24-50),PDL COKELAT,Celana Panjang (Uk. 24-50) - PDL COKELAT (Uk. 25),Pramuka,25,pcs,20,10,76000
+SKU-0339,Celana Panjang (Uk. 24-50),ABU,Celana Panjang (Uk. 24-50) - ABU (Uk. 26),SMA,26,pcs,50,10,77000
+SKU-0340,Celana Panjang (Uk. 24-50),PDL HITAM,Celana Panjang (Uk. 24-50) - PDL HITAM (Uk. 26),Pramuka / Umum,26,pcs,10,10,77000
+SKU-0341,Celana Panjang (Uk. 24-50),PDL COKELAT,Celana Panjang (Uk. 24-50) - PDL COKELAT (Uk. 26),Pramuka,26,pcs,10,10,77000
+SKU-0342,Celana Panjang (Uk. 24-50),ABU,Celana Panjang (Uk. 24-50) - ABU (Uk. 27),SMA,27,pcs,20,10,78000
+SKU-0343,Celana Panjang (Uk. 24-50),PUTIH,Celana Panjang (Uk. 24-50) - PUTIH (Uk. 27),SMP / SMA,27,pcs,30,10,78000
+SKU-0344,Celana Panjang (Uk. 24-50),HITAM,Celana Panjang (Uk. 24-50) - HITAM (Uk. 27),SMP / SMA / Umum,27,pcs,20,10,78000
+SKU-0345,Celana Panjang (Uk. 24-50),BIRU,Celana Panjang (Uk. 24-50) - BIRU (Uk. 27),SMP,27,pcs,15,10,78000
+SKU-0346,Celana Panjang (Uk. 24-50),ABU,Celana Panjang (Uk. 24-50) - ABU (Uk. 28),SMA,28,pcs,45,10,79000
+SKU-0347,Celana Panjang (Uk. 24-50),PUTIH,Celana Panjang (Uk. 24-50) - PUTIH (Uk. 28),SMP / SMA,28,pcs,20,10,79000
+SKU-0348,Celana Panjang (Uk. 24-50),HITAM,Celana Panjang (Uk. 24-50) - HITAM (Uk. 28),SMP / SMA / Umum,28,pcs,20,10,79000
+SKU-0349,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 28),Pramuka,28,pcs,38,10,79000
+SKU-0350,Celana Panjang (Uk. 24-50),BIRU,Celana Panjang (Uk. 24-50) - BIRU (Uk. 28),SMP,28,pcs,25,10,79000
+SKU-0351,Celana Panjang (Uk. 24-50),BB,Celana Panjang (Uk. 24-50) - BB (Uk. 28),SMP,28,pcs,30,10,79000
+SKU-0352,Celana Panjang (Uk. 24-50),ABU,Celana Panjang (Uk. 24-50) - ABU (Uk. 29),SMA,29,pcs,20,10,81000
+SKU-0353,Celana Panjang (Uk. 24-50),HITAM,Celana Panjang (Uk. 24-50) - HITAM (Uk. 29),SMP / SMA / Umum,29,pcs,90,10,81000
+SKU-0354,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 29),Pramuka,29,pcs,18,10,81000
+SKU-0355,Celana Panjang (Uk. 24-50),BIRU,Celana Panjang (Uk. 24-50) - BIRU (Uk. 29),SMP,29,pcs,20,10,81000
+SKU-0356,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 30),Pramuka,30,pcs,17,10,83000
+SKU-0357,Celana Panjang (Uk. 24-50),BIRU,Celana Panjang (Uk. 24-50) - BIRU (Uk. 30),SMP,30,pcs,20,10,83000
+SKU-0358,Celana Panjang (Uk. 24-50),ABU,Celana Panjang (Uk. 24-50) - ABU (Uk. 31),SMA,31,pcs,10,10,85000
+SKU-0359,Celana Panjang (Uk. 24-50),PUTIH,Celana Panjang (Uk. 24-50) - PUTIH (Uk. 31),SMP / SMA,31,pcs,20,10,85000
+SKU-0360,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 31),Pramuka,31,pcs,5,10,85000
+SKU-0361,Celana Panjang (Uk. 24-50),BB,Celana Panjang (Uk. 24-50) - BB (Uk. 31),SMP,31,pcs,18,10,85000
+SKU-0362,Celana Panjang (Uk. 24-50),HITAM,Celana Panjang (Uk. 24-50) - HITAM (Uk. 32),SMP / SMA / Umum,32,pcs,30,10,87000
+SKU-0363,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 32),Pramuka,32,pcs,8,10,87000
+SKU-0364,Celana Panjang (Uk. 24-50),BIRU,Celana Panjang (Uk. 24-50) - BIRU (Uk. 32),SMP,32,pcs,40,10,87000
+SKU-0365,Celana Panjang (Uk. 24-50),BB,Celana Panjang (Uk. 24-50) - BB (Uk. 32),SMP,32,pcs,10,10,87000
+SKU-0366,Celana Panjang (Uk. 24-50),PDL COKELAT,Celana Panjang (Uk. 24-50) - PDL COKELAT (Uk. 32),Pramuka,32,pcs,10,10,87000
+SKU-0367,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 33),Pramuka,33,pcs,20,10,89000
+SKU-0368,Celana Panjang (Uk. 24-50),BIRU,Celana Panjang (Uk. 24-50) - BIRU (Uk. 33),SMP,33,pcs,30,10,89000
+SKU-0369,Celana Panjang (Uk. 24-50),BB,Celana Panjang (Uk. 24-50) - BB (Uk. 33),SMP,33,pcs,18,10,89000
+SKU-0370,Celana Panjang (Uk. 24-50),ABU,Celana Panjang (Uk. 24-50) - ABU (Uk. 34),SMA,34,pcs,20,10,91000
+SKU-0371,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 34),Pramuka,34,pcs,40,10,91000
+SKU-0372,Celana Panjang (Uk. 24-50),BIRU,Celana Panjang (Uk. 24-50) - BIRU (Uk. 34),SMP,34,pcs,20,10,91000
+SKU-0373,Celana Panjang (Uk. 24-50),BB,Celana Panjang (Uk. 24-50) - BB (Uk. 34),SMP,34,pcs,15,10,91000
+SKU-0374,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 35),Pramuka,35,pcs,10,10,93000
+SKU-0375,Celana Panjang (Uk. 24-50),PDL HITAM,Celana Panjang (Uk. 24-50) - PDL HITAM (Uk. 35),Pramuka / Umum,35,pcs,14,10,93000
+SKU-0376,Celana Panjang (Uk. 24-50),BB,Celana Panjang (Uk. 24-50) - BB (Uk. 36),SMP,36,pcs,27,10,98000
+SKU-0377,Celana Panjang (Uk. 24-50),PDL HITAM,Celana Panjang (Uk. 24-50) - PDL HITAM (Uk. 36),Pramuka / Umum,36,pcs,10,10,98000
+SKU-0378,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 37),Pramuka,37,pcs,10,5,100000
+SKU-0379,Celana Panjang (Uk. 24-50),PDL HITAM,Celana Panjang (Uk. 24-50) - PDL HITAM (Uk. 37),Pramuka / Umum,37,pcs,10,5,100000
+SKU-0380,Celana Panjang (Uk. 24-50),PDL COKELAT,Celana Panjang (Uk. 24-50) - PDL COKELAT (Uk. 37),Pramuka,37,pcs,10,5,100000
+SKU-0381,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 38),Pramuka,38,pcs,10,5,102000
+SKU-0382,Celana Panjang (Uk. 24-50),PDL HITAM,Celana Panjang (Uk. 24-50) - PDL HITAM (Uk. 38),Pramuka / Umum,38,pcs,13,5,102000
+SKU-0383,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 39),Pramuka,39,pcs,15,5,104000
+SKU-0384,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 40),Pramuka,40,pcs,10,5,118000
+SKU-0385,Celana Panjang (Uk. 24-50),PDL HITAM,Celana Panjang (Uk. 24-50) - PDL HITAM (Uk. 40),Pramuka / Umum,40,pcs,10,5,118000
+SKU-0386,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 41),Pramuka,41,pcs,10,5,123000
+SKU-0387,Celana Panjang (Uk. 24-50),COKELAT,Celana Panjang (Uk. 24-50) - COKELAT (Uk. 42),Pramuka,42,pcs,10,5,128000
+SKU-0388,Celana Panjang (Uk. 24-50),BB,Celana Panjang (Uk. 24-50) - BB (Uk. 45),SMP,45,pcs,6,5,143000
+SKU-0389,Celana Panjang (Uk. 24-50),BB,Celana Panjang (Uk. 24-50) - BB (Uk. 47),SMP,47,pcs,3,5,153000
+SKU-0390,Celana Sontog,BIRU,Celana Sontog - BIRU (Uk. 7),SMP / Umum,7,pcs,10,10,58000
+SKU-0391,Celana Sontog,COKELAT,Celana Sontog - COKELAT (Uk. 7),Pramuka,7,pcs,20,10,58000
+SKU-0392,Celana Sontog,BIRU,Celana Sontog - BIRU (Uk. 8),SMP / Umum,8,pcs,10,10,59000
+SKU-0393,Celana Sontog,COKELAT,Celana Sontog - COKELAT (Uk. 8),Pramuka,8,pcs,10,10,59000
+SKU-0394,Celana Sontog,BIRU,Celana Sontog - BIRU (Uk. 9),SMP / Umum,9,pcs,10,15,60000
+SKU-0395,Celana Sontog,COKELAT,Celana Sontog - COKELAT (Uk. 9),Pramuka,9,pcs,10,15,60000
+SKU-0396,Celana Sontog,COKELAT,Celana Sontog - COKELAT (Uk. 10),Pramuka,10,pcs,10,15,61000
+SKU-0397,Celana Sontog,COKELAT,Celana Sontog - COKELAT (Uk. 11),Pramuka,11,pcs,10,15,62000
+SKU-0398,Atribut (Catatan Bawah),TOPI SD GESPER,Atribut (Catatan Bawah) - TOPI SD GESPER (Uk. All Size),SD,All Size,bks,9,5,
+SKU-0399,Atribut (Catatan Bawah),TOPI SD KARET,Atribut (Catatan Bawah) - TOPI SD KARET (Uk. All Size),SD,All Size,bks,10,5,
+SKU-0400,Atribut (Catatan Bawah),TOPI SIAGA CEWEK,Atribut (Catatan Bawah) - TOPI SIAGA CEWEK (Uk. All Size),Pramuka,All Size,bks,5,5,
+SKU-0401,Atribut (Catatan Bawah),TOPI SIAGA COWOK,Atribut (Catatan Bawah) - TOPI SIAGA COWOK (Uk. All Size),Pramuka,All Size,bks,110,5,
