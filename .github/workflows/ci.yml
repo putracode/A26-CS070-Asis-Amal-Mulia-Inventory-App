@@ -113,3 +113,22 @@ jobs:
           assert response.status_code == 200
           assert response.json()['modules'] == ['chatbot', 'forecasting']
           PY
+
+  docker:
+    name: Docker compose builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      POSTGRES_PASSWORD: ci-database-password
+      ACCESS_TOKEN_KEY: ci-access-token-key
+      REFRESH_TOKEN_KEY: ci-refresh-token-key
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Validate Compose configurations
+        run: |
+          docker compose config -q
+          docker compose -f compose.prod.yaml config -q
+      - name: Build development images
+        run: docker compose build
+      - name: Build production images
+        run: docker compose -f compose.prod.yaml build
