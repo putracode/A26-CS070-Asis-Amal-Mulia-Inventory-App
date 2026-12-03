@@ -19,7 +19,8 @@ import { cx, statusTone } from "../lib/ui-helpers";
 import { alertLabel, formatNumber, priceRange } from "../lib/inventory";
 
 DT.Buttons.jszip(JSZip); // the Excel button builds .xlsx with JSZip
-DataTable.use(DT);
+const { use: registerDataTable } = DataTable;
+registerDataTable(DT);
 
 const severity = { danger: 2, warning: 1, ok: 0 };
 const sizeText = (p) => p.skus.map((s) => `${s.size}: ${s.stock}`).join(" · ");
