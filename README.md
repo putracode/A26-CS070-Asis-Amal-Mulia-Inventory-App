@@ -46,3 +46,46 @@ asis-inventory-app/
 
 ## 4. Alur Kerja Kontrak API (Contract-First)
 Seluruh skema data request dan response disepakati pada dokumen [`docs/api-contract.md`](docs/api-contract.md) bersama [`docs/data-dictionary.md`](docs/data-dictionary.md) sejak Minggu 1, memungkinkan Frontend, Backend, Data Science, dan AI Service bekerja secara paralel dengan data contoh (mock) tanpa saling menunggu.
+
+## 5. Menjalankan dengan Docker
+
+Pasang Docker Desktop atau OrbStack, lalu salin konfigurasi dari root proyek:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Di PowerShell gunakan `Copy-Item .env.example .env`. Isi `GEMINI_API_KEY` di `.env` jika ingin memakai chatbot; forecasting tetap tersedia tanpa API key. Ganti password dan secret contoh sebelum digunakan di lingkungan bersama.
+
+| Layanan | Alamat |
+| --- | --- |
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:3000 |
+| AI Swagger | http://localhost:8000/docs |
+| PostgreSQL | localhost:5433 |
+
+Migrasi dan akun owner dibuat otomatis. Untuk memuat data contoh sekali:
+
+```bash
+docker compose exec backend npm run seed:ds
+```
+
+Perintah harian:
+
+```bash
+docker compose logs -f backend
+docker compose exec backend npm test
+docker compose down          # data tetap tersimpan
+docker compose down -v       # hapus data
+```
+
+Jika `package.json` atau `requirements.txt` berubah, jalankan `docker compose up --build -V` untuk membangun ulang image dan volume anonim dependensi. Jika hot reload tidak berjalan (terutama di Windows), atur `WATCH_POLLING=true` di `.env`, lalu jalankan ulang Compose.
+
+Untuk mode mirip produksi dengan volume terpisah:
+
+```bash
+docker compose -f compose.prod.yaml up --build
+```
+
+Frontend tersedia di http://localhost:8080. URL API frontend ditentukan saat build melalui `VITE_API_URL`.

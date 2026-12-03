@@ -1,0 +1,60 @@
+name: asis-inventory
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-asis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      POSTGRES_DB: ${POSTGRES_DB:-asis_inventory}
+    ports: ["${POSTGRES_PORT:-5433}:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile, target: dev }
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-asis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-asis_inventory}
+      ACCESS_TOKEN_KEY: ${ACCESS_TOKEN_KEY:?isi ACCESS_TOKEN_KEY di .env}
+      REFRESH_TOKEN_KEY: ${REFRESH_TOKEN_KEY:?isi REFRESH_TOKEN_KEY di .env}
+      ACCESS_TOKEN_AGE: ${ACCESS_TOKEN_AGE:-24h}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-asis@gmail.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-password}
+      AI_SERVICE_URL: http://ai-service:8000
+      CHOKIDAR_USEPOLLING: ${WATCH_POLLING:-false}
+    ports: ["3000:3000"]
+    volumes:
+      - ./backend:/app/backend
+      - /app/backend/node_modules
+      - ./data-science/handoff:/app/data-science/handoff:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+  ai-service:
+    build: { context: ., dockerfile: ai-service/Dockerfile, target: dev }
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      BACKEND_API_URL: http://backend:3000
+      CHATBOT_DB_PATH: /data/chatbot_sessions.db
+      WATCHFILES_FORCE_POLLING: ${WATCH_POLLING:-false}
+    ports: ["8000:8000"]
+    volumes:
+      - ./ai-service:/app/ai-service
+      - ./data-science/processed:/app/data-science/processed:ro
+      - chatbot-data:/data
+  frontend:
+    build: { context: ./frontend, target: dev }
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+      VITE_USE_POLLING: ${WATCH_POLLING:-false}
+    ports: ["5173:5173"]
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on: [backend]
+volumes:
+  pgdata:
+  chatbot-data:

@@ -1,0 +1,52 @@
+name: asis-inventory-prod
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-asis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      POSTGRES_DB: ${POSTGRES_DB:-asis_inventory}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile, target: prod }
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-asis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-asis_inventory}
+      ACCESS_TOKEN_KEY: ${ACCESS_TOKEN_KEY:?isi ACCESS_TOKEN_KEY di .env}
+      REFRESH_TOKEN_KEY: ${REFRESH_TOKEN_KEY:?isi REFRESH_TOKEN_KEY di .env}
+      ACCESS_TOKEN_AGE: ${ACCESS_TOKEN_AGE:-24h}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-asis@gmail.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-password}
+      AI_SERVICE_URL: http://ai-service:8000
+    ports: ["3000:3000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+  ai-service:
+    build: { context: ., dockerfile: ai-service/Dockerfile, target: prod }
+    restart: unless-stopped
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      BACKEND_API_URL: http://backend:3000
+      CHATBOT_DB_PATH: /data/chatbot_sessions.db
+    ports: ["8000:8000"]
+    volumes: ["chatbot-data:/data"]
+  frontend:
+    build:
+      context: ./frontend
+      target: prod
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    restart: unless-stopped
+    ports: ["8080:80"]
+    depends_on: [backend]
+volumes:
+  pgdata:
+  chatbot-data:

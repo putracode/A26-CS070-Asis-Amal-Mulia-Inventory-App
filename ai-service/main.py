@@ -19,7 +19,7 @@ if str(CHATBOT_DIR) not in sys.path:
     sys.path.insert(0, str(CHATBOT_DIR))
 
 from chatbot.app import router as chatbot_router
-from chatbot.database import initialize_database
+from database import initialize_database
 from forecasting.app import router as forecasting_router
 
 
