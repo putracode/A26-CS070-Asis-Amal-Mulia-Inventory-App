@@ -1,0 +1,25 @@
+import { Router } from "express";
+import authenticateToken from "../../../middlewares/auth.js";
+import validate from "../../../middlewares/validate.js";
+import { generateForecastSchema, chatbotSchema } from "../validator/schema.js";
+import {
+  findAll,
+  generate,
+  getInsights,
+  askChatbot,
+  checkChatbotHealth,
+} from "../controllers/prediction-controller.js";
+
+const router = Router();
+
+router.use(authenticateToken);
+
+router.get("/forecasts", findAll);
+router.post("/forecasts/generate", validate(generateForecastSchema), generate);
+router.get("/predictions", findAll);
+router.post("/predictions/generate", validate(generateForecastSchema), generate);
+router.get("/insights", getInsights);
+router.get("/chatbot/health", checkChatbotHealth);
+router.post("/chatbot", validate(chatbotSchema), askChatbot);
+
+export default router;
