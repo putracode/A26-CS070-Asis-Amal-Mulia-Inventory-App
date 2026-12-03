@@ -1,0 +1,194 @@
+{
+  "baseline_transactions": [
+    {
+      "Model": "Gradient Boosting (Default)",
+      "MAE": 12.866099309473942,
+      "RMSE": 19.181232243495185,
+      "WAPE (%)": 24.110237206809586,
+      "R2": 0.8814710718713309
+    },
+    {
+      "Model": "Ridge Regression (Default)",
+      "MAE": 12.952799914447537,
+      "RMSE": 19.527394915530177,
+      "WAPE (%)": 24.272708527884188,
+      "R2": 0.8771542974662905
+    },
+    {
+      "Model": "LSTM (Lookback=4)",
+      "MAE": 16.228961511091754,
+      "RMSE": 29.47683334434374,
+      "WAPE (%)": 30.41202327456647,
+      "R2": 0.7200805980318006
+    },
+    {
+      "Model": "XGBoost (Default)",
+      "MAE": 16.24709528142756,
+      "RMSE": 21.93735899225803,
+      "WAPE (%)": 30.446004786268936,
+      "R2": 0.8449613299976577
+    },
+    {
+      "Model": "Baseline Naive (Lag-1)",
+      "MAE": 18.727272727272727,
+      "RMSE": 31.261361570998908,
+      "WAPE (%)": 35.09369676314294,
+      "R2": 0.6851620117681514
+    },
+    {
+      "Model": "LightGBM (Default)",
+      "MAE": 21.739642499008013,
+      "RMSE": 34.596725318186046,
+      "WAPE (%)": 40.738682706759924,
+      "R2": 0.6143961720711844
+    }
+  ],
+  "tuned_transactions": [
+    {
+      "Model": "XGBoost (Tuned + Weighted)",
+      "Best Params": "{'learning_rate': 0.1, 'max_depth': 2, 'n_estimators': 120, 'reg_alpha': 0.0, 'reg_lambda': 5.0, 'subsample': 1.0}",
+      "MAE": 8.158683603460139,
+      "RMSE": 12.099101705548462,
+      "WAPE (%)": 15.288844912761268,
+      "R2": 0.9528395864857268
+    },
+    {
+      "Model": "LightGBM (Tuned + Weighted)",
+      "Best Params": "{'learning_rate': 0.1, 'max_depth': 3, 'min_child_samples': 3, 'n_estimators': 120, 'num_leaves': 4, 'reg_lambda': 2.0}",
+      "MAE": 9.619122473405215,
+      "RMSE": 13.072674123779217,
+      "WAPE (%)": 18.025612812142608,
+      "R2": 0.944944562266488
+    },
+    {
+      "Model": "Ridge Regression (Tuned + Weighted)",
+      "Best Params": "{'alpha': 3.0}",
+      "MAE": 10.3714386841255,
+      "RMSE": 15.626402787620739,
+      "WAPE (%)": 19.43540468912882,
+      "R2": 0.9213335814217729
+    },
+    {
+      "Model": "Gradient Boosting (Tuned + Weighted)",
+      "Best Params": "{'learning_rate': 0.05, 'max_depth': 2, 'min_samples_leaf': 2, 'n_estimators': 120, 'subsample': 1.0}",
+      "MAE": 11.045893554572894,
+      "RMSE": 15.765526062019337,
+      "WAPE (%)": 20.69928945487135,
+      "R2": 0.9199265974773623
+    },
+    {
+      "Model": "LSTM (Lookback=4 + Weighted)",
+      "Best Params": "units=32, dropout=0.2, lr=0.01, huber",
+      "MAE": 18.594402833418414,
+      "RMSE": 29.97949234697406,
+      "WAPE (%)": 34.84470718351859,
+      "R2": 0.7104524472769365
+    }
+  ],
+  "best_transactions": {
+    "model": "XGBoost (Tuned + Weighted)",
+    "params": "{'learning_rate': 0.1, 'max_depth': 2, 'n_estimators': 120, 'reg_alpha': 0.0, 'reg_lambda': 5.0, 'subsample': 1.0}",
+    "metrics": {
+      "MAE": 8.1587,
+      "RMSE": 12.0991,
+      "WAPE_pct": 15.29,
+      "R2": 0.9528
+    }
+  },
+  "baseline_revenue": [
+    {
+      "Model": "Gradient Boosting (Default)",
+      "MAE": 7545483.284955454,
+      "RMSE": 10412901.801778292,
+      "WAPE (%)": 31.05729717772938,
+      "R2": 0.7947993597837428
+    },
+    {
+      "Model": "Ridge Regression (Default)",
+      "MAE": 8864914.545421036,
+      "RMSE": 12573035.212998133,
+      "WAPE (%)": 36.48809162976528,
+      "R2": 0.7008317992528151
+    },
+    {
+      "Model": "XGBoost (Default)",
+      "MAE": 10493568.454545455,
+      "RMSE": 13794189.49944309,
+      "WAPE (%)": 43.19165010907431,
+      "R2": 0.6398963349725164
+    },
+    {
+      "Model": "Baseline Naive (Lag-1)",
+      "MAE": 10570136.363636363,
+      "RMSE": 13929827.548204869,
+      "WAPE (%)": 43.506804515638976,
+      "R2": 0.6327797300522535
+    },
+    {
+      "Model": "LightGBM (Default)",
+      "MAE": 11279523.175429078,
+      "RMSE": 14353740.927289745,
+      "WAPE (%)": 46.42664890410062,
+      "R2": 0.6100891033071113
+    },
+    {
+      "Model": "LSTM (Lookback=4)",
+      "MAE": 11304361.772727273,
+      "RMSE": 15114004.118172415,
+      "WAPE (%)": 46.52888486018657,
+      "R2": 0.5676910385804046
+    }
+  ],
+  "tuned_revenue": [
+    {
+      "Model": "Gradient Boosting (Tuned + Weighted)",
+      "Best Params": "{'learning_rate': 0.05, 'max_depth': 3, 'min_samples_leaf': 2, 'n_estimators': 120, 'subsample': 1.0}",
+      "MAE": 7542036.805867594,
+      "RMSE": 10723855.211491812,
+      "WAPE (%)": 31.04311142961939,
+      "R2": 0.7823608359130159
+    },
+    {
+      "Model": "Ridge Regression (Tuned + Weighted)",
+      "Best Params": "{'alpha': 1.0}",
+      "MAE": 7897458.577333331,
+      "RMSE": 10758749.253468897,
+      "WAPE (%)": 32.50603158502619,
+      "R2": 0.7809421920707758
+    },
+    {
+      "Model": "LSTM (Lookback=4 + Weighted)",
+      "Best Params": "units=32, dropout=0.2, lr=0.01, huber",
+      "MAE": 8200695.818181818,
+      "RMSE": 9794106.032438511,
+      "WAPE (%)": 33.75415960396484,
+      "R2": 0.8184631611612938
+    },
+    {
+      "Model": "XGBoost (Tuned + Weighted)",
+      "Best Params": "{'learning_rate': 0.1, 'max_depth': 3, 'n_estimators': 120, 'reg_alpha': 0.0, 'reg_lambda': 5.0, 'subsample': 1.0}",
+      "MAE": 8376547.931818182,
+      "RMSE": 11914802.711606901,
+      "WAPE (%)": 34.4779689540466,
+      "R2": 0.7313363708713345
+    },
+    {
+      "Model": "LightGBM (Tuned + Weighted)",
+      "Best Params": "{'learning_rate': 0.03, 'max_depth': 2, 'min_child_samples': 6, 'n_estimators': 60, 'num_leaves': 4, 'reg_lambda': 0.0}",
+      "MAE": 14696659.47822063,
+      "RMSE": 22328215.034054913,
+      "WAPE (%)": 60.49162176862287,
+      "R2": 0.05649723375544735
+    }
+  ],
+  "best_revenue": {
+    "model": "Gradient Boosting (Tuned + Weighted)",
+    "params": "{'learning_rate': 0.05, 'max_depth': 3, 'min_samples_leaf': 2, 'n_estimators': 120, 'subsample': 1.0}",
+    "metrics": {
+      "MAE": 7542036.81,
+      "RMSE": 10723855.21,
+      "WAPE_pct": 31.04,
+      "R2": 0.7824
+    }
+  }
+}
