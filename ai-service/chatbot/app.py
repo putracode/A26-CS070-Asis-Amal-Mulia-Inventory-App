@@ -18,23 +18,29 @@ def health() -> dict[str, str]:
 async def chatbot(request: ChatRequest) -> ChatResponse:
     messages: list[ChatMessage] = []
     if request.messages:
-        messages = request.messages
-    elif request.question:
-        messages = [ChatMessage(role="user", content=request.question)]
-    else:
+        messages = list(request.messages)
+    if request.question:
+        if not messages or messages[-1].role != "user" or str(messages[-1].content).strip() != request.question.strip():
+            messages.append(ChatMessage(role="user", content=request.question))
+    if not messages:
         raise HTTPException(
             status_code=400,
             detail="Field 'question' atau 'messages' wajib diisi.",
         )
 
     try:
-        answer = await run_chat(
+        result = await run_chat(
             messages=messages,
             session_id=request.session_id,
             user_id=request.user_id,
             stock_context=request.stock_context,
             auth_token=request.auth_token,
         )
-        return ChatResponse(answer=answer, session_id=request.session_id)
+        return ChatResponse(**result)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Layanan asisten AI sedang mengalami gangguan. Coba kirim ulang beberapa saat lagi.",
+        ) from exc

@@ -10,6 +10,17 @@ class ChatMessage(BaseModel):
     content: Any
 
 
+class ProductHighlight(BaseModel):
+    sku_code: str
+    name: str
+    size: str | None = None
+    current_stock: int
+    min_stock_threshold: int | None = None
+    unit: str = "pcs"
+    alert_status: str = "AMAN"
+    wholesale_price: int | None = None
+
+
 class ChatRequest(BaseModel):
     question: str | None = Field(default=None, min_length=1, max_length=1000)
     messages: list[ChatMessage] | None = None
@@ -22,3 +33,6 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     session_id: str
+    sources: list[str] = Field(default_factory=list)
+    highlights: list[ProductHighlight] = Field(default_factory=list)
+    suggestions: list[str] = Field(default_factory=list)

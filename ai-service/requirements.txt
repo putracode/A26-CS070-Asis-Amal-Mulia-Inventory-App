@@ -7,3 +7,8 @@ langchain-core
 langgraph
 langchain-google-genai
 SQLAlchemy
+pandas
+numpy
+scikit-learn
+xgboost
+joblib
