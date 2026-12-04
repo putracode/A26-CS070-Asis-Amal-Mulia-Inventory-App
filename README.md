@@ -49,6 +49,8 @@ Seluruh skema data request dan response disepakati pada dokumen [`docs/api-contr
 
 ## 5. Panduan Development dengan Docker
 
+> Runbook lengkap untuk setup Docker maupun manual tersedia di [`docs/application-runbook.md`](docs/application-runbook.md).
+
 Jalankan semua perintah berikut dari root repository. Docker Desktop atau OrbStack harus terpasang dan berjalan. Node.js, Python, dan PostgreSQL tidak perlu dipasang di host untuk menjalankan aplikasi dengan Compose. Build pertama membutuhkan koneksi internet.
 
 ### 5.1 Persiapan branch dan konfigurasi
