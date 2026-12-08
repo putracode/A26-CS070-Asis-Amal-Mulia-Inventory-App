@@ -22,30 +22,27 @@ export const up = (pgm) => {
       notNull: true,
       default: pgm.func("current_date"),
     },
-    transaction_category: {
-      type: "VARCHAR(120)",
+    // UMUM = pembeli umum; PG-xx = mitra grosir; SEK-xx = instansi sekolah.
+    customer_code: {
+      type: "VARCHAR(20)",
       notNull: true,
-      default: "Penjualan Seragam Eceran / Paket",
+      default: "UMUM",
     },
     payment_method: {
       type: "VARCHAR(50)",
       notNull: true,
       default: "Tunai",
+      check: "payment_method IN ('Tunai', 'Transfer', 'Debit', 'QRIS')",
     },
-    channel: {
-      type: "VARCHAR(30)",
+    total_qty: {
+      type: "INTEGER",
       notNull: true,
-      default: "offline",
-      check: "channel IN ('offline', 'whatsapp', 'shopee')",
+      check: "total_qty > 0",
     },
     total_amount: {
       type: "BIGINT",
       notNull: true,
-    },
-    is_no_item_detail: {
-      type: "BOOLEAN",
-      notNull: true,
-      default: false,
+      check: "total_amount >= 0",
     },
     notes: {
       type: "TEXT",
@@ -82,37 +79,56 @@ export const up = (pgm) => {
       references: '"products"',
       onDelete: "SET NULL",
     },
+    // Disalin dari produk saat transaksi agar histori tetap utuh walau produk diubah/dihapus.
+    sku_code: {
+      type: "VARCHAR(50)",
+      notNull: true,
+    },
     item_name: {
       type: "TEXT",
       notNull: true,
     },
     category: {
       type: "VARCHAR(120)",
+      notNull: true,
     },
     school_level: {
       type: "VARCHAR(80)",
+      notNull: true,
     },
     size: {
       type: "VARCHAR(80)",
+      notNull: true,
     },
     quantity: {
       type: "INTEGER",
       notNull: true,
-      default: 1,
       check: "quantity > 0",
+    },
+    // WHOLESALE bila quantity >= min_wholesale_qty produk, selain itu RETAIL.
+    price_type: {
+      type: "VARCHAR(10)",
+      notNull: true,
+      check: "price_type IN ('RETAIL', 'WHOLESALE')",
     },
     unit_price: {
       type: "INTEGER",
+      notNull: true,
+      check: "unit_price >= 0",
     },
     subtotal: {
       type: "BIGINT",
+      notNull: true,
+      check: "subtotal >= 0",
     },
   });
 
   pgm.createIndex("transactions", "transaction_date");
+  pgm.createIndex("transactions", "customer_code");
   pgm.createIndex("transactions", "payment_method");
   pgm.createIndex("transaction_items", "transaction_id");
   pgm.createIndex("transaction_items", "product_id");
+  pgm.createIndex("transaction_items", "sku_code");
   pgm.createIndex("transaction_items", ["category", "school_level"]);
 };
 

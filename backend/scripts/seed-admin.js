@@ -20,7 +20,7 @@ async function seedAdmin() {
   const id = `user-${nanoid(16)}`;
   const email = process.env.ADMIN_EMAIL || "owner@asisamalmulia.com";
   const password = await bcrypt.hash(process.env.ADMIN_PASSWORD || "password", 10);
-  const fullname = "Pemilik Toko Asis Amal Mulia";
+  const fullname = "Owner";
   const role = "owner";
 
   const query = {

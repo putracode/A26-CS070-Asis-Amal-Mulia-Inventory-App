@@ -64,27 +64,36 @@ function formatDate(raw) {
   return dateFmt.format(d);
 }
 
-function formatAmount(amount) {
-  const n = Number(amount) || 0;
-  if (n < 0) return `−${formatRupiah(Math.abs(n))}`;
-  return formatRupiah(n);
-}
+const CUSTOMER_OPTIONS = [
+  { value: "umum", label: "Pembeli umum" },
+  { value: "mitra", label: "Mitra / sekolah" },
+];
+const CUSTOMER_FILTERS = [
+  { value: "Semua", label: "Semua pembeli" },
+  { value: "umum", label: "Pembeli umum" },
+  { value: "mitra", label: "Mitra / sekolah" },
+];
+// Sama dengan validator backend: PG-01, SEK-02, dst.
+const PARTNER_CODE = /^[A-Z]{2,4}-\d{2,3}$/;
 
-function isNoItemDetailRow(t) {
-  return (
-    Boolean(t.is_no_item_detail) ||
-    String(t.items_summary || "").startsWith("(Rincian produk tidak dicatat")
-  );
+const customerLabel = (code) => (!code || code === "UMUM" ? "Pembeli umum" : `Mitra ${code}`);
+
+/** Harga per baris ditentukan server dengan aturan yang sama: grosir bila qty >= min_wholesale_qty. */
+function linePrice(item, qty = item.qty) {
+  const wholesale = item.wholesaleQty != null && qty >= item.wholesaleQty;
+  return { wholesale, unitPrice: wholesale ? item.wholesalePrice : item.retailPrice };
 }
 
 function exportTransactionsCsv(rows) {
   const headers = [
     "No. Nota",
     "Tanggal",
-    "Kategori",
+    "Pembeli",
     "Pembayaran",
-    "Jumlah Item",
+    "Jumlah (pcs)",
     "Total (Rp)",
+    "Ada harga grosir",
+    "Barang",
     "Pencatat",
     "Catatan",
   ];
@@ -95,10 +104,12 @@ function exportTransactionsCsv(rows) {
       [
         r.transaction_code,
         String(r.transaction_date || "").slice(0, 10),
-        r.transaction_category,
+        r.customer_code,
         r.payment_method,
-        r.total_items ?? 0,
+        r.total_qty ?? 0,
         r.total_amount ?? 0,
+        r.has_wholesale ? "Ya" : "Tidak",
+        r.items_summary ?? "",
         r.recorded_by,
         r.notes ?? "",
       ]
@@ -118,7 +129,9 @@ function exportTransactionsCsv(rows) {
   URL.revokeObjectURL(url);
 }
 
-function ItemCard({ item, onQty, onPrice, onRemove }) {
+function ItemCard({ item, onQty, onRemove }) {
+  const { wholesale, unitPrice } = linePrice(item);
+  const toWholesale = item.wholesaleQty != null ? item.wholesaleQty - item.qty : null;
   const left = item.stock - item.qty;
   const over = left < 0;
   const low = !over && left <= item.minStock;
@@ -135,8 +148,7 @@ function ItemCard({ item, onQty, onPrice, onRemove }) {
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
           <p className="break-words text-body-sm font-semibold leading-[1.35] text-fg">{item.name}</p>
           <p className="tabular text-small text-fg-secondary">
-            Uk. {item.size} · {item.priceMissing ? "Harga belum diatur" : formatRupiah(item.price)} · stok{" "}
-            {formatNumber(item.stock)} {item.unit}
+            Uk. {item.size} · {formatRupiah(unitPrice)} · stok {formatNumber(item.stock)} {item.unit}
           </p>
         </div>
 
@@ -191,23 +203,17 @@ function ItemCard({ item, onQty, onPrice, onRemove }) {
         </button>
       </div>
 
-      {item.priceMissing && (
-        <div className="flex items-center gap-2 border-t border-line pt-2">
-          <label htmlFor={`harga-${item.id}`} className="text-small font-medium text-fg-secondary">
-            Harga satuan (Rp)
-          </label>
-          <input
-            id={`harga-${item.id}`}
-            type="number"
-            inputMode="numeric"
-            min="0"
-            step="500"
-            value={item.price}
-            onChange={(e) => onPrice(Math.max(0, Number(e.target.value) || 0))}
-            className="input tabular ms-auto w-32 py-1 text-end text-base font-semibold text-fg sm:text-body-sm"
-          />
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2 text-small">
+        <Badge tone={wholesale ? "brand" : "neutral"}>{wholesale ? "Harga grosir" : "Harga eceran"}</Badge>
+        <span className="text-fg-secondary">
+          {wholesale
+            ? `Beli ${formatNumber(item.wholesaleQty)} ${item.unit} atau lebih`
+            : toWholesale != null && item.wholesalePrice < item.retailPrice
+              ? `Tambah ${formatNumber(toWholesale)} lagi untuk harga grosir ${formatRupiah(item.wholesalePrice)}`
+              : ""}
+        </span>
+        <span className="tabular ms-auto font-semibold text-fg">{formatRupiah(unitPrice * item.qty)}</span>
+      </div>
 
       {over && (
         <p id={msgId} className="flex items-center gap-1.5 text-small font-medium text-danger">
@@ -221,7 +227,7 @@ function ItemCard({ item, onQty, onPrice, onRemove }) {
         <p id={msgId} className="flex items-center gap-1.5 text-small font-medium text-warning">
           <TriangleAlert size={14} aria-hidden className="shrink-0" />
           <span>
-            Sisa {formatNumber(left)} {item.unit} setelah transaksi (batas minimum {item.minStock}).
+            Sisa {formatNumber(left)} {item.unit} setelah transaksi (stok minimum {item.minStock}).
           </span>
         </p>
       )}
@@ -404,7 +410,6 @@ function TransactionDetailDialog({ transactionId, onClose }) {
   }, [transactionId]);
 
   const isLoading = Boolean(transactionId) && (loading || (!detail && !error) || detail?.id !== transactionId);
-  const noDetail = detail ? Boolean(detail.is_no_item_detail) : false;
 
   return (
     <dialog
@@ -462,8 +467,8 @@ function TransactionDetailDialog({ transactionId, onClose }) {
                     <dd className="font-semibold text-fg">{detail.payment_method}</dd>
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <dt className="text-fg-secondary">Kategori</dt>
-                    <dd className="font-medium text-fg">{detail.transaction_category}</dd>
+                    <dt className="text-fg-secondary">Pembeli</dt>
+                    <dd className="font-medium text-fg">{customerLabel(detail.customer_code)}</dd>
                   </div>
                   {detail.notes && (
                     <div className="col-span-2 flex flex-col gap-0.5">
@@ -475,7 +480,7 @@ function TransactionDetailDialog({ transactionId, onClose }) {
 
                 <div className="flex flex-col gap-2">
                   <h3 className="eyebrow">Daftar barang</h3>
-                  {!noDetail && detail.items?.length ? (
+                  {detail.items?.length ? (
                     <ul className="divide-y divide-line rounded-lg border border-line">
                       {detail.items.map((it) => (
                         <li key={it.id} className="flex items-start gap-3 px-3.5 py-2.5">
@@ -483,8 +488,9 @@ function TransactionDetailDialog({ transactionId, onClose }) {
                             <span className="break-words text-body-sm font-medium text-fg">{it.item_name}</span>
                             <span className="tabular text-small text-fg-secondary">
                               {it.size ? `Uk. ${it.size} · ` : ""}
-                              {formatNumber(it.quantity)} pcs
+                              {formatNumber(it.quantity)} {it.unit || "pcs"}
                               {it.unit_price != null ? ` × ${formatRupiah(it.unit_price)}` : ""}
+                              {it.price_type === "WHOLESALE" ? " (grosir)" : ""}
                             </span>
                           </div>
                           {it.subtotal != null && (
@@ -497,7 +503,7 @@ function TransactionDetailDialog({ transactionId, onClose }) {
                     </ul>
                   ) : (
                     <p className="rounded-lg border border-line bg-subtle px-3.5 py-4 text-body-sm text-fg-secondary">
-                      Transaksi histori buku kasir ini hanya mencatat nominal total tanpa rincian nama produk satuan.
+                      Rincian barang untuk nota ini tidak ditemukan.
                     </p>
                   )}
                 </div>
@@ -509,14 +515,7 @@ function TransactionDetailDialog({ transactionId, onClose }) {
         {detail && !isLoading && !error && (
           <footer className="flex items-center justify-between border-t border-line bg-subtle px-5 py-3.5">
             <span className="text-body-sm font-semibold text-fg-secondary">Total transaksi</span>
-            <span
-              className={cx(
-                "tabular text-title font-bold",
-                Number(detail.total_amount) < 0 ? "text-danger" : "text-fg",
-              )}
-            >
-              {formatAmount(detail.total_amount)}
-            </span>
+            <span className="tabular text-title font-bold text-fg">{formatRupiah(Number(detail.total_amount) || 0)}</span>
           </footer>
         )}
       </div>
@@ -532,6 +531,9 @@ export default function Sales() {
   const [loadError, setLoadError] = useState(false);
 
   const [paymentMethod, setPaymentMethod] = useState("Tunai");
+  const [customerType, setCustomerType] = useState("umum");
+  const [partnerCode, setPartnerCode] = useState("");
+  const [partnerError, setPartnerError] = useState("");
   const [note, setNote] = useState("");
   const [items, setItems] = useState([]);
   const [formError, setFormError] = useState("");
@@ -543,6 +545,7 @@ export default function Sales() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("Semua");
+  const [customerFilter, setCustomerFilter] = useState("Semua");
   const [selectedTrxId, setSelectedTrxId] = useState(null);
 
   const listRef = useRef(null);
@@ -555,6 +558,7 @@ export default function Sales() {
         offset: (targetPage - 1) * PAGE_SIZE,
       };
       if (paymentFilter !== "Semua") params.paymentMethod = paymentFilter;
+      if (customerFilter !== "Semua") params.customerType = customerFilter;
       if (startDate || endDate) {
         if (startDate) params.startDate = startDate;
         if (endDate) params.endDate = endDate;
@@ -567,7 +571,7 @@ export default function Sales() {
       }
       return params;
     },
-    [paymentFilter, period, startDate, endDate],
+    [paymentFilter, customerFilter, period, startDate, endDate],
   );
 
   const loadProducts = useCallback(async () => {
@@ -638,14 +642,16 @@ export default function Sales() {
       size: p.size,
       unit: p.unit || "pcs",
       stock: p.current_stock,
-      minStock: p.min_stock_threshold,
-      price: p.wholesale_price ?? 0,
-      priceMissing: p.wholesale_price == null,
+      minStock: p.min_stock,
+      retailPrice: p.retail_price,
+      wholesalePrice: p.wholesale_price,
+      wholesaleQty: p.min_wholesale_qty,
     }));
   }, [products]);
 
   const pcs = items.reduce((sum, i) => sum + i.qty, 0);
-  const subtotal = items.reduce((sum, i) => sum + i.qty * i.price, 0);
+  const subtotal = items.reduce((sum, i) => sum + i.qty * linePrice(i).unitPrice, 0);
+  const wholesaleLines = items.filter((i) => linePrice(i).wholesale).length;
   const overCount = items.filter((i) => i.qty > i.stock).length;
 
   async function save(e) {
@@ -661,28 +667,31 @@ export default function Sales() {
       listRef.current?.querySelector('input[aria-invalid="true"]')?.focus();
       return;
     }
+    const code = partnerCode.trim().toUpperCase();
+    if (customerType === "mitra" && !PARTNER_CODE.test(code)) {
+      setPartnerError("Isi kode mitra, contoh PG-01 atau SEK-02.");
+      document.getElementById("kode-mitra")?.focus();
+      return;
+    }
 
     setFormError("");
     setSaving(true);
     try {
+      // Harga tidak dikirim: server menentukan harga eceran/grosir per baris.
       const { data } = await api.post("/transactions", {
+        customerCode: customerType === "mitra" ? code : "UMUM",
         paymentMethod,
         notes: note.trim() || null,
-        items: items.map((i) => ({
-          productId: i.id,
-          quantity: i.qty,
-          unitPrice: i.price,
-        })),
+        items: items.map((i) => ({ productId: i.id, quantity: i.qty })),
       });
 
       const saved = data.data;
-      const code = saved.transaction.transaction_code;
       const totalAmt = Number(saved.transaction.total_amount) || 0;
       const alerts = saved.lowStockAlerts ?? [];
 
       setBannerKey((k) => k + 1);
       setBanner({
-        code,
+        code: saved.transaction.transaction_code,
         totalAmt,
         pcs,
         alerts,
@@ -708,15 +717,14 @@ export default function Sales() {
 
   const kpis = useMemo(() => {
     const total = meta?.total ?? 0;
-    const salesCount = meta?.salesCount ?? 0;
     const revenue = meta?.totalRevenue ?? 0;
     const totalItems = meta?.totalItems ?? 0;
-    const avg = salesCount ? Math.round(revenue / salesCount) : 0;
+    const partners = meta?.partnerCount ?? 0;
     return [
       { label: "Total nota", value: formatNumber(total) },
       { label: "Total omzet", value: formatRupiah(revenue) },
       { label: "Item terjual", value: `${formatNumber(totalItems)} pcs` },
-      { label: "Rata-rata / nota", value: formatRupiah(avg) },
+      { label: "Nota mitra", value: formatNumber(partners) },
     ];
   }, [meta]);
 
@@ -814,6 +822,47 @@ export default function Sales() {
 
             <div className="flex flex-1 flex-col gap-4 p-5">
               <div className="flex flex-col gap-1.5">
+                <span className="text-body-sm font-medium text-fg">Pembeli</span>
+                <Segmented
+                  label="Jenis pembeli"
+                  options={CUSTOMER_OPTIONS}
+                  value={customerType}
+                  onChange={(v) => {
+                    setCustomerType(v);
+                    setPartnerError("");
+                  }}
+                  size="sm"
+                  full
+                />
+                {customerType === "mitra" && (
+                  <div className="appear flex flex-col gap-1">
+                    <label htmlFor="kode-mitra" className="text-small font-medium text-fg-secondary">
+                      Kode mitra
+                    </label>
+                    <input
+                      id="kode-mitra"
+                      value={partnerCode}
+                      onChange={(e) => {
+                        setPartnerCode(e.target.value.toUpperCase());
+                        setPartnerError("");
+                      }}
+                      placeholder="PG-01 atau SEK-02"
+                      autoComplete="off"
+                      spellCheck={false}
+                      aria-invalid={partnerError ? "true" : undefined}
+                      aria-describedby={partnerError ? "kode-mitra-error" : undefined}
+                      className={cx("input tabular w-full text-base text-fg sm:text-body-sm", partnerError && "!border-danger")}
+                    />
+                    {partnerError && (
+                      <p id="kode-mitra-error" className="text-small font-medium text-danger">
+                        {partnerError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
                 <span className="text-body-sm font-medium text-fg">Metode pembayaran</span>
                 <Segmented
                   label="Metode pembayaran"
@@ -844,9 +893,6 @@ export default function Sales() {
                         setItems((list) => list.map((x) => (x.id === item.id ? { ...x, qty: q } : x)));
                         if (formError) setFormError("");
                       }}
-                      onPrice={(price) =>
-                        setItems((list) => list.map((x) => (x.id === item.id ? { ...x, price } : x)))
-                      }
                       onRemove={() => {
                         setItems((list) => list.filter((x) => x.id !== item.id));
                         if (formError) setFormError("");
@@ -895,7 +941,9 @@ export default function Sales() {
 
             <div className="flex flex-col gap-2.5 border-t border-line bg-surface p-5">
               <p className="flex text-body-sm">
-                <span className="tabular flex-1 text-fg-secondary">Subtotal ({formatNumber(pcs)} pcs)</span>
+                <span className="tabular flex-1 text-fg-secondary">
+                  Subtotal ({formatNumber(pcs)} pcs{wholesaleLines ? `, ${wholesaleLines} baris harga grosir` : ""})
+                </span>
                 <span className="tabular font-medium text-fg">{formatRupiah(subtotal)}</span>
               </p>
               <p className="flex items-end pb-1">
@@ -1018,6 +1066,32 @@ export default function Sales() {
                 </div>
 
                 <div className="relative">
+                  <label htmlFor="filter-pembeli" className="sr-only">
+                    Filter jenis pembeli
+                  </label>
+                  <select
+                    id="filter-pembeli"
+                    value={customerFilter}
+                    onChange={(e) => {
+                      setCustomerFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    className="appearance-none rounded-md border border-line bg-surface py-1.5 pe-7 ps-2.5 text-small font-medium text-fg"
+                  >
+                    {CUSTOMER_FILTERS.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={14}
+                    aria-hidden
+                    className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-fg-secondary"
+                  />
+                </div>
+
+                <div className="relative">
                   <label htmlFor="filter-bayar" className="sr-only">
                     Filter metode pembayaran
                   </label>
@@ -1056,7 +1130,7 @@ export default function Sales() {
                         Tanggal
                       </th>
                       <th scope="col" className={th}>
-                        Barang / kategori
+                        Barang / pembeli
                       </th>
                       <th scope="col" className={cx(th, "w-[88px]")}>
                         Bayar
@@ -1081,17 +1155,8 @@ export default function Sales() {
                       </tr>
                     ) : (
                       transactions.map((t) => {
-                        const isReturn = Number(t.total_amount) < 0;
-                        const noDetail = isNoItemDetailRow(t);
-                        const titleText = noDetail
-                          ? t.transaction_category
-                          : t.items_summary ||
-                            (t.total_items > 0
-                              ? `${t.transaction_category} (${t.total_items} item)`
-                              : t.transaction_category);
-                        const subtitleText = noDetail
-                          ? `${t.recorded_by} · Tanpa rincian item di buku kasir`
-                          : `${t.recorded_by}${t.notes ? ` · ${t.notes}` : ""}`;
+                        const titleText = t.items_summary || `${formatNumber(t.total_qty ?? 0)} pcs`;
+                        const subtitleText = `${customerLabel(t.customer_code)} · ${t.recorded_by}${t.notes ? ` · ${t.notes}` : ""}`;
 
                         return (
                           <tr key={t.id} className="row-hover border-t border-line">
@@ -1114,15 +1179,9 @@ export default function Sales() {
                             <td className={cx(td, "whitespace-nowrap !py-[11px] text-fg-secondary")}>
                               {t.payment_method}
                             </td>
-                            <td
-                              className={cx(
-                                td,
-                                "tabular whitespace-nowrap !py-[11px] text-end font-semibold",
-                                isReturn ? "text-danger" : "text-fg",
-                              )}
-                            >
-                              {isReturn && <span className="me-1 text-caption font-semibold">Retur</span>}
-                              {formatAmount(t.total_amount)}
+                            <td className={cx(td, "tabular whitespace-nowrap !py-[11px] text-end font-semibold text-fg")}>
+                              {t.has_wholesale && <span className="me-1.5 text-caption font-semibold text-brand">Grosir</span>}
+                              {formatRupiah(Number(t.total_amount) || 0)}
                             </td>
                           </tr>
                         );

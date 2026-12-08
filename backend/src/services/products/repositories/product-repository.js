@@ -1,19 +1,21 @@
 import pool from "../../../config/database.js";
 import { nanoid } from "nanoid";
 import NotFoundError from "../../../exceptions/not-found-error.js";
+import InvariantError from "../../../exceptions/invariant-error.js";
+import { STOCK_STATUS_COLUMNS, STATUS_FILTER_SQL } from "../../../utils/stock-status.js";
 
-const ALERT_STATUS_SQL = `
-  CASE
-    WHEN current_stock <= 5 OR current_stock <= (0.5 * min_stock_threshold) THEN 'KRITIS'
-    WHEN current_stock <= min_stock_threshold THEN 'MENIPIS'
-    ELSE 'AMAN'
-  END AS alert_status,
-  CASE
-    WHEN current_stock <= 5 OR current_stock <= min_stock_threshold
-      THEN GREATEST(5, (2 * min_stock_threshold) - current_stock)
-    ELSE 0
-  END AS recommended_restock_qty
-`;
+const EDITABLE_FIELDS = [
+  "sku_code",
+  "category",
+  "variant_name",
+  "full_name",
+  "school_level",
+  "size",
+  "unit",
+  "retail_price",
+  "wholesale_price",
+  "min_wholesale_qty",
+];
 
 class ProductRepository {
   constructor() {
@@ -29,19 +31,20 @@ class ProductRepository {
     size,
     unit = "pcs",
     current_stock = 0,
-    min_stock_threshold = 10,
-    wholesale_price = null,
+    retail_price,
+    wholesale_price,
+    min_wholesale_qty = 11,
   }) {
     const id = `prod-${nanoid(16)}`;
     const computedFullName = full_name || `${category} - ${variant_name} (Uk. ${size})`;
     const query = {
       text: `INSERT INTO products (
                id, sku_code, category, variant_name, full_name,
-               school_level, size, unit, current_stock, min_stock_threshold,
-               wholesale_price
+               school_level, size, unit, current_stock,
+               retail_price, wholesale_price, min_wholesale_qty
              )
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-             RETURNING *, ${ALERT_STATUS_SQL}`,
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+             RETURNING *, ${STOCK_STATUS_COLUMNS}`,
       values: [
         id,
         sku_code,
@@ -52,8 +55,9 @@ class ProductRepository {
         size,
         unit,
         current_stock,
-        min_stock_threshold,
+        retail_price,
         wholesale_price,
+        min_wholesale_qty,
       ],
     };
 
@@ -84,17 +88,11 @@ class ProductRepository {
       conditions.push(`LOWER(size) = LOWER($${values.length})`);
     }
     if (lowStockOnly === "true" || lowStockOnly === true) {
-      conditions.push(`(current_stock <= 5 OR current_stock <= min_stock_threshold)`);
+      conditions.push(`(${STATUS_FILTER_SQL.LOW})`);
     }
     if (alert_status) {
-      const upper = String(alert_status).toUpperCase();
-      if (upper === "KRITIS") {
-        conditions.push(`(current_stock <= 5 OR current_stock <= (0.5 * min_stock_threshold))`);
-      } else if (upper === "MENIPIS") {
-        conditions.push(`(current_stock > 5 AND current_stock > (0.5 * min_stock_threshold) AND current_stock <= min_stock_threshold)`);
-      } else if (upper === "AMAN") {
-        conditions.push(`(current_stock > 5 AND current_stock > min_stock_threshold)`);
-      }
+      const filter = STATUS_FILTER_SQL[String(alert_status).toUpperCase()];
+      if (filter && filter !== STATUS_FILTER_SQL.LOW) conditions.push(`(${filter})`);
     }
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -104,7 +102,7 @@ class ProductRepository {
     values.push(safeLimit, safeOffset);
 
     const query = {
-      text: `SELECT *, ${ALERT_STATUS_SQL}
+      text: `SELECT *, ${STOCK_STATUS_COLUMNS}
              FROM products
              ${whereClause}
              ORDER BY sku_code ASC
@@ -118,7 +116,7 @@ class ProductRepository {
 
   async findById(id) {
     const result = await this._pool.query(
-      `SELECT *, ${ALERT_STATUS_SQL} FROM products WHERE id = $1`,
+      `SELECT *, ${STOCK_STATUS_COLUMNS} FROM products WHERE id = $1`,
       [id]
     );
     if (!result.rows.length) {
@@ -128,23 +126,17 @@ class ProductRepository {
   }
 
   async update(id, payload) {
-    await this.findById(id);
+    const existing = await this.findById(id);
+
+    const retail = payload.retail_price ?? existing.retail_price;
+    const wholesale = payload.wholesale_price ?? existing.wholesale_price;
+    if (wholesale > retail) {
+      throw new InvariantError("Harga grosir tidak boleh lebih tinggi dari harga eceran");
+    }
 
     const fields = [];
     const values = [];
-    const allowed = [
-      "sku_code",
-      "category",
-      "variant_name",
-      "full_name",
-      "school_level",
-      "size",
-      "unit",
-      "min_stock_threshold",
-      "wholesale_price",
-    ];
-
-    for (const key of allowed) {
+    for (const key of EDITABLE_FIELDS) {
       if (payload[key] !== undefined) {
         values.push(payload[key]);
         fields.push(`${key} = $${values.length}`);
@@ -152,7 +144,7 @@ class ProductRepository {
     }
 
     if (!fields.length) {
-      return this.findById(id);
+      return existing;
     }
 
     values.push(id);
@@ -160,7 +152,7 @@ class ProductRepository {
       text: `UPDATE products
              SET ${fields.join(", ")}, updated_at = current_timestamp
              WHERE id = $${values.length}
-             RETURNING *, ${ALERT_STATUS_SQL}`,
+             RETURNING *, ${STOCK_STATUS_COLUMNS}`,
       values,
     };
 

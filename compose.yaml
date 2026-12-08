@@ -43,7 +43,6 @@ services:
     ports: ["8000:8000"]
     volumes:
       - ./ai-service:/app/ai-service
-      - ./data-science/processed:/app/data-science/processed:ro
       - chatbot-data:/data
   frontend:
     build: { context: ./frontend, target: dev }

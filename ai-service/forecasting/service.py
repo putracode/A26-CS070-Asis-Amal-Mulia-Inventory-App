@@ -1,7 +1,13 @@
+"""Layanan forecasting: ramalan mingguan + stok minimum & saran pesan per SKU.
+
+Model dilatih oleh notebook `Forecasting_XGBoost_LGBM_LSTM.ipynb`. Histori penjualan dikirim oleh
+backend pada setiap permintaan (layanan ini tidak menyimpan data), lalu diolah dengan fungsi yang
+sama persis dengan notebook (`pipeline.py`).
+"""
+
 from __future__ import annotations
 
-import math
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -9,274 +15,196 @@ import joblib
 import numpy as np
 import pandas as pd
 
+try:
+    from . import pipeline as P
+except ImportError:  # dijalankan langsung dari folder forecasting (notebook)
+    import pipeline as P
 
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
-DATA_PATH = BASE_DIR.parent.parent / "data-science" / "processed" / "ts_mingguan_full_features.csv"
-
-TRX_MODEL_PATH = MODELS_DIR / "best_forecast_transaksi.joblib"
-OMZET_MODEL_PATH = MODELS_DIR / "best_forecast_omzet.joblib"
-
-
-def _compute_calendar_features(week_end: pd.Timestamp) -> dict[str, Any]:
-    week_of_year = int(week_end.isocalendar().week)
-    month = int(week_end.month)
-    sin_minggu = math.sin(2 * math.pi * week_of_year / 52.0)
-    cos_minggu = math.cos(2 * math.pi * week_of_year / 52.0)
-
-    is_pekan_lebaran = 0
-    is_puncak_ajaran_baru = 1 if month in (6, 7) else 0
-
-    if month == 7 and week_end.day <= 21:
-        indeks_musim = 3
-        phase = "Puncak Tahun Ajaran Baru"
-    elif month in (6, 7, 8):
-        indeks_musim = 2
-        phase = "Transisi Masuk Sekolah (Jun - Agu)"
-    elif month in (3, 4):
-        indeks_musim = 0
-        phase = "Periode Puasa / Lebaran"
-    else:
-        indeks_musim = 1
-        phase = "Bulan Reguler"
-
-    dist_to_peak = 28 - week_of_year
-    skor_jelang_puncak = max(0, 8 - dist_to_peak) if 0 <= dist_to_peak <= 8 else 0
-
-    return {
-        "sin_minggu": sin_minggu,
-        "cos_minggu": cos_minggu,
-        "is_pekan_lebaran": is_pekan_lebaran,
-        "is_puncak_ajaran_baru": is_puncak_ajaran_baru,
-        "indeks_musim_sekolah": indeks_musim,
-        "skor_jelang_puncak_juli": skor_jelang_puncak,
-        "season_phase": phase,
-    }
+MODEL_FILES = {
+    "units_umum": MODELS_DIR / "best_forecast_unit_umum.joblib",
+    "transactions": MODELS_DIR / "best_forecast_transaksi.joblib",
+    "revenue": MODELS_DIR / "best_forecast_omzet.joblib",
+}
+_BUNDLES: dict[str, dict[str, Any]] = {}
 
 
-def _predict_single(bundle: dict[str, Any], row_dict: dict[str, Any]) -> float:
-    features = bundle["features"]
-    X = pd.DataFrame([[row_dict[col] for col in features]], columns=features)
-    scaler = bundle.get("scaler")
-    X_in = scaler.transform(X) if scaler is not None else X
-    raw_pred = float(bundle["model"].predict(X_in)[0])
-    if bundle.get("transform_target") == "log1p":
-        return max(0.0, float(np.expm1(raw_pred)))
-    return max(0.0, raw_pred)
+class ForecastInputError(ValueError):
+    """Data dari backend tidak cukup untuk membuat ramalan."""
 
 
-def _seed_seasonal_lags(df: pd.DataFrame, target_start: pd.Timestamp) -> tuple[list[float], list[float]]:
-    """Ambil 4 minggu referensi historis sesuai minggu-ke-tahun (seasonal lookup) sebelum target_start."""
-    df_copy = df.copy()
-    df_copy["iso_week"] = df_copy["akhir_minggu"].dt.isocalendar().week.astype(int)
-    weekly_avg = df_copy.groupby("iso_week")[["jumlah_transaksi_mingguan", "total_omzet_mingguan_rp"]].mean()
-    fallback_trx = float(df_copy["jumlah_transaksi_mingguan"].median())
-    fallback_rev = float(df_copy["total_omzet_mingguan_rp"].median())
-
-    trx_hist: list[float] = []
-    rev_hist: list[float] = []
-    for back in range(4, 0, -1):
-        ref_date = target_start - timedelta(days=7 * back)
-        wk = int(ref_date.isocalendar().week)
-        if wk in weekly_avg.index:
-            trx_hist.append(float(weekly_avg.loc[wk, "jumlah_transaksi_mingguan"]))
-            rev_hist.append(float(weekly_avg.loc[wk, "total_omzet_mingguan_rp"]))
-        else:
-            trx_hist.append(fallback_trx)
-            rev_hist.append(fallback_rev)
-    return trx_hist, rev_hist
+def load_bundles() -> dict[str, dict[str, Any]]:
+    if not _BUNDLES:
+        missing = [str(p.name) for p in MODEL_FILES.values() if not p.exists()]
+        if missing:
+            raise RuntimeError(
+                f"Model forecasting belum ditemukan ({', '.join(missing)}). "
+                "Jalankan notebook Forecasting_XGBoost_LGBM_LSTM.ipynb terlebih dahulu."
+            )
+        for target, path in MODEL_FILES.items():
+            bundle = joblib.load(path)
+            for b in P.iter_bundles(bundle):
+                if b.get("kind") == "lstm":
+                    b["keras_path"] = str(MODELS_DIR / Path(b["keras_path"]).name)
+            _BUNDLES[target] = bundle
+    return _BUNDLES
 
 
-def _compute_restock_recommendations(
-    products_snapshot: list[dict[str, Any]],
-    category_shares: dict[str, float],
-    total_predicted_transactions: int,
-    avg_items_per_trx: float = 1.47,
-) -> list[dict[str, Any]]:
-    if not products_snapshot:
-        return []
-
-    total_expected_units = max(1.0, total_predicted_transactions * avg_items_per_trx)
-
-    # Hitung bobot popularitas nyata per SKU berdasarkan histori penjualan di transaction_items
-    # dikombinasikan dengan bobot ukuran (fast-moving vs reguler vs jumbo)
-    cat_counts: dict[str, int] = {}
-    for p in products_snapshot:
-        cat = str(p.get("category") or "Lainnya").lower()
-        cat_counts[cat] = cat_counts.get(cat, 0) + 1
-
-    default_share = 1.0 / max(1, len(cat_counts))
-    raw_weights: list[float] = []
-
-    for p in products_snapshot:
-        cat_key = str(p.get("category") or "Lainnya").lower()
-        min_stock = int(p.get("min_stock_threshold") or 10)
-        size_weight = 1.4 if min_stock >= 15 else (1.0 if min_stock >= 10 else 0.6)
-        hist_sold = float(p.get("historical_sold_qty") or 0.0)
-
-        if hist_sold > 0:
-            # Produk dengan histori penjualan nyata mendapat bobot proporsional terhadap popularitasnya
-            weight = (hist_sold ** 1.15) * size_weight
-        else:
-            # Produk tanpa histori langsung mendapat bobot kecil berbasis kategori
-            cat_share = category_shares.get(cat_key, default_share)
-            sku_count_in_cat = max(1, cat_counts.get(cat_key, 1))
-            weight = (cat_share / sku_count_in_cat) * 0.25 * size_weight
-
-        raw_weights.append(max(0.0, weight))
-
-    weight_sum = sum(raw_weights) or 1.0
-    recommendations: list[dict[str, Any]] = []
-
-    for p, w in zip(products_snapshot, raw_weights):
-        cat_raw = str(p.get("category") or "Lainnya")
-        min_stock = int(p.get("min_stock_threshold") or 10)
-        expected_demand = int(round(total_expected_units * (w / weight_sum)))
-
-        current_stock = int(p.get("current_stock") or 0)
-        price = p.get("wholesale_price")
-        price_int = int(price) if price is not None else 0
-
-        # Target stok aman untuk N minggu = perkiraan terjual + buffer batas minimum
-        needed_for_forecast = max(0, expected_demand + min_stock - current_stock)
-        is_kritis = current_stock <= 5 or current_stock <= (0.5 * min_stock)
-        is_menipis = (not is_kritis) and (current_stock <= min_stock)
-
-        if is_kritis or is_menipis:
-            ds_min_restock = max(5, (2 * min_stock) - current_stock)
-            recommended_qty = max(needed_for_forecast, ds_min_restock)
-            status = "KRITIS" if is_kritis else "MENIPIS"
-        elif needed_for_forecast > 0:
-            recommended_qty = needed_for_forecast
-            status = "PERLU RESTOCK"
-        else:
-            continue
-
-        recommendations.append(
-            {
-                "product_id": p.get("id"),
-                "sku_code": p.get("sku_code"),
-                "full_name": p.get("full_name"),
-                "category": cat_raw,
-                "school_level": p.get("school_level"),
-                "size": p.get("size"),
-                "unit": p.get("unit") or "pcs",
-                "current_stock": current_stock,
-                "min_stock_threshold": min_stock,
-                "predicted_demand_units": expected_demand,
-                "recommended_restock_qty": int(recommended_qty),
-                "wholesale_price": price_int if price is not None else None,
-                "estimated_cost_rp": int(recommended_qty * price_int) if price is not None else None,
-                "priority_status": status,
-            }
-        )
-
-    priority_rank = {"KRITIS": 1, "MENIPIS": 2, "PERLU RESTOCK": 3}
-    recommendations.sort(
-        key=lambda x: (
-            priority_rank.get(x["priority_status"], 9),
-            -x["predicted_demand_units"],
-            -x["recommended_restock_qty"],
-            x["current_stock"],
-        )
-    )
-    return recommendations
+def _season_phase(row: pd.Series) -> str:
+    wts = row["weeks_to_school"]
+    if row["lebaran_frac"] > 0:
+        return "Lebaran (toko tutup sebagian)"
+    if row["ramadan_frac"] > 0:
+        return "Ramadan"
+    if -2 <= wts <= 1:
+        return "Puncak tahun ajaran baru"
+    if -10 <= wts < -2:
+        return "Menjelang tahun ajaran baru"
+    if 1 < wts <= 6:
+        return "Awal tahun ajaran"
+    return "Reguler"
 
 
-def generate_weekly_forecasts(
+def _history_frame(weekly_history: list[dict[str, Any]]) -> pd.DataFrame:
+    if not weekly_history:
+        raise ForecastInputError("Histori penjualan mingguan kosong.")
+    df = pd.DataFrame(weekly_history)
+    df["week_start"] = pd.to_datetime(df["week_start"]).map(P.monday)
+    df = df.groupby("week_start")[list(P.TARGETS)].sum()
+    idx = pd.date_range(df.index.min(), df.index.max(), freq="7D")
+    return df.reindex(idx, fill_value=0).astype(float)
+
+
+def default_start(today: date | None = None) -> pd.Timestamp:
+    """Senin minggu ini bila hari ini Senin, selain itu Senin berikutnya."""
+    t = pd.Timestamp(today or date.today())
+    return t if t.weekday() == 0 else P.monday(t) + pd.Timedelta(days=7)
+
+
+def generate_forecast(
+    *,
+    products: list[dict[str, Any]],
+    weekly_history: list[dict[str, Any]],
+    sku_weekly_sales: list[dict[str, Any]],
     weeks_ahead: int = 4,
     start_date: str | None = None,
-    products_snapshot: list[dict[str, Any]] | None = None,
-    category_shares: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    if not TRX_MODEL_PATH.exists() or not OMZET_MODEL_PATH.exists():
-        raise RuntimeError(
-            "Model forecasting belum ditemukan. Jalankan notebook Forecasting_XGBoost_LGBM_LSTM.ipynb terlebih dahulu."
+    if not 1 <= weeks_ahead <= P.MAX_HORIZON:
+        raise ForecastInputError(f"weeks_ahead harus 1 s/d {P.MAX_HORIZON}.")
+    bundles = load_bundles()
+    hist = _history_frame(weekly_history)
+    start = P.monday(start_date) if start_date else default_start()
+    last_week = hist.index.max()
+
+    # Fitur paling baru memakai lag MIN_LAG minggu, jadi histori harus sampai minggu target terakhir - MIN_LAG.
+    # Ramalan harus menutup 1 bulan stok minimum + periode review (6 minggu).
+    horizon = max(weeks_ahead, -(-(P.COVER_DAYS + P.REVIEW_DAYS) // 7))
+    target_weeks = pd.date_range(start, periods=horizon, freq="7D")
+    if target_weeks[-1] - pd.Timedelta(weeks=P.MIN_LAG) > last_week:
+        raise ForecastInputError(
+            f"Histori penjualan baru sampai minggu {last_week.date()}; terlalu jauh dari tanggal mulai "
+            f"{start.date()}. Ramalan hanya bisa sampai {P.MIN_LAG} minggu setelah data terakhir."
         )
-    if not DATA_PATH.exists():
-        raise RuntimeError(f"Dataset historis tidak ditemukan di {DATA_PATH}")
+    if hist.index.min() > start - pd.Timedelta(weeks=54):
+        raise ForecastInputError("Histori penjualan kurang dari 1 tahun; ramalan musiman tidak bisa dibuat.")
 
-    trx_bundle = joblib.load(TRX_MODEL_PATH)
-    omzet_bundle = joblib.load(OMZET_MODEL_PATH)
+    lookback = max(P.bundle_lookback(b) for b in bundles.values())
+    weeks = pd.date_range(start - pd.Timedelta(weeks=lookback - 1), target_weeks[-1], freq="7D")
+    preds: dict[str, np.ndarray] = {}
+    cal = None
+    for target, bundle in bundles.items():
+        y = hist[target].copy()
+        y = y[y.index < start]  # nilai minggu target tidak pernah dipakai
+        X = P.design_matrix(y, weeks)
+        if X[P.FEATURES].iloc[lookback - 1:].isna().any().any():
+            raise ForecastInputError("Histori penjualan tidak lengkap untuk menghitung fitur musiman.")
+        preds[target] = P.predict_bundle(bundle, X)[lookback - 1:]
+        cal = X.iloc[lookback - 1:]
 
-    df = pd.read_csv(DATA_PATH)
-    df["akhir_minggu"] = pd.to_datetime(df["akhir_minggu"])
-    df = df.sort_values("akhir_minggu").reset_index(drop=True)
+    # Porsi SKU dari histori s/d minggu terakhir yang ada datanya.
+    prod = pd.DataFrame(products)
+    if prod.empty:
+        raise ForecastInputError("Daftar produk kosong.")
+    sku_hist = pd.DataFrame(sku_weekly_sales or [], columns=["sku_code", "week_start", "qty"])
+    sku_hist["week_start"] = pd.to_datetime(sku_hist["week_start"]).map(P.monday) if len(sku_hist) else sku_hist["week_start"]
+    H = P.SkuHistory(prod["sku_code"].tolist(), sku_hist, hist.index)
+    sku_week = np.column_stack([preds["units_umum"][j] * H.shares(last_week, w) for j, w in enumerate(target_weeks)])
 
-    # Default mulai live dari HARI INI (bukan 2025)
-    base_start = pd.Timestamp(start_date) if start_date else pd.Timestamp(date.today())
-    trx_history, omzet_history = _seed_seasonal_lags(df, base_start)
+    # Permintaan selama 1 bulan (+ periode review) dari laju harian ramalan.
+    daily = np.repeat(sku_week / 7.0, 7, axis=1)
+    lead = P.lead_time_days(start)
+    mu_cover = daily[:, :P.COVER_DAYS].sum(axis=1)
+    mu_cover_review = daily[:, :P.COVER_DAYS + P.REVIEW_DAYS].sum(axis=1)
+    k = float(bundles["units_umum"]["dispersion_k"])
+    min_stock, order_up_to = P.stock_policy(mu_cover, mu_cover_review, k)
+    stock_col = prod["current_stock"] if "current_stock" in prod else pd.Series(0, index=prod.index)
+    current = pd.to_numeric(stock_col, errors="coerce").fillna(0).astype(int).to_numpy()
+    status = P.stock_status(current, min_stock)
+    order_qty = np.where(current <= min_stock, np.maximum(order_up_to - current, 0), 0)
 
-    forecasts: list[dict[str, Any]] = []
-    total_pred_trx = 0
-    total_pred_rev = 0
+    recs = []
+    for i, p in enumerate(products):
+        price = p.get("wholesale_price")
+        recs.append({
+            "product_id": p.get("id"),
+            "sku_code": p.get("sku_code"),
+            "full_name": p.get("full_name"),
+            "category": p.get("category"),
+            "school_level": p.get("school_level"),
+            "size": p.get("size"),
+            "unit": p.get("unit") or "pcs",
+            "current_stock": int(current[i]),
+            "forecast_units": round(float(sku_week[i, :weeks_ahead].sum()), 2),
+            "lead_time_demand": round(float(mu_cover[i]), 2),  # nama kolom lama; isinya permintaan 1 bulan
+            "min_stock": int(min_stock[i]),
+            "order_up_to": int(order_up_to[i]),
+            "recommended_order_qty": int(order_qty[i]),
+            "status": str(status[i]),
+            "wholesale_price": int(price) if price is not None else None,
+            "estimated_order_value_rp": int(order_qty[i] * int(price)) if price is not None else None,
+        })
+    rank = {"KRITIS": 0, "MENIPIS": 1, "AMAN": 2}
+    recs.sort(key=lambda r: (rank[r["status"]], -r["recommended_order_qty"], -r["forecast_units"], r["sku_code"] or ""))
 
-    for step in range(weeks_ahead):
-        week_start = base_start + timedelta(days=7 * step)
-        week_end = week_start + timedelta(days=6)
-        cal = _compute_calendar_features(week_end)
-
-        lag_1_trx = trx_history[-1]
-        lag_2_trx = trx_history[-2]
-        lag_4_trx = trx_history[-4]
-        recent_4_trx = trx_history[-4:]
-        rolling_mean_4_trx = float(np.mean(recent_4_trx))
-        rolling_std_4_trx = float(np.std(recent_4_trx, ddof=1)) if len(recent_4_trx) > 1 else 0.0
-        rasio_momentum_trx = lag_1_trx / (rolling_mean_4_trx + 1e-6)
-
-        lag_1_omzet = omzet_history[-1]
-        lag_2_omzet = omzet_history[-2]
-        lag_4_omzet = omzet_history[-4]
-        recent_4_omzet = omzet_history[-4:]
-        rolling_mean_4_omzet = float(np.mean(recent_4_omzet))
-        rasio_momentum_omzet = lag_1_omzet / (rolling_mean_4_omzet + 1e-6)
-
-        feature_row = {
-            **cal,
-            "lag_1_trx": lag_1_trx,
-            "lag_2_trx": lag_2_trx,
-            "lag_4_trx": lag_4_trx,
-            "rolling_mean_4_trx": rolling_mean_4_trx,
-            "rolling_std_4_trx": rolling_std_4_trx,
-            "rasio_momentum_trx": rasio_momentum_trx,
-            "lag_1_omzet": lag_1_omzet,
-            "lag_2_omzet": lag_2_omzet,
-            "lag_4_omzet": lag_4_omzet,
-            "rolling_mean_4_omzet": rolling_mean_4_omzet,
-            "rasio_momentum_omzet": rasio_momentum_omzet,
-        }
-
-        pred_trx = int(round(_predict_single(trx_bundle, feature_row)))
-        pred_rev = int(round(_predict_single(omzet_bundle, feature_row)))
-
-        trx_history.append(float(pred_trx))
-        omzet_history.append(float(pred_rev))
-        total_pred_trx += pred_trx
-        total_pred_rev += pred_rev
-
-        forecasts.append(
-            {
-                "week_start": week_start.strftime("%Y-%m-%d"),
-                "week_end": week_end.strftime("%Y-%m-%d"),
-                "season_phase": cal["season_phase"],
-                "predicted_transactions": pred_trx,
-                "predicted_revenue": pred_rev,
-            }
-        )
-
-    restock_recommendations = _compute_restock_recommendations(
-        products_snapshot=products_snapshot or [],
-        category_shares=category_shares or {},
-        total_predicted_transactions=total_pred_trx,
-    )
+    forecasts = []
+    for j in range(weeks_ahead):
+        ws = target_weeks[j]
+        forecasts.append({
+            "week_start": ws.strftime("%Y-%m-%d"),
+            "week_end": (ws + pd.Timedelta(days=6)).strftime("%Y-%m-%d"),
+            "season_phase": _season_phase(cal.iloc[j]),
+            "predicted_units": int(round(preds["units_umum"][j])),
+            "predicted_transactions": int(round(preds["transactions"][j])),
+            "predicted_revenue": int(round(preds["revenue"][j])),
+        })
 
     return {
-        "start_date": base_start.strftime("%Y-%m-%d"),
+        "start_date": start.strftime("%Y-%m-%d"),
         "weeks_ahead": weeks_ahead,
-        "model_transactions": trx_bundle["model_name"],
-        "model_revenue": omzet_bundle["model_name"],
-        "total_predicted_transactions": total_pred_trx,
-        "total_predicted_revenue": total_pred_rev,
+        "data_until": (last_week + pd.Timedelta(days=6)).strftime("%Y-%m-%d"),
+        "models": {
+            t: {"model_name": b["model_name"], "holdout_metrics": b.get("holdout_metrics", {})}
+            for t, b in bundles.items()
+        },
+        "policy": {
+            "service_level": P.SERVICE_LEVEL,
+            "lead_time_days": lead,
+            "cover_days": P.COVER_DAYS,
+            "review_days": P.REVIEW_DAYS,
+            "min_stock_floor": P.MIN_STOCK_FLOOR,
+            "dispersion_k": round(k, 4),
+            "note": f"Stok minimum = kuantil 95% permintaan pembeli umum selama {P.COVER_DAYS} hari "
+                    "(Negative Binomial). Pesanan mitra tidak termasuk.",
+        },
+        "totals": {
+            "predicted_units": int(sum(f["predicted_units"] for f in forecasts)),
+            "predicted_transactions": int(sum(f["predicted_transactions"] for f in forecasts)),
+            "predicted_revenue": int(sum(f["predicted_revenue"] for f in forecasts)),
+            "skus_to_order": int((order_qty > 0).sum()),
+            "units_to_order": int(order_qty.sum()),
+            "estimated_order_value_rp": int(sum(r["estimated_order_value_rp"] or 0 for r in recs)),
+        },
         "forecasts": forecasts,
-        "restock_recommendations": restock_recommendations,
+        "sku_recommendations": recs,
     }

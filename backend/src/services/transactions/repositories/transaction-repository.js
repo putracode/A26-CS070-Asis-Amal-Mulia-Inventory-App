@@ -2,21 +2,49 @@ import pool from "../../../config/database.js";
 import { nanoid } from "nanoid";
 import InvariantError from "../../../exceptions/invariant-error.js";
 import NotFoundError from "../../../exceptions/not-found-error.js";
+import { computeRestockQty, computeStatus } from "../../../utils/stock-status.js";
+
+// Harga per baris: grosir bila qty >= min_wholesale_qty produk, selain itu eceran.
+export const priceForLine = (product, quantity) => {
+  const isWholesale = quantity >= product.min_wholesale_qty;
+  return {
+    priceType: isWholesale ? "WHOLESALE" : "RETAIL",
+    unitPrice: isWholesale ? product.wholesale_price : product.retail_price,
+  };
+};
+
+const buildFilters = ({ customerType, customerCode, paymentMethod, startDate, endDate }, alias = "t") => {
+  const conditions = [];
+  const values = [];
+  if (customerCode) {
+    values.push(customerCode);
+    conditions.push(`${alias}.customer_code = $${values.length}`);
+  } else if (customerType === "umum") {
+    conditions.push(`${alias}.customer_code = 'UMUM'`);
+  } else if (customerType === "mitra") {
+    conditions.push(`${alias}.customer_code <> 'UMUM'`);
+  }
+  if (paymentMethod) {
+    values.push(paymentMethod);
+    conditions.push(`LOWER(${alias}.payment_method) = LOWER($${values.length})`);
+  }
+  if (startDate) {
+    values.push(startDate);
+    conditions.push(`${alias}.transaction_date >= $${values.length}`);
+  }
+  if (endDate) {
+    values.push(endDate);
+    conditions.push(`${alias}.transaction_date <= $${values.length}`);
+  }
+  return { where: conditions.length ? `WHERE ${conditions.join(" AND ")}` : "", values };
+};
 
 class TransactionRepository {
   constructor() {
     this._pool = pool;
   }
 
-  async create({
-    userId,
-    channel = "offline",
-    paymentMethod = "Tunai",
-    transactionCategory = "Penjualan Seragam Eceran / Paket",
-    transactionDate,
-    notes,
-    items,
-  }) {
+  async create({ userId, customerCode = "UMUM", paymentMethod = "Tunai", transactionDate, notes, items }) {
     const client = await this._pool.connect();
 
     try {
@@ -25,12 +53,14 @@ class TransactionRepository {
       const transactionId = `trx-${nanoid(16)}`;
       const transactionCode = `TRX-WEB-${nanoid(8).toUpperCase()}`;
       let totalAmount = 0;
+      let totalQty = 0;
       const preparedItems = [];
       const lowStockAlerts = [];
 
       for (const item of items) {
         const productRes = await client.query(
-          `SELECT id, sku_code, full_name, category, school_level, size, wholesale_price, current_stock, min_stock_threshold
+          `SELECT id, sku_code, full_name, category, school_level, size, unit, current_stock,
+                  retail_price, wholesale_price, min_wholesale_qty, min_stock, order_up_to
            FROM products
            WHERE id = $1
            FOR UPDATE`,
@@ -51,9 +81,10 @@ class TransactionRepository {
         }
 
         const stockAfter = stockBefore - item.quantity;
-        const unitPrice = item.unitPrice ?? product.wholesale_price ?? 0;
+        const { priceType, unitPrice } = priceForLine(product, item.quantity);
         const subtotal = unitPrice * item.quantity;
         totalAmount += subtotal;
+        totalQty += item.quantity;
 
         await client.query(
           "UPDATE products SET current_stock = $1, updated_at = current_timestamp WHERE id = $2",
@@ -64,47 +95,48 @@ class TransactionRepository {
           id: `trxi-${nanoid(16)}`,
           transaction_id: transactionId,
           product_id: product.id,
+          sku_code: product.sku_code,
           item_name: product.full_name,
           category: product.category,
           school_level: product.school_level,
           size: product.size,
           quantity: item.quantity,
+          price_type: priceType,
           unit_price: unitPrice,
           subtotal,
           stock_before: stockBefore,
           stock_after: stockAfter,
         });
 
-        const isKritis = stockAfter <= 5 || stockAfter <= 0.5 * product.min_stock_threshold;
-        const isMenipis = !isKritis && stockAfter <= product.min_stock_threshold;
-        if (isKritis || isMenipis) {
+        const status = computeStatus(stockAfter, product.min_stock);
+        if (status !== "AMAN") {
           lowStockAlerts.push({
             id: product.id,
             sku_code: product.sku_code,
             full_name: product.full_name,
+            unit: product.unit,
             current_stock: stockAfter,
-            min_stock_threshold: product.min_stock_threshold,
-            alert_status: isKritis ? "KRITIS" : "MENIPIS",
-            recommended_restock_qty: Math.max(5, 2 * product.min_stock_threshold - stockAfter),
+            min_stock: product.min_stock,
+            alert_status: status,
+            recommended_restock_qty: computeRestockQty(stockAfter, product.min_stock, product.order_up_to),
           });
         }
       }
 
       const trxRes = await client.query(
         `INSERT INTO transactions (
-           id, transaction_code, transaction_date, transaction_category,
-           payment_method, channel, total_amount, is_no_item_detail,
-           notes, user_id
+           id, transaction_code, transaction_date, customer_code,
+           payment_method, total_qty, total_amount, notes, user_id
          )
-         VALUES ($1, $2, COALESCE($3::date, current_date), $4, $5, $6, $7, FALSE, $8, $9)
+         VALUES ($1, $2, COALESCE($3::date, current_date), $4, $5, $6, $7, $8, $9)
          RETURNING *`,
         [
           transactionId,
           transactionCode,
           transactionDate || null,
-          transactionCategory,
+          customerCode,
           paymentMethod,
-          channel,
+          totalQty,
           totalAmount,
           notes || null,
           userId,
@@ -114,19 +146,21 @@ class TransactionRepository {
       for (const item of preparedItems) {
         await client.query(
           `INSERT INTO transaction_items (
-             id, transaction_id, product_id, item_name, category,
-             school_level, size, quantity, unit_price, subtotal
+             id, transaction_id, product_id, sku_code, item_name, category,
+             school_level, size, quantity, price_type, unit_price, subtotal
            )
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
           [
             item.id,
             item.transaction_id,
             item.product_id,
+            item.sku_code,
             item.item_name,
             item.category,
             item.school_level,
             item.size,
             item.quantity,
+            item.price_type,
             item.unit_price,
             item.subtotal,
           ]
@@ -165,41 +199,22 @@ class TransactionRepository {
     }
   }
 
-  async findAll({ channel, paymentMethod, startDate, endDate, limit = 100, offset = 0 }) {
-    const conditions = [];
-    const values = [];
-
-    if (channel) {
-      values.push(channel);
-      conditions.push(`t.channel = $${values.length}`);
-    }
-    if (paymentMethod) {
-      values.push(paymentMethod);
-      conditions.push(`LOWER(t.payment_method) = LOWER($${values.length})`);
-    }
-    if (startDate) {
-      values.push(startDate);
-      conditions.push(`t.transaction_date >= $${values.length}`);
-    }
-    if (endDate) {
-      values.push(endDate);
-      conditions.push(`t.transaction_date <= $${values.length}`);
-    }
-
-    const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  async findAll({ limit = 100, offset = 0, ...filters }) {
+    const { where, values } = buildFilters(filters);
     const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
     const safeOffset = Math.max(Number(offset) || 0, 0);
     values.push(safeLimit, safeOffset);
 
     const query = {
       text: `SELECT t.*, COALESCE(u.fullname, 'Histori UMKM') AS recorded_by,
-                    (SELECT COALESCE(SUM(ti.quantity), 0)::int FROM transaction_items ti WHERE ti.transaction_id = t.id) AS total_items,
-                    (SELECT STRING_AGG(ti.item_name || ' ×' || ti.quantity, ' · ' ORDER BY ti.id)
-                     FROM transaction_items ti WHERE ti.transaction_id = t.id) AS items_summary
+                    (SELECT STRING_AGG(ti.item_name || ' ×' || ti.quantity, ' · ' ORDER BY ti.item_code, ti.id)
+                     FROM transaction_items ti WHERE ti.transaction_id = t.id) AS items_summary,
+                    EXISTS (SELECT 1 FROM transaction_items ti
+                            WHERE ti.transaction_id = t.id AND ti.price_type = 'WHOLESALE') AS has_wholesale
              FROM transactions t
              LEFT JOIN users u ON u.id = t.user_id
-             ${whereClause}
-             ORDER BY t.transaction_date DESC, t.created_at DESC
+             ${where}
+             ORDER BY t.transaction_date DESC, t.created_at DESC, t.transaction_code DESC
              LIMIT $${values.length - 1} OFFSET $${values.length}`,
       values,
     };
@@ -208,44 +223,18 @@ class TransactionRepository {
     return result.rows;
   }
 
-  async getSummary({ channel, paymentMethod, startDate, endDate }) {
-    const conditions = [];
-    const values = [];
-
-    if (channel) {
-      values.push(channel);
-      conditions.push(`t.channel = $${values.length}`);
-    }
-    if (paymentMethod) {
-      values.push(paymentMethod);
-      conditions.push(`LOWER(t.payment_method) = LOWER($${values.length})`);
-    }
-    if (startDate) {
-      values.push(startDate);
-      conditions.push(`t.transaction_date >= $${values.length}`);
-    }
-    if (endDate) {
-      values.push(endDate);
-      conditions.push(`t.transaction_date <= $${values.length}`);
-    }
-
-    const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  async getSummary(filters) {
+    const { where, values } = buildFilters(filters);
 
     const [summaryRes, todayRes] = await Promise.all([
       this._pool.query(
         `SELECT
            COUNT(*)::int AS total,
-           COUNT(*) FILTER (WHERE t.total_amount >= 0)::int AS sales_count,
-           COALESCE(SUM(t.total_amount) FILTER (WHERE t.total_amount >= 0), 0)::bigint AS total_revenue,
-           COALESCE((
-             SELECT SUM(ti.quantity)::int
-             FROM transaction_items ti
-             JOIN transactions t2 ON t2.id = ti.transaction_id
-             WHERE t2.id IN (SELECT t.id FROM transactions t ${whereClause})
-               AND t2.total_amount >= 0
-           ), 0)::int AS total_items
+           COALESCE(SUM(t.total_amount), 0)::bigint AS total_revenue,
+           COALESCE(SUM(t.total_qty), 0)::int AS total_items,
+           COUNT(*) FILTER (WHERE t.customer_code <> 'UMUM')::int AS partner_count
          FROM transactions t
-         ${whereClause}`,
+         ${where}`,
         values
       ),
       this._pool.query(
@@ -258,9 +247,9 @@ class TransactionRepository {
     const row = summaryRes.rows[0] || {};
     return {
       total: Number(row.total || 0),
-      salesCount: Number(row.sales_count || 0),
       totalRevenue: Number(row.total_revenue || 0),
       totalItems: Number(row.total_items || 0),
+      partnerCount: Number(row.partner_count || 0),
       todayCount: Number(todayRes.rows[0]?.today_count || 0),
     };
   }
@@ -280,10 +269,11 @@ class TransactionRepository {
 
     const trx = trxRes.rows[0];
     const itemsRes = await this._pool.query(
-      `SELECT ti.*, p.sku_code
+      `SELECT ti.*, p.unit
        FROM transaction_items ti
        LEFT JOIN products p ON p.id = ti.product_id
-       WHERE ti.transaction_id = $1`,
+       WHERE ti.transaction_id = $1
+       ORDER BY ti.item_code, ti.id`,
       [trx.id]
     );
 

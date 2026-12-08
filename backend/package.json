@@ -9,8 +9,6 @@
     "start:dev": "nodemon src/server.js",
     "migrate": "node-pg-migrate",
     "seed:admin": "node scripts/seed-admin.js",
-    "seed:products": "node scripts/seed-products.js",
-    "seed:all": "node scripts/seed-all.js",
     "seed:ds": "node scripts/seed-ds-data.js"
   },
   "keywords": [],

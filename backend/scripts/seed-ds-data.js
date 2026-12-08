@@ -76,21 +76,42 @@ function parseCsv(filePath) {
   });
 }
 
-const toBool = (v) => String(v).toLowerCase() === "true";
-const toIntOrNull = (v) => {
-  if (v === "" || v === undefined || v === null || v === "-" || v.toLowerCase() === "nan") {
-    return null;
+const toInt = (v, field) => {
+  const n = Number(v);
+  if (v === "" || v === undefined || v === null || !Number.isFinite(n)) {
+    throw new Error(`Nilai ${field} tidak valid: "${v}"`);
   }
-  const n = Math.round(Number(v));
-  return Number.isNaN(n) ? null : n;
+  return Math.round(n);
 };
+
+const CHUNK = 500;
+
+/** INSERT multi-baris per CHUNK; `columns` urut sesuai nilai pada tiap baris. */
+async function bulkInsert(client, table, columns, rows, conflict = "") {
+  let inserted = 0;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const chunk = rows.slice(i, i + CHUNK);
+    const values = [];
+    const tuples = chunk.map((row) => {
+      const base = values.length;
+      values.push(...row);
+      return `(${row.map((_, k) => `$${base + k + 1}`).join(",")})`;
+    });
+    const res = await client.query(
+      `INSERT INTO ${table} (${columns.join(", ")}) VALUES ${tuples.join(",")} ${conflict}`,
+      values
+    );
+    inserted += res.rowCount;
+  }
+  return inserted;
+}
 
 async function seedUsers(client) {
   const defaultPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD || "password", 10);
   const users = [
     {
       email: process.env.ADMIN_EMAIL || "owner@asisamalmulia.com",
-      fullname: "Pemilik Toko Asis Amal Mulia",
+      fullname: "Owner",
       role: "owner",
     },
     { email: "karyawan1@asisamalmulia.com", fullname: "Siti Aminah", role: "staff" },
@@ -109,125 +130,112 @@ async function seedUsers(client) {
 
 async function seedProducts(client) {
   const rows = parseCsv(path.join(HANDOFF_DIR, "products.csv"));
-  for (const r of rows) {
-    await client.query(
-      `INSERT INTO products (
-         id, sku_code, category, variant_name, full_name,
-         school_level, size, unit, current_stock, min_stock_threshold,
-         wholesale_price
-       )
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-       ON CONFLICT (sku_code) DO NOTHING`,
-      [
-        `prod-${nanoid(16)}`,
-        r.sku_code,
-        r.category,
-        r.variant_name,
-        r.full_name,
-        r.school_level,
-        r.size,
-        r.unit || "pcs",
-        Math.max(0, toIntOrNull(r.current_stock) ?? 0),
-        Math.max(0, toIntOrNull(r.min_stock_threshold) ?? 10),
-        toIntOrNull(r.wholesale_price),
-      ]
-    );
-  }
+  const inserted = await bulkInsert(
+    client,
+    "products",
+    ["id", "sku_code", "category", "variant_name", "full_name", "school_level", "size", "unit",
+     "current_stock", "retail_price", "wholesale_price", "min_wholesale_qty"],
+    rows.map((r) => [
+      `prod-${nanoid(16)}`,
+      r.sku_code,
+      r.category,
+      r.variant_name,
+      r.full_name,
+      r.school_level,
+      r.size,
+      r.unit || "pcs",
+      Math.max(0, toInt(r.current_stock, "current_stock")),
+      toInt(r.retail_price, "retail_price"),
+      toInt(r.wholesale_price, "wholesale_price"),
+      toInt(r.min_wholesale_qty, "min_wholesale_qty"),
+    ]),
+    "ON CONFLICT (sku_code) DO NOTHING"
+  );
+
+  const res = await client.query("SELECT id, sku_code FROM products");
+  return { inserted, productIdBySku: new Map(res.rows.map((r) => [r.sku_code, r.id])) };
 }
 
 async function seedTransactions(client) {
   const rows = parseCsv(path.join(HANDOFF_DIR, "transactions.csv"));
-  const trxMap = new Map();
+  const inserted = await bulkInsert(
+    client,
+    "transactions",
+    ["id", "transaction_code", "transaction_date", "customer_code", "payment_method",
+     "total_qty", "total_amount", "notes", "user_id"],
+    rows.map((r) => [
+      `trx-${nanoid(16)}`,
+      r.transaction_code,
+      r.transaction_date.slice(0, 10),
+      r.customer_code || "UMUM",
+      r.payment_method || "Tunai",
+      toInt(r.total_qty, "total_qty"),
+      toInt(r.total_amount, "total_amount"),
+      r.notes || null,
+      null,
+    ]),
+    "ON CONFLICT (transaction_code) DO NOTHING"
+  );
 
-  for (const r of rows) {
-    const id = `trx-${nanoid(16)}`;
-    const res = await client.query(
-      `INSERT INTO transactions (
-         id, transaction_code, transaction_date, transaction_category,
-         payment_method, channel, total_amount, is_no_item_detail,
-         notes, user_id
-       )
-       VALUES ($1,$2,$3::date,$4,$5,'offline',$6,$7,$8,NULL)
-       ON CONFLICT (transaction_code) DO NOTHING
-       RETURNING id, transaction_code`,
-      [
-        id,
-        r.transaction_code,
-        r.transaction_date.slice(0, 10),
-        r.transaction_category || "Penjualan Seragam Eceran / Paket",
-        r.payment_method || "Tunai",
-        toIntOrNull(r.total_amount) ?? 0,
-        toBool(r.is_no_item_detail),
-        r.notes && r.notes !== "-" ? r.notes : null,
-      ]
-    );
-    if (res.rows[0]) {
-      trxMap.set(res.rows[0].transaction_code, res.rows[0].id);
-    }
-  }
-
-  if (trxMap.size < rows.length) {
-    const allTrx = await client.query("SELECT id, transaction_code FROM transactions");
-    for (const row of allTrx.rows) {
-      trxMap.set(row.transaction_code, row.id);
-    }
-  }
-
-  return trxMap;
+  const res = await client.query("SELECT id, transaction_code FROM transactions");
+  return { inserted, trxIdByCode: new Map(res.rows.map((r) => [r.transaction_code, r.id])) };
 }
 
-async function seedTransactionItems(client, trxMap) {
+async function seedTransactionItems(client, trxIdByCode, productIdBySku) {
   const rows = parseCsv(path.join(HANDOFF_DIR, "transaction_items.csv"));
-
-  for (const r of rows) {
-    const transactionId = trxMap.get(r.transaction_code);
-    if (!transactionId) continue;
-
-    await client.query(
-      `INSERT INTO transaction_items (
-         id, item_code, transaction_id, product_id,
-         item_name, category, school_level, size, quantity
-       )
-       VALUES ($1,$2,$3,NULL,$4,$5,$6,$7,$8)
-       ON CONFLICT (item_code) DO NOTHING`,
-      [
-        `trxi-${nanoid(16)}`,
-        r.item_id,
-        transactionId,
-        r.item_name || "Item Histori",
-        r.category || null,
-        r.school_level || null,
-        r.size || null,
-        Math.max(1, toIntOrNull(r.quantity) ?? 1),
-      ]
-    );
+  const missing = rows.filter((r) => !trxIdByCode.has(r.transaction_code) || !productIdBySku.has(r.sku_code));
+  if (missing.length) {
+    throw new Error(`${missing.length} baris item tidak punya transaksi/produk yang cocok (contoh: ${missing[0].item_id})`);
   }
+  return bulkInsert(
+    client,
+    "transaction_items",
+    ["id", "item_code", "transaction_id", "product_id", "sku_code", "item_name", "category",
+     "school_level", "size", "quantity", "price_type", "unit_price", "subtotal"],
+    rows.map((r) => [
+      `trxi-${nanoid(16)}`,
+      r.item_id,
+      trxIdByCode.get(r.transaction_code),
+      productIdBySku.get(r.sku_code),
+      r.sku_code,
+      r.item_name,
+      r.category,
+      r.school_level,
+      r.size,
+      toInt(r.quantity, "quantity"),
+      r.price_type,
+      toInt(r.unit_price, "unit_price"),
+      toInt(r.subtotal, "subtotal"),
+    ]),
+    "ON CONFLICT (item_code) DO NOTHING"
+  );
 }
 
 async function main() {
   const client = await pool.connect();
   try {
-    console.log("Seeding simplified DS handoff dataset from:", HANDOFF_DIR);
+    console.log("Seeding DS handoff dataset from:", HANDOFF_DIR);
     await client.query("BEGIN");
 
     await seedUsers(client);
-    await seedProducts(client);
-    const trxMap = await seedTransactions(client);
-    await seedTransactionItems(client, trxMap);
+    const { inserted: products, productIdBySku } = await seedProducts(client);
+    const { inserted: transactions, trxIdByCode } = await seedTransactions(client);
+    const items = await seedTransactionItems(client, trxIdByCode, productIdBySku);
 
     await client.query("COMMIT");
+    console.log("Baris baru:", { products, transactions, transaction_items: items });
 
     const counts = await client.query(`
       SELECT
         (SELECT COUNT(*)::int FROM users) AS users,
         (SELECT COUNT(*)::int FROM products) AS products,
-        (SELECT COUNT(*)::int FROM stock_movements) AS stock_movements,
         (SELECT COUNT(*)::int FROM transactions) AS transactions,
         (SELECT COUNT(*)::int FROM transaction_items) AS transaction_items,
-        (SELECT COUNT(*)::int FROM weekly_forecasts) AS weekly_forecasts
+        (SELECT COUNT(*)::int FROM forecasts) AS forecasts
     `);
 
     console.log("DS handoff seed complete:", counts.rows[0]);
+    console.log("Stok minimum produk masih default (1). Jalankan 'Hitung prediksi' di halaman Prediksi untuk mengisinya.");
   } catch (error) {
     await client.query("ROLLBACK");
     console.error("Error seeding DS handoff data:", error);

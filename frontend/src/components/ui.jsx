@@ -53,12 +53,6 @@ export function Badge({ tone = "neutral", className, children }) {
   );
 }
 
-const channelTone = { WhatsApp: "brand", Toko: "neutral", Shopee: "warning" };
-
-export function ChannelBadge({ channel }) {
-  return <Badge tone={channelTone[channel] ?? "neutral"}>{channel}</Badge>;
-}
-
 /**
  * Segmented control: a group of toggle buttons where exactly one is pressed.
  * Size "sm" matches the chart card, "md" the toolbars.

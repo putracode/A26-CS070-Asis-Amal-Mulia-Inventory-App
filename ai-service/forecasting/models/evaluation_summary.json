@@ -1,194 +1,940 @@
 {
-  "baseline_transactions": [
-    {
-      "Model": "Gradient Boosting (Default)",
-      "MAE": 12.866099309473942,
-      "RMSE": 19.181232243495185,
-      "WAPE (%)": 24.110237206809586,
-      "R2": 0.8814710718713309
-    },
-    {
-      "Model": "Ridge Regression (Default)",
-      "MAE": 12.952799914447537,
-      "RMSE": 19.527394915530177,
-      "WAPE (%)": 24.272708527884188,
-      "R2": 0.8771542974662905
-    },
-    {
-      "Model": "LSTM (Lookback=4)",
-      "MAE": 16.228961511091754,
-      "RMSE": 29.47683334434374,
-      "WAPE (%)": 30.41202327456647,
-      "R2": 0.7200805980318006
-    },
-    {
-      "Model": "XGBoost (Default)",
-      "MAE": 16.24709528142756,
-      "RMSE": 21.93735899225803,
-      "WAPE (%)": 30.446004786268936,
-      "R2": 0.8449613299976577
-    },
-    {
-      "Model": "Baseline Naive (Lag-1)",
-      "MAE": 18.727272727272727,
-      "RMSE": 31.261361570998908,
-      "WAPE (%)": 35.09369676314294,
-      "R2": 0.6851620117681514
-    },
-    {
-      "Model": "LightGBM (Default)",
-      "MAE": 21.739642499008013,
-      "RMSE": 34.596725318186046,
-      "WAPE (%)": 40.738682706759924,
-      "R2": 0.6143961720711844
-    }
-  ],
-  "tuned_transactions": [
-    {
-      "Model": "XGBoost (Tuned + Weighted)",
-      "Best Params": "{'learning_rate': 0.1, 'max_depth': 2, 'n_estimators': 120, 'reg_alpha': 0.0, 'reg_lambda': 5.0, 'subsample': 1.0}",
-      "MAE": 8.158683603460139,
-      "RMSE": 12.099101705548462,
-      "WAPE (%)": 15.288844912761268,
-      "R2": 0.9528395864857268
-    },
-    {
-      "Model": "LightGBM (Tuned + Weighted)",
-      "Best Params": "{'learning_rate': 0.1, 'max_depth': 3, 'min_child_samples': 3, 'n_estimators': 120, 'num_leaves': 4, 'reg_lambda': 2.0}",
-      "MAE": 9.619122473405215,
-      "RMSE": 13.072674123779217,
-      "WAPE (%)": 18.025612812142608,
-      "R2": 0.944944562266488
-    },
-    {
-      "Model": "Ridge Regression (Tuned + Weighted)",
-      "Best Params": "{'alpha': 3.0}",
-      "MAE": 10.3714386841255,
-      "RMSE": 15.626402787620739,
-      "WAPE (%)": 19.43540468912882,
-      "R2": 0.9213335814217729
-    },
-    {
-      "Model": "Gradient Boosting (Tuned + Weighted)",
-      "Best Params": "{'learning_rate': 0.05, 'max_depth': 2, 'min_samples_leaf': 2, 'n_estimators': 120, 'subsample': 1.0}",
-      "MAE": 11.045893554572894,
-      "RMSE": 15.765526062019337,
-      "WAPE (%)": 20.69928945487135,
-      "R2": 0.9199265974773623
-    },
-    {
-      "Model": "LSTM (Lookback=4 + Weighted)",
-      "Best Params": "units=32, dropout=0.2, lr=0.01, huber",
-      "MAE": 18.594402833418414,
-      "RMSE": 29.97949234697406,
-      "WAPE (%)": 34.84470718351859,
-      "R2": 0.7104524472769365
-    }
-  ],
-  "best_transactions": {
-    "model": "XGBoost (Tuned + Weighted)",
-    "params": "{'learning_rate': 0.1, 'max_depth': 2, 'n_estimators': 120, 'reg_alpha': 0.0, 'reg_lambda': 5.0, 'subsample': 1.0}",
-    "metrics": {
-      "MAE": 8.1587,
-      "RMSE": 12.0991,
-      "WAPE_pct": 15.29,
-      "R2": 0.9528
+  "data": {
+    "sumber": "ai-service/dataset",
+    "minggu": [
+      "2023-01-02",
+      "2026-12-06"
+    ],
+    "validasi_lipatan": [
+      {
+        "latih_sampai": "2024-12-23",
+        "validasi": [
+          "2024-12-30",
+          "2025-06-23"
+        ]
+      },
+      {
+        "latih_sampai": "2025-06-23",
+        "validasi": [
+          "2025-06-30",
+          "2025-12-29"
+        ]
+      }
+    ],
+    "uji": {
+      "latih_sampai": "2025-12-29",
+      "uji": [
+        "2026-01-05",
+        "2026-11-30"
+      ]
     }
   },
-  "baseline_revenue": [
+  "metrik": "Akurasi = 1 - WAPE. Bulanan = total per bulan (minggu dikelompokkan menurut hari Kamis), hanya bulan lengkap. MAE/RMSE dalam satuan asli; MAE (0-1) = MAE bulanan dibagi rentang nilai bulanan data latih. Pemilihan model memakai WAPE bulanan rata-rata dua lipatan validasi 2025.",
+  "default_validasi": [
     {
-      "Model": "Gradient Boosting (Default)",
-      "MAE": 7545483.284955454,
-      "RMSE": 10412901.801778292,
-      "WAPE (%)": 31.05729717772938,
-      "R2": 0.7947993597837428
+      "target": "units_umum",
+      "model": "Seasonal Naive",
+      "WAPE lipatan 1": 16.1982,
+      "WAPE lipatan 2": 13.3251,
+      "WAPE rata-rata": 14.7617
     },
     {
-      "Model": "Ridge Regression (Default)",
-      "MAE": 8864914.545421036,
-      "RMSE": 12573035.212998133,
-      "WAPE (%)": 36.48809162976528,
-      "R2": 0.7008317992528151
+      "target": "units_umum",
+      "model": "Rata-rata Musiman",
+      "WAPE lipatan 1": 17.5863,
+      "WAPE lipatan 2": 18.3516,
+      "WAPE rata-rata": 17.9689
     },
     {
-      "Model": "XGBoost (Default)",
-      "MAE": 10493568.454545455,
-      "RMSE": 13794189.49944309,
-      "WAPE (%)": 43.19165010907431,
-      "R2": 0.6398963349725164
+      "target": "units_umum",
+      "model": "Ridge",
+      "WAPE lipatan 1": 19.5595,
+      "WAPE lipatan 2": 24.5422,
+      "WAPE rata-rata": 22.0508
     },
     {
-      "Model": "Baseline Naive (Lag-1)",
-      "MAE": 10570136.363636363,
-      "RMSE": 13929827.548204869,
-      "WAPE (%)": 43.506804515638976,
-      "R2": 0.6327797300522535
+      "target": "units_umum",
+      "model": "Random Forest",
+      "WAPE lipatan 1": 21.513,
+      "WAPE lipatan 2": 28.3251,
+      "WAPE rata-rata": 24.919
     },
     {
-      "Model": "LightGBM (Default)",
-      "MAE": 11279523.175429078,
-      "RMSE": 14353740.927289745,
-      "WAPE (%)": 46.42664890410062,
-      "R2": 0.6100891033071113
+      "target": "units_umum",
+      "model": "XGBoost",
+      "WAPE lipatan 1": 22.7886,
+      "WAPE lipatan 2": 30.6096,
+      "WAPE rata-rata": 26.6991
     },
     {
-      "Model": "LSTM (Lookback=4)",
-      "MAE": 11304361.772727273,
-      "RMSE": 15114004.118172415,
-      "WAPE (%)": 46.52888486018657,
-      "R2": 0.5676910385804046
+      "target": "units_umum",
+      "model": "LightGBM",
+      "WAPE lipatan 1": 21.2883,
+      "WAPE lipatan 2": 32.2202,
+      "WAPE rata-rata": 26.7542
+    },
+    {
+      "target": "units_umum",
+      "model": "SARIMA",
+      "WAPE lipatan 1": 23.4502,
+      "WAPE lipatan 2": 13.9362,
+      "WAPE rata-rata": 18.6932
+    },
+    {
+      "target": "units_umum",
+      "model": "LSTM",
+      "WAPE lipatan 1": 15.1749,
+      "WAPE lipatan 2": 16.5435,
+      "WAPE rata-rata": 15.8592
+    },
+    {
+      "target": "transactions",
+      "model": "Seasonal Naive",
+      "WAPE lipatan 1": 18.8619,
+      "WAPE lipatan 2": 11.2959,
+      "WAPE rata-rata": 15.0789
+    },
+    {
+      "target": "transactions",
+      "model": "Rata-rata Musiman",
+      "WAPE lipatan 1": 13.0914,
+      "WAPE lipatan 2": 17.3319,
+      "WAPE rata-rata": 15.2117
+    },
+    {
+      "target": "transactions",
+      "model": "Ridge",
+      "WAPE lipatan 1": 28.6328,
+      "WAPE lipatan 2": 15.1121,
+      "WAPE rata-rata": 21.8725
+    },
+    {
+      "target": "transactions",
+      "model": "Random Forest",
+      "WAPE lipatan 1": 34.003,
+      "WAPE lipatan 2": 15.4146,
+      "WAPE rata-rata": 24.7088
+    },
+    {
+      "target": "transactions",
+      "model": "XGBoost",
+      "WAPE lipatan 1": 38.6872,
+      "WAPE lipatan 2": 17.6503,
+      "WAPE rata-rata": 28.1688
+    },
+    {
+      "target": "transactions",
+      "model": "LightGBM",
+      "WAPE lipatan 1": 32.8705,
+      "WAPE lipatan 2": 22.868,
+      "WAPE rata-rata": 27.8693
+    },
+    {
+      "target": "transactions",
+      "model": "SARIMA",
+      "WAPE lipatan 1": 30.0965,
+      "WAPE lipatan 2": 7.8016,
+      "WAPE rata-rata": 18.9491
+    },
+    {
+      "target": "transactions",
+      "model": "LSTM",
+      "WAPE lipatan 1": 21.7144,
+      "WAPE lipatan 2": 15.2374,
+      "WAPE rata-rata": 18.4759
+    },
+    {
+      "target": "revenue",
+      "model": "Seasonal Naive",
+      "WAPE lipatan 1": 15.8216,
+      "WAPE lipatan 2": 13.8228,
+      "WAPE rata-rata": 14.8222
+    },
+    {
+      "target": "revenue",
+      "model": "Rata-rata Musiman",
+      "WAPE lipatan 1": 16.6423,
+      "WAPE lipatan 2": 18.7594,
+      "WAPE rata-rata": 17.7008
+    },
+    {
+      "target": "revenue",
+      "model": "Ridge",
+      "WAPE lipatan 1": 22.0182,
+      "WAPE lipatan 2": 26.6467,
+      "WAPE rata-rata": 24.3325
+    },
+    {
+      "target": "revenue",
+      "model": "Random Forest",
+      "WAPE lipatan 1": 22.4626,
+      "WAPE lipatan 2": 26.7512,
+      "WAPE rata-rata": 24.6069
+    },
+    {
+      "target": "revenue",
+      "model": "XGBoost",
+      "WAPE lipatan 1": 21.0288,
+      "WAPE lipatan 2": 33.9564,
+      "WAPE rata-rata": 27.4926
+    },
+    {
+      "target": "revenue",
+      "model": "LightGBM",
+      "WAPE lipatan 1": 22.0464,
+      "WAPE lipatan 2": 30.4588,
+      "WAPE rata-rata": 26.2526
+    },
+    {
+      "target": "revenue",
+      "model": "SARIMA",
+      "WAPE lipatan 1": 23.3986,
+      "WAPE lipatan 2": 14.2099,
+      "WAPE rata-rata": 18.8043
+    },
+    {
+      "target": "revenue",
+      "model": "LSTM",
+      "WAPE lipatan 1": 21.1219,
+      "WAPE lipatan 2": 17.3003,
+      "WAPE rata-rata": 19.2111
     }
   ],
-  "tuned_revenue": [
+  "tuning_validasi": [
     {
-      "Model": "Gradient Boosting (Tuned + Weighted)",
-      "Best Params": "{'learning_rate': 0.05, 'max_depth': 3, 'min_samples_leaf': 2, 'n_estimators': 120, 'subsample': 1.0}",
-      "MAE": 7542036.805867594,
-      "RMSE": 10723855.211491812,
-      "WAPE (%)": 31.04311142961939,
-      "R2": 0.7823608359130159
+      "target": "units_umum",
+      "model": "Seasonal Naive",
+      "WAPE lipatan 1": 16.1982,
+      "WAPE lipatan 2": 13.3251,
+      "WAPE rata-rata": 14.7617,
+      "params terbaik": "{}",
+      "Akurasi validasi (%)": 85.2383
     },
     {
-      "Model": "Ridge Regression (Tuned + Weighted)",
-      "Best Params": "{'alpha': 1.0}",
-      "MAE": 7897458.577333331,
-      "RMSE": 10758749.253468897,
-      "WAPE (%)": 32.50603158502619,
-      "R2": 0.7809421920707758
+      "target": "units_umum",
+      "model": "Rata-rata Musiman",
+      "WAPE lipatan 1": 17.5863,
+      "WAPE lipatan 2": 18.3516,
+      "WAPE rata-rata": 17.9689,
+      "params terbaik": "{}",
+      "Akurasi validasi (%)": 82.0311
     },
     {
-      "Model": "LSTM (Lookback=4 + Weighted)",
-      "Best Params": "units=32, dropout=0.2, lr=0.01, huber",
-      "MAE": 8200695.818181818,
-      "RMSE": 9794106.032438511,
-      "WAPE (%)": 33.75415960396484,
-      "R2": 0.8184631611612938
+      "target": "units_umum",
+      "model": "Ridge",
+      "WAPE lipatan 1": 20.0803,
+      "WAPE lipatan 2": 23.4762,
+      "WAPE rata-rata": 21.7783,
+      "params terbaik": "{'alpha': 0.3}",
+      "Akurasi validasi (%)": 78.2217
     },
     {
-      "Model": "XGBoost (Tuned + Weighted)",
-      "Best Params": "{'learning_rate': 0.1, 'max_depth': 3, 'n_estimators': 120, 'reg_alpha': 0.0, 'reg_lambda': 5.0, 'subsample': 1.0}",
-      "MAE": 8376547.931818182,
-      "RMSE": 11914802.711606901,
-      "WAPE (%)": 34.4779689540466,
-      "R2": 0.7313363708713345
+      "target": "units_umum",
+      "model": "Random Forest",
+      "WAPE lipatan 1": 22.5217,
+      "WAPE lipatan 2": 28.9618,
+      "WAPE rata-rata": 25.7418,
+      "params terbaik": "{'n_estimators': 300, 'max_depth': 5, 'min_samples_leaf': 3, 'max_features': 0.5}",
+      "Akurasi validasi (%)": 74.2582
     },
     {
-      "Model": "LightGBM (Tuned + Weighted)",
-      "Best Params": "{'learning_rate': 0.03, 'max_depth': 2, 'min_child_samples': 6, 'n_estimators': 60, 'num_leaves': 4, 'reg_lambda': 0.0}",
-      "MAE": 14696659.47822063,
-      "RMSE": 22328215.034054913,
-      "WAPE (%)": 60.49162176862287,
-      "R2": 0.05649723375544735
+      "target": "units_umum",
+      "model": "XGBoost",
+      "WAPE lipatan 1": 23.4498,
+      "WAPE lipatan 2": 24.8889,
+      "WAPE rata-rata": 24.1693,
+      "params terbaik": "{'n_estimators': 300, 'max_depth': 2, 'learning_rate': 0.1, 'subsample': 0.8, 'reg_lambda': 5.0}",
+      "Akurasi validasi (%)": 75.8307
+    },
+    {
+      "target": "units_umum",
+      "model": "LightGBM",
+      "WAPE lipatan 1": 22.0425,
+      "WAPE lipatan 2": 22.9139,
+      "WAPE rata-rata": 22.4782,
+      "params terbaik": "{'n_estimators': 300, 'num_leaves': 8, 'learning_rate': 0.1, 'min_child_samples': 10, 'reg_lambda': 0.0}",
+      "Akurasi validasi (%)": 77.5218
+    },
+    {
+      "target": "units_umum",
+      "model": "SARIMA",
+      "WAPE lipatan 1": 23.4116,
+      "WAPE lipatan 2": 13.7927,
+      "WAPE rata-rata": 18.6022,
+      "params terbaik": "{'p': 2}",
+      "Akurasi validasi (%)": 81.3978
+    },
+    {
+      "target": "units_umum",
+      "model": "LSTM",
+      "WAPE lipatan 1": 15.9032,
+      "WAPE lipatan 2": 18.4868,
+      "WAPE rata-rata": 17.195,
+      "params terbaik": "{'lookback': 4, 'units': 32, 'dropout': 0.1, 'lr': 0.003}",
+      "Akurasi validasi (%)": 82.805
+    },
+    {
+      "target": "units_umum",
+      "model": "Ensemble",
+      "WAPE lipatan 1": 13.5244,
+      "WAPE lipatan 2": 12.7934,
+      "WAPE rata-rata": 13.1589,
+      "params terbaik": "{'anggota': ['Seasonal Naive', 'LSTM']}",
+      "Akurasi validasi (%)": 86.8411
+    },
+    {
+      "target": "transactions",
+      "model": "Seasonal Naive",
+      "WAPE lipatan 1": 18.8619,
+      "WAPE lipatan 2": 11.2959,
+      "WAPE rata-rata": 15.0789,
+      "params terbaik": "{}",
+      "Akurasi validasi (%)": 84.9211
+    },
+    {
+      "target": "transactions",
+      "model": "Rata-rata Musiman",
+      "WAPE lipatan 1": 13.0914,
+      "WAPE lipatan 2": 17.3319,
+      "WAPE rata-rata": 15.2117,
+      "params terbaik": "{}",
+      "Akurasi validasi (%)": 84.7883
+    },
+    {
+      "target": "transactions",
+      "model": "Ridge",
+      "WAPE lipatan 1": 28.3868,
+      "WAPE lipatan 2": 13.9637,
+      "WAPE rata-rata": 21.1753,
+      "params terbaik": "{'alpha': 0.3}",
+      "Akurasi validasi (%)": 78.8247
+    },
+    {
+      "target": "transactions",
+      "model": "Random Forest",
+      "WAPE lipatan 1": 32.6653,
+      "WAPE lipatan 2": 14.49,
+      "WAPE rata-rata": 23.5777,
+      "params terbaik": "{'n_estimators': 300, 'max_depth': None, 'min_samples_leaf': 3, 'max_features': 0.5}",
+      "Akurasi validasi (%)": 76.4223
+    },
+    {
+      "target": "transactions",
+      "model": "XGBoost",
+      "WAPE lipatan 1": 31.0295,
+      "WAPE lipatan 2": 17.9695,
+      "WAPE rata-rata": 24.4995,
+      "params terbaik": "{'n_estimators': 100, 'max_depth': 3, 'learning_rate': 0.03, 'subsample': 1.0, 'reg_lambda': 5.0}",
+      "Akurasi validasi (%)": 75.5005
+    },
+    {
+      "target": "transactions",
+      "model": "LightGBM",
+      "WAPE lipatan 1": 30.8627,
+      "WAPE lipatan 2": 15.9601,
+      "WAPE rata-rata": 23.4114,
+      "params terbaik": "{'n_estimators': 100, 'num_leaves': 4, 'learning_rate': 0.1, 'min_child_samples': 5, 'reg_lambda': 0.0}",
+      "Akurasi validasi (%)": 76.5886
+    },
+    {
+      "target": "transactions",
+      "model": "SARIMA",
+      "WAPE lipatan 1": 30.0115,
+      "WAPE lipatan 2": 7.6203,
+      "WAPE rata-rata": 18.8159,
+      "params terbaik": "{'p': 2}",
+      "Akurasi validasi (%)": 81.1841
+    },
+    {
+      "target": "transactions",
+      "model": "LSTM",
+      "WAPE lipatan 1": 22.5299,
+      "WAPE lipatan 2": 12.245,
+      "WAPE rata-rata": 17.3875,
+      "params terbaik": "{'lookback': 4, 'units': 32, 'dropout': 0.1, 'lr': 0.003}",
+      "Akurasi validasi (%)": 82.6125
+    },
+    {
+      "target": "transactions",
+      "model": "Ensemble",
+      "WAPE lipatan 1": 20.1944,
+      "WAPE lipatan 2": 9.7261,
+      "WAPE rata-rata": 14.9602,
+      "params terbaik": "{'anggota': ['Seasonal Naive', 'LSTM']}",
+      "Akurasi validasi (%)": 85.0398
+    },
+    {
+      "target": "revenue",
+      "model": "Seasonal Naive",
+      "WAPE lipatan 1": 15.8216,
+      "WAPE lipatan 2": 13.8228,
+      "WAPE rata-rata": 14.8222,
+      "params terbaik": "{}",
+      "Akurasi validasi (%)": 85.1778
+    },
+    {
+      "target": "revenue",
+      "model": "Rata-rata Musiman",
+      "WAPE lipatan 1": 16.6423,
+      "WAPE lipatan 2": 18.7594,
+      "WAPE rata-rata": 17.7008,
+      "params terbaik": "{}",
+      "Akurasi validasi (%)": 82.2992
+    },
+    {
+      "target": "revenue",
+      "model": "Ridge",
+      "WAPE lipatan 1": 22.5676,
+      "WAPE lipatan 2": 25.3324,
+      "WAPE rata-rata": 23.95,
+      "params terbaik": "{'alpha': 0.3}",
+      "Akurasi validasi (%)": 76.05
+    },
+    {
+      "target": "revenue",
+      "model": "Random Forest",
+      "WAPE lipatan 1": 24.5087,
+      "WAPE lipatan 2": 28.3232,
+      "WAPE rata-rata": 26.4159,
+      "params terbaik": "{'n_estimators': 300, 'max_depth': 5, 'min_samples_leaf': 3, 'max_features': 0.5}",
+      "Akurasi validasi (%)": 73.5841
+    },
+    {
+      "target": "revenue",
+      "model": "XGBoost",
+      "WAPE lipatan 1": 20.1215,
+      "WAPE lipatan 2": 22.0553,
+      "WAPE rata-rata": 21.0884,
+      "params terbaik": "{'n_estimators': 300, 'max_depth': 2, 'learning_rate': 0.1, 'subsample': 1.0, 'reg_lambda': 1.0}",
+      "Akurasi validasi (%)": 78.9116
+    },
+    {
+      "target": "revenue",
+      "model": "LightGBM",
+      "WAPE lipatan 1": 19.3169,
+      "WAPE lipatan 2": 25.3568,
+      "WAPE rata-rata": 22.3369,
+      "params terbaik": "{'n_estimators': 300, 'num_leaves': 4, 'learning_rate': 0.1, 'min_child_samples': 5, 'reg_lambda': 0.0}",
+      "Akurasi validasi (%)": 77.6631
+    },
+    {
+      "target": "revenue",
+      "model": "SARIMA",
+      "WAPE lipatan 1": 23.3293,
+      "WAPE lipatan 2": 14.0978,
+      "WAPE rata-rata": 18.7136,
+      "params terbaik": "{'p': 2}",
+      "Akurasi validasi (%)": 81.2864
+    },
+    {
+      "target": "revenue",
+      "model": "LSTM",
+      "WAPE lipatan 1": 17.8761,
+      "WAPE lipatan 2": 13.8221,
+      "WAPE rata-rata": 15.8491,
+      "params terbaik": "{'lookback': 4, 'units': 32, 'dropout': 0.2, 'lr': 0.01}",
+      "Akurasi validasi (%)": 84.1509
+    },
+    {
+      "target": "revenue",
+      "model": "Ensemble",
+      "WAPE lipatan 1": 12.0969,
+      "WAPE lipatan 2": 10.7374,
+      "WAPE rata-rata": 11.4172,
+      "params terbaik": "{'anggota': ['Seasonal Naive', 'LSTM']}",
+      "Akurasi validasi (%)": 88.5828
     }
   ],
-  "best_revenue": {
-    "model": "Gradient Boosting (Tuned + Weighted)",
-    "params": "{'learning_rate': 0.05, 'max_depth': 3, 'min_samples_leaf': 2, 'n_estimators': 120, 'subsample': 1.0}",
-    "metrics": {
-      "MAE": 7542036.81,
-      "RMSE": 10723855.21,
-      "WAPE_pct": 31.04,
-      "R2": 0.7824
+  "terpilih": [
+    {
+      "target": "revenue",
+      "model": "Ensemble",
+      "WAPE rata-rata": 11.417178813805982,
+      "params terbaik": "{'anggota': ['Seasonal Naive', 'LSTM']}"
+    },
+    {
+      "target": "transactions",
+      "model": "Ensemble",
+      "WAPE rata-rata": 14.960243582184397,
+      "params terbaik": "{'anggota': ['Seasonal Naive', 'LSTM']}"
+    },
+    {
+      "target": "units_umum",
+      "model": "Ensemble",
+      "WAPE rata-rata": 13.158917953597433,
+      "params terbaik": "{'anggota': ['Seasonal Naive', 'LSTM']}"
     }
+  ],
+  "uji": [
+    {
+      "target": "units_umum",
+      "model": "Seasonal Naive",
+      "terpilih": false,
+      "Akurasi validasi (%)": 85.2383,
+      "Akurasi bulanan (%)": 91.6101,
+      "MAE bulanan": 29.2273,
+      "RMSE bulanan": 34.6157,
+      "MAPE bulanan (%)": 12.997,
+      "MAE bulanan (0-1)": 0.0195,
+      "Akurasi mingguan (%)": 76.4289,
+      "MAE mingguan": 19.0729,
+      "RMSE mingguan": 26.1212,
+      "R2 mingguan": 0.9141
+    },
+    {
+      "target": "units_umum",
+      "model": "Rata-rata Musiman",
+      "terpilih": false,
+      "Akurasi validasi (%)": 82.0311,
+      "Akurasi bulanan (%)": 84.6895,
+      "MAE bulanan": 53.3364,
+      "RMSE bulanan": 70.9345,
+      "MAPE bulanan (%)": 17.3195,
+      "MAE bulanan (0-1)": 0.0356,
+      "Akurasi mingguan (%)": 72.6159,
+      "MAE mingguan": 22.1583,
+      "RMSE mingguan": 36.1481,
+      "R2 mingguan": 0.8356
+    },
+    {
+      "target": "units_umum",
+      "model": "Ridge",
+      "terpilih": false,
+      "Akurasi validasi (%)": 78.2217,
+      "Akurasi bulanan (%)": 89.3001,
+      "MAE bulanan": 37.2746,
+      "RMSE bulanan": 44.5848,
+      "MAPE bulanan (%)": 15.2358,
+      "MAE bulanan (0-1)": 0.0248,
+      "Akurasi mingguan (%)": 76.8579,
+      "MAE mingguan": 18.7258,
+      "RMSE mingguan": 27.8052,
+      "R2 mingguan": 0.9027
+    },
+    {
+      "target": "units_umum",
+      "model": "Random Forest",
+      "terpilih": false,
+      "Akurasi validasi (%)": 74.2582,
+      "Akurasi bulanan (%)": 87.928,
+      "MAE bulanan": 42.0546,
+      "RMSE bulanan": 59.0939,
+      "MAPE bulanan (%)": 17.3773,
+      "MAE bulanan (0-1)": 0.028,
+      "Akurasi mingguan (%)": 72.1219,
+      "MAE mingguan": 22.558,
+      "RMSE mingguan": 33.8568,
+      "R2 mingguan": 0.8558
+    },
+    {
+      "target": "units_umum",
+      "model": "XGBoost",
+      "terpilih": false,
+      "Akurasi validasi (%)": 75.8307,
+      "Akurasi bulanan (%)": 77.1236,
+      "MAE bulanan": 79.693,
+      "RMSE bulanan": 114.0336,
+      "MAPE bulanan (%)": 22.3901,
+      "MAE bulanan (0-1)": 0.0531,
+      "Akurasi mingguan (%)": 67.1203,
+      "MAE mingguan": 26.6052,
+      "RMSE mingguan": 41.504,
+      "R2 mingguan": 0.7832
+    },
+    {
+      "target": "units_umum",
+      "model": "LightGBM",
+      "terpilih": false,
+      "Akurasi validasi (%)": 77.5218,
+      "Akurasi bulanan (%)": 73.6326,
+      "MAE bulanan": 91.8545,
+      "RMSE bulanan": 156.3956,
+      "MAPE bulanan (%)": 24.0524,
+      "MAE bulanan (0-1)": 0.0612,
+      "Akurasi mingguan (%)": 63.3331,
+      "MAE mingguan": 29.6697,
+      "RMSE mingguan": 50.4169,
+      "R2 mingguan": 0.6802
+    },
+    {
+      "target": "units_umum",
+      "model": "SARIMA",
+      "terpilih": false,
+      "Akurasi validasi (%)": 81.3978,
+      "Akurasi bulanan (%)": 89.5216,
+      "MAE bulanan": 36.5028,
+      "RMSE bulanan": 46.9712,
+      "MAPE bulanan (%)": 17.0308,
+      "MAE bulanan (0-1)": 0.0243,
+      "Akurasi mingguan (%)": 69.6939,
+      "MAE mingguan": 24.5227,
+      "RMSE mingguan": 32.4569,
+      "R2 mingguan": 0.8674
+    },
+    {
+      "target": "units_umum",
+      "model": "LSTM",
+      "terpilih": false,
+      "Akurasi validasi (%)": 82.805,
+      "Akurasi bulanan (%)": 84.191,
+      "MAE bulanan": 55.0727,
+      "RMSE bulanan": 60.8468,
+      "MAPE bulanan (%)": 24.9464,
+      "MAE bulanan (0-1)": 0.0367,
+      "Akurasi mingguan (%)": 73.1708,
+      "MAE mingguan": 21.7093,
+      "RMSE mingguan": 30.9917,
+      "R2 mingguan": 0.8791
+    },
+    {
+      "target": "units_umum",
+      "model": "Ensemble",
+      "terpilih": true,
+      "Akurasi validasi (%)": 86.8411,
+      "Akurasi bulanan (%)": 88.3051,
+      "MAE bulanan": 40.7409,
+      "RMSE bulanan": 45.7332,
+      "MAPE bulanan (%)": 17.1622,
+      "MAE bulanan (0-1)": 0.0272,
+      "Akurasi mingguan (%)": 75.7421,
+      "MAE mingguan": 19.6287,
+      "RMSE mingguan": 27.3583,
+      "R2 mingguan": 0.9058
+    },
+    {
+      "target": "transactions",
+      "model": "Seasonal Naive",
+      "terpilih": false,
+      "Akurasi validasi (%)": 84.9211,
+      "Akurasi bulanan (%)": 88.4834,
+      "MAE bulanan": 22.0909,
+      "RMSE bulanan": 29.8861,
+      "MAPE bulanan (%)": 13.9544,
+      "MAE bulanan (0-1)": 0.0297,
+      "Akurasi mingguan (%)": 75.363,
+      "MAE mingguan": 10.9583,
+      "RMSE mingguan": 14.9475,
+      "R2 mingguan": 0.9074
+    },
+    {
+      "target": "transactions",
+      "model": "Rata-rata Musiman",
+      "terpilih": false,
+      "Akurasi validasi (%)": 84.7883,
+      "Akurasi bulanan (%)": 81.9289,
+      "MAE bulanan": 34.6636,
+      "RMSE bulanan": 53.4727,
+      "MAPE bulanan (%)": 16.6152,
+      "MAE bulanan (0-1)": 0.0466,
+      "Akurasi mingguan (%)": 73.1522,
+      "MAE mingguan": 11.9417,
+      "RMSE mingguan": 20.5824,
+      "R2 mingguan": 0.8245
+    },
+    {
+      "target": "transactions",
+      "model": "Ridge",
+      "terpilih": false,
+      "Akurasi validasi (%)": 78.8247,
+      "Akurasi bulanan (%)": 88.7759,
+      "MAE bulanan": 21.5298,
+      "RMSE bulanan": 26.0784,
+      "MAPE bulanan (%)": 16.1471,
+      "MAE bulanan (0-1)": 0.0289,
+      "Akurasi mingguan (%)": 78.0666,
+      "MAE mingguan": 9.7558,
+      "RMSE mingguan": 13.5298,
+      "R2 mingguan": 0.9242
+    },
+    {
+      "target": "transactions",
+      "model": "Random Forest",
+      "terpilih": false,
+      "Akurasi validasi (%)": 76.4223,
+      "Akurasi bulanan (%)": 84.4592,
+      "MAE bulanan": 29.8101,
+      "RMSE bulanan": 32.8236,
+      "MAPE bulanan (%)": 21.5922,
+      "MAE bulanan (0-1)": 0.0401,
+      "Akurasi mingguan (%)": 74.3939,
+      "MAE mingguan": 11.3894,
+      "RMSE mingguan": 17.6177,
+      "R2 mingguan": 0.8714
+    },
+    {
+      "target": "transactions",
+      "model": "XGBoost",
+      "terpilih": false,
+      "Akurasi validasi (%)": 75.5005,
+      "Akurasi bulanan (%)": 83.4471,
+      "MAE bulanan": 31.7514,
+      "RMSE bulanan": 37.8988,
+      "MAPE bulanan (%)": 20.6721,
+      "MAE bulanan (0-1)": 0.0427,
+      "Akurasi mingguan (%)": 74.6937,
+      "MAE mingguan": 11.256,
+      "RMSE mingguan": 18.2467,
+      "R2 mingguan": 0.8621
+    },
+    {
+      "target": "transactions",
+      "model": "LightGBM",
+      "terpilih": false,
+      "Akurasi validasi (%)": 76.5886,
+      "Akurasi bulanan (%)": 86.3932,
+      "MAE bulanan": 26.1003,
+      "RMSE bulanan": 30.6622,
+      "MAPE bulanan (%)": 19.5253,
+      "MAE bulanan (0-1)": 0.0351,
+      "Akurasi mingguan (%)": 74.9249,
+      "MAE mingguan": 11.1532,
+      "RMSE mingguan": 17.3183,
+      "R2 mingguan": 0.8758
+    },
+    {
+      "target": "transactions",
+      "model": "SARIMA",
+      "terpilih": false,
+      "Akurasi validasi (%)": 81.1841,
+      "Akurasi bulanan (%)": 84.645,
+      "MAE bulanan": 29.4536,
+      "RMSE bulanan": 37.8523,
+      "MAPE bulanan (%)": 19.787,
+      "MAE bulanan (0-1)": 0.0396,
+      "Akurasi mingguan (%)": 70.4435,
+      "MAE mingguan": 13.1465,
+      "RMSE mingguan": 18.3773,
+      "R2 mingguan": 0.8601
+    },
+    {
+      "target": "transactions",
+      "model": "LSTM",
+      "terpilih": false,
+      "Akurasi validasi (%)": 82.6125,
+      "Akurasi bulanan (%)": 81.8814,
+      "MAE bulanan": 34.7548,
+      "RMSE bulanan": 44.6191,
+      "MAPE bulanan (%)": 23.1908,
+      "MAE bulanan (0-1)": 0.0467,
+      "Akurasi mingguan (%)": 72.4591,
+      "MAE mingguan": 12.25,
+      "RMSE mingguan": 19.2612,
+      "R2 mingguan": 0.8463
+    },
+    {
+      "target": "transactions",
+      "model": "Ensemble",
+      "terpilih": true,
+      "Akurasi validasi (%)": 85.0398,
+      "Akurasi bulanan (%)": 85.4631,
+      "MAE bulanan": 27.8844,
+      "RMSE bulanan": 36.1987,
+      "MAPE bulanan (%)": 18.1178,
+      "MAE bulanan (0-1)": 0.0375,
+      "Akurasi mingguan (%)": 75.1579,
+      "MAE mingguan": 11.0495,
+      "RMSE mingguan": 16.6352,
+      "R2 mingguan": 0.8854
+    },
+    {
+      "target": "revenue",
+      "model": "Seasonal Naive",
+      "terpilih": false,
+      "Akurasi validasi (%)": 85.1778,
+      "Akurasi bulanan (%)": 91.3537,
+      "MAE bulanan": 3465272.7273,
+      "RMSE bulanan": 4139932.322,
+      "MAPE bulanan (%)": 12.8048,
+      "MAE bulanan (0-1)": 0.0203,
+      "Akurasi mingguan (%)": 76.3861,
+      "MAE mingguan": 2199604.1667,
+      "RMSE mingguan": 3008723.4822,
+      "R2 mingguan": 0.9137
+    },
+    {
+      "target": "revenue",
+      "model": "Rata-rata Musiman",
+      "terpilih": false,
+      "Akurasi validasi (%)": 82.2992,
+      "Akurasi bulanan (%)": 84.2926,
+      "MAE bulanan": 6295211.3636,
+      "RMSE bulanan": 8546299.2968,
+      "MAPE bulanan (%)": 16.905,
+      "MAE bulanan (0-1)": 0.0368,
+      "Akurasi mingguan (%)": 72.0929,
+      "MAE mingguan": 2599515.625,
+      "RMSE mingguan": 4225528.9041,
+      "R2 mingguan": 0.8297
+    },
+    {
+      "target": "revenue",
+      "model": "Ridge",
+      "terpilih": false,
+      "Akurasi validasi (%)": 76.05,
+      "Akurasi bulanan (%)": 87.4765,
+      "MAE bulanan": 5019162.9189,
+      "RMSE bulanan": 5924870.5473,
+      "MAPE bulanan (%)": 17.2576,
+      "MAE bulanan (0-1)": 0.0293,
+      "Akurasi mingguan (%)": 75.6952,
+      "MAE mingguan": 2263961.3294,
+      "RMSE mingguan": 3274321.3687,
+      "R2 mingguan": 0.8978
+    },
+    {
+      "target": "revenue",
+      "model": "Random Forest",
+      "terpilih": false,
+      "Akurasi validasi (%)": 73.5841,
+      "Akurasi bulanan (%)": 86.1834,
+      "MAE bulanan": 5537398.2163,
+      "RMSE bulanan": 6856922.8638,
+      "MAPE bulanan (%)": 19.0119,
+      "MAE bulanan (0-1)": 0.0324,
+      "Akurasi mingguan (%)": 71.4372,
+      "MAE mingguan": 2660595.1694,
+      "RMSE mingguan": 3885611.6162,
+      "R2 mingguan": 0.856
+    },
+    {
+      "target": "revenue",
+      "model": "XGBoost",
+      "terpilih": false,
+      "Akurasi validasi (%)": 78.9116,
+      "Akurasi bulanan (%)": 81.1549,
+      "MAE bulanan": 7552729.566,
+      "RMSE bulanan": 10619189.5968,
+      "MAPE bulanan (%)": 20.769,
+      "MAE bulanan (0-1)": 0.0441,
+      "Akurasi mingguan (%)": 69.3559,
+      "MAE mingguan": 2854456.6735,
+      "RMSE mingguan": 4421021.937,
+      "R2 mingguan": 0.8136
+    },
+    {
+      "target": "revenue",
+      "model": "LightGBM",
+      "terpilih": false,
+      "Akurasi validasi (%)": 77.6631,
+      "Akurasi bulanan (%)": 73.6546,
+      "MAE bulanan": 10558675.7976,
+      "RMSE bulanan": 20213227.6171,
+      "MAPE bulanan (%)": 22.7305,
+      "MAE bulanan (0-1)": 0.0617,
+      "Akurasi mingguan (%)": 66.8232,
+      "MAE mingguan": 3090375.4433,
+      "RMSE mingguan": 5223111.1002,
+      "R2 mingguan": 0.7398
+    },
+    {
+      "target": "revenue",
+      "model": "SARIMA",
+      "terpilih": false,
+      "Akurasi validasi (%)": 81.2864,
+      "Akurasi bulanan (%)": 89.6888,
+      "MAE bulanan": 4132499.0814,
+      "RMSE bulanan": 5424199.9388,
+      "MAPE bulanan (%)": 17.4167,
+      "MAE bulanan (0-1)": 0.0242,
+      "Akurasi mingguan (%)": 69.3813,
+      "MAE mingguan": 2852099.4263,
+      "RMSE mingguan": 3718805.4931,
+      "R2 mingguan": 0.8681
+    },
+    {
+      "target": "revenue",
+      "model": "LSTM",
+      "terpilih": false,
+      "Akurasi validasi (%)": 84.1509,
+      "Akurasi bulanan (%)": 82.4933,
+      "MAE bulanan": 7016324.4616,
+      "RMSE bulanan": 8282348.6036,
+      "MAPE bulanan (%)": 26.1069,
+      "MAE bulanan (0-1)": 0.041,
+      "Akurasi mingguan (%)": 70.625,
+      "MAE mingguan": 2736244.5683,
+      "RMSE mingguan": 3716364.4989,
+      "R2 mingguan": 0.8683
+    },
+    {
+      "target": "revenue",
+      "model": "Ensemble",
+      "terpilih": true,
+      "Akurasi validasi (%)": 88.5828,
+      "Akurasi bulanan (%)": 87.9345,
+      "MAE bulanan": 4835616.7762,
+      "RMSE bulanan": 5733848.2521,
+      "MAPE bulanan (%)": 17.9276,
+      "MAE bulanan (0-1)": 0.0283,
+      "Akurasi mingguan (%)": 74.7538,
+      "MAE mingguan": 2351655.2551,
+      "RMSE mingguan": 3187679.1107,
+      "R2 mingguan": 0.9031
+    }
+  ],
+  "level_unit_umum_uji": [
+    {
+      "level": "Total toko (bulanan)",
+      "MAE": 40.7409,
+      "RMSE": 45.7332,
+      "MAPE (%)": 17.1622,
+      "WAPE (%)": 11.6949,
+      "Akurasi (%)": 88.3051,
+      "R2": 0.986
+    },
+    {
+      "level": "Per kategori (bulanan)",
+      "MAE": 5.0393,
+      "RMSE": 7.9098,
+      "MAPE (%)": 40.5821,
+      "WAPE (%)": 18.8055,
+      "Akurasi (%)": 81.1945,
+      "R2": 0.9791
+    },
+    {
+      "level": "Per SKU (bulanan)",
+      "MAE": 0.7268,
+      "RMSE": 1.2422,
+      "MAPE (%)": 61.156,
+      "WAPE (%)": 83.6636,
+      "Akurasi (%)": 16.3364,
+      "R2": 0.5173
+    },
+    {
+      "level": "Per SKU (mingguan)",
+      "MAE": 0.2708,
+      "RMSE": 0.5812,
+      "MAPE (%)": 71.8296,
+      "WAPE (%)": 134.1845,
+      "Akurasi (%)": -34.1845,
+      "R2": 0.1959
+    }
+  ],
+  "stok_minimum": {
+    "service_level": 0.95,
+    "cakupan_hari": 30,
+    "lead_time_hari": [
+      7,
+      14
+    ],
+    "dispersion_k": 2.5799209849565923,
+    "backtest_2026": [
+      {
+        "kebijakan": "Stok minimum dari model (cukup 1 bulan, SL 95%)",
+        "fill_rate": 98.4,
+        "lost_units": 64.0,
+        "stockout_sku_days_pct": 0.69,
+        "avg_stock_units": 1848.9255952380952,
+        "avg_stock_per_sku": 4.610787020543878
+      },
+      {
+        "kebijakan": "Aturan lama 5/10/15, pesan s/d 2x batas",
+        "fill_rate": 99.6,
+        "lost_units": 14.0,
+        "stockout_sku_days_pct": 0.04,
+        "avg_stock_units": 8600.235119047618,
+        "avg_stock_per_sku": 21.446970371689822
+      }
+    ]
   }
 }

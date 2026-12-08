@@ -10,25 +10,20 @@ export const create = async (req, res) => {
 };
 
 export const findAll = async (req, res) => {
-  const { channel, paymentMethod, startDate, endDate, limit, offset } = req.query;
+  const { customerType, customerCode, paymentMethod, startDate, endDate, limit, offset } = req.query;
   const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
   const safeOffset = Math.max(Number(offset) || 0, 0);
+  const filters = {
+    customerType: ["umum", "mitra"].includes(customerType) ? customerType : undefined,
+    customerCode: customerCode ? String(customerCode).toUpperCase() : undefined,
+    paymentMethod,
+    startDate,
+    endDate,
+  };
 
   const [transactions, summary] = await Promise.all([
-    TransactionRepository.findAll({
-      channel,
-      paymentMethod,
-      startDate,
-      endDate,
-      limit: safeLimit,
-      offset: safeOffset,
-    }),
-    TransactionRepository.getSummary({
-      channel,
-      paymentMethod,
-      startDate,
-      endDate,
-    }),
+    TransactionRepository.findAll({ ...filters, limit: safeLimit, offset: safeOffset }),
+    TransactionRepository.getSummary(filters),
   ]);
 
   return response(res, 200, "Daftar transaksi berhasil diambil", transactions, {

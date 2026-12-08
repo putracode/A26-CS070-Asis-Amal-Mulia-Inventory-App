@@ -11,14 +11,15 @@ const blank = {
   sku: "",
   unit: "pcs",
   stock: "0",
-  min: "10",
+  retail: "",
   price: "",
+  wholesaleQty: "11",
 };
 
-function wholeNumber(raw, { required }) {
+function wholeNumber(raw, { required, min = 0 }) {
   if (raw === "") return required ? "Isi dengan angka." : null;
   const n = Number(raw);
-  if (!Number.isInteger(n) || n < 0) return "Isi dengan angka bulat 0 atau lebih.";
+  if (!Number.isInteger(n) || n < min) return `Isi dengan angka bulat ${min} atau lebih.`;
   return null;
 }
 
@@ -31,16 +32,20 @@ function validate(f) {
   if (f.sku.trim().length < 2) e.sku = "Isi kode SKU, minimal 2 karakter.";
   const stock = wholeNumber(f.stock, { required: true });
   if (stock) e.stock = stock;
-  const min = wholeNumber(f.min, { required: true });
-  if (min) e.min = min;
-  const price = wholeNumber(f.price, { required: false });
+  const retail = wholeNumber(f.retail, { required: true, min: 1 });
+  if (retail) e.retail = retail;
+  const price = wholeNumber(f.price, { required: true, min: 1 });
   if (price) e.price = price;
+  else if (!retail && Number(f.price) > Number(f.retail)) e.price = "Harga grosir tidak boleh lebih tinggi dari harga eceran.";
+  const qty = wholeNumber(f.wholesaleQty, { required: true, min: 1 });
+  if (qty) e.wholesaleQty = qty;
   return e;
 }
 
 /** Map a 400 from POST /products onto a field. */
 function serverFieldErrors(message = "") {
   if (/duplikat|sudah terdaftar/i.test(message)) return { sku: "Kode SKU ini sudah dipakai. Gunakan kode lain." };
+  if (/grosir tidak boleh/i.test(message)) return { price: "Harga grosir tidak boleh lebih tinggi dari harga eceran." };
   const field = message.match(/^"(\w+)"/)?.[1];
   const map = {
     sku_code: "sku",
@@ -49,8 +54,9 @@ function serverFieldErrors(message = "") {
     school_level: "level",
     size: "size",
     current_stock: "stock",
-    min_stock_threshold: "min",
+    retail_price: "retail",
     wholesale_price: "price",
+    min_wholesale_qty: "wholesaleQty",
   };
   return map[field] ? { [map[field]]: "Periksa isian ini lalu coba lagi." } : null;
 }
@@ -103,8 +109,9 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
           variant: preset.variant,
           level: preset.level,
           unit: preset.unit,
-          min: String(preset.skus[0]?.min ?? 10),
+          retail: preset.skus.at(-1)?.retail != null ? String(preset.skus.at(-1).retail) : "",
           price: preset.skus.at(-1)?.price != null ? String(preset.skus.at(-1).price) : "",
+          wholesaleQty: String(preset.skus[0]?.wholesaleQty ?? 11),
         }),
       });
       setErrors({});
@@ -145,8 +152,9 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
         size: form.size.trim(),
         unit: form.unit,
         current_stock: Number(form.stock),
-        min_stock_threshold: Number(form.min),
-        wholesale_price: form.price === "" ? null : Number(form.price),
+        retail_price: Number(form.retail),
+        wholesale_price: Number(form.price),
+        min_wholesale_qty: Number(form.wholesaleQty),
       });
       onSaved(data.data);
     } catch (err) {
@@ -237,12 +245,18 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
           <Field id={`${uid}-stock`} label="Stok awal" error={errors.stock}>
             <input {...input("stock")} type="number" inputMode="numeric" min="0" className={cx(input("stock").className, "tabular")} />
           </Field>
-          <Field id={`${uid}-min`} label="Batas stok minimum" hint="Di bawah angka ini stok ditandai menipis." error={errors.min}>
-            <input {...input("min")} type="number" inputMode="numeric" min="0" className={cx(input("min").className, "tabular")} />
+          <Field id={`${uid}-wholesaleQty`} label="Beli grosir mulai" hint="Jumlah per baris nota agar dapat harga grosir." error={errors.wholesaleQty}>
+            <input {...input("wholesaleQty")} type="number" inputMode="numeric" min="1" className={cx(input("wholesaleQty").className, "tabular")} />
           </Field>
-          <Field id={`${uid}-price`} label="Harga grosir (opsional)" hint="Dalam rupiah, tanpa titik." error={errors.price} className="sm:col-span-2">
-            <input {...input("price")} type="number" inputMode="numeric" min="0" placeholder="57000" className={cx(input("price").className, "tabular")} />
+          <Field id={`${uid}-retail`} label="Harga eceran" hint="Dalam rupiah, tanpa titik." error={errors.retail}>
+            <input {...input("retail")} type="number" inputMode="numeric" min="1" placeholder="80000" className={cx(input("retail").className, "tabular")} />
           </Field>
+          <Field id={`${uid}-price`} label="Harga grosir" hint="Tidak lebih tinggi dari harga eceran." error={errors.price}>
+            <input {...input("price")} type="number" inputMode="numeric" min="1" placeholder="57000" className={cx(input("price").className, "tabular")} />
+          </Field>
+          <p className="text-small text-fg-secondary sm:col-span-2">
+            Stok minimum tidak diisi manual. Nilainya dihitung dari prediksi penjualan setiap kali prediksi dibuat; sampai saat itu dipakai 1 {form.unit}.
+          </p>
         </div>
 
         {formError && (

@@ -73,8 +73,11 @@ def _compact_product(row: dict[str, Any]) -> dict[str, Any]:
         "size": row.get("size"),
         "unit": row.get("unit", "pcs"),
         "current_stock": row.get("current_stock"),
-        "min_stock_threshold": row.get("min_stock_threshold"),
+        "min_stock": row.get("min_stock"),
+        "order_up_to": row.get("order_up_to"),
+        "retail_price": row.get("retail_price"),
         "wholesale_price": row.get("wholesale_price"),
+        "min_wholesale_qty": row.get("min_wholesale_qty"),
         "alert_status": row.get("alert_status"),
         "recommended_restock_qty": row.get("recommended_restock_qty"),
     }
@@ -146,19 +149,22 @@ async def get_products(
 
 @tool
 async def get_transactions(
-    channel: str | None = None,
+    customer_type: str | None = None,
+    customer_code: str | None = None,
     payment_method: str | None = None,
     start_date: str | None = None,
     end_date: str | None = None,
 ) -> str:
     """Ambil riwayat transaksi penjualan terbaru dari backend (maksimal 25 transaksi terakhir per panggilan).
-    Filter opsional: channel ('offline' | 'whatsapp' | 'shopee'), payment_method ('Tunai' | 'Transfer' | 'Debit' | 'QRIS'),
+    Filter opsional: customer_type ('umum' untuk pembeli umum | 'mitra' untuk pesanan sekolah/mitra),
+    customer_code (mis. 'UMUM' atau kode mitra seperti 'SD-01'), payment_method ('Tunai' | 'Transfer' | 'Debit' | 'QRIS'),
     start_date (YYYY-MM-DD), end_date (YYYY-MM-DD).
     """
     payload = await _get_backend_json(
         "/transactions",
         {
-            "channel": channel,
+            "customerType": customer_type,
+            "customerCode": customer_code,
             "paymentMethod": payment_method,
             "startDate": start_date,
             "endDate": end_date,
@@ -170,11 +176,12 @@ async def get_transactions(
         {
             "transaction_code": r.get("transaction_code"),
             "transaction_date": r.get("transaction_date"),
-            "transaction_category": r.get("transaction_category"),
+            "customer_code": r.get("customer_code"),
             "payment_method": r.get("payment_method"),
-            "channel": r.get("channel"),
+            "total_qty": r.get("total_qty"),
             "total_amount": r.get("total_amount"),
-            "total_items": r.get("total_items"),
+            "has_wholesale": r.get("has_wholesale"),
+            "items_summary": r.get("items_summary"),
             "notes": r.get("notes"),
         }
         for r in rows[:25]
@@ -222,7 +229,8 @@ async def get_stock_movements(
 
 @tool
 async def get_forecasts(limit: int = 8) -> str:
-    """Ambil hasil prediksi permintaan dan omzet mingguan yang tersimpan di backend."""
+    """Ambil hasil prediksi mingguan terakhir yang tersimpan di backend: unit terjual pembeli umum, jumlah transaksi,
+    dan omzet pembeli umum (predicted_revenue tidak termasuk pesanan mitra)."""
     safe_limit = min(max(int(limit or 8), 1), 20)
     payload = await _get_backend_json("/forecasts", {"limit": safe_limit})
     rows = payload.get("data") or []
@@ -231,6 +239,7 @@ async def get_forecasts(limit: int = 8) -> str:
             "week_start": r.get("week_start"),
             "week_end": r.get("week_end"),
             "season_phase": r.get("season_phase"),
+            "predicted_units": r.get("predicted_units"),
             "predicted_transactions": r.get("predicted_transactions"),
             "predicted_revenue": r.get("predicted_revenue"),
             "generated_at": r.get("generated_at"),
@@ -286,7 +295,7 @@ def _get_model() -> ChatGoogleGenerativeAI:
 SYSTEM_PROMPT = """Kamu adalah Asisten AI resmi untuk Toko Seragam Asis Amal Mulia Family.
 
 Tugasmu:
-- Membantu pemilik toko dan karyawan mengecek stok, ukuran, harga grosir, produk kritis/menipis, riwayat pergerakan stok, transaksi penjualan, prediksi mingguan, dan insight produk terlaris (seragam SD, SMP, SMA/SMK, pramuka, olahraga, batik, dan atribut sekolah).
+- Membantu pemilik toko dan karyawan mengecek stok, ukuran, harga eceran & grosir (grosir otomatis bila beli minimal jumlah grosir produk), stok minimum hasil prediksi, produk kritis/menipis, riwayat pergerakan stok, transaksi penjualan, prediksi mingguan, dan insight produk terlaris (seragam SD, SMP, SMA/SMK, pramuka, olahraga, batik, dan atribut sekolah).
 - Jawab dengan bahasa Indonesia yang jelas, ramah, langsung ke inti, dan mudah dipindai di jendela chat sempit (maksimal beberapa paragraf singkat atau poin ringkas).
 - Selalu panggil tools backend jika pertanyaan menanyakan produk spesifik, ukuran, penjualan, insight, atau prediksi agar angkanya akurat dari database terkini. Jangan pernah mengarang angka stok, harga, atau transaksi.
 - Format rupiah dengan pemisah titik (contoh: Rp 65.000). Hindari tabel markdown lebar; gunakan daftar poin singkat agar nyaman dibaca di panel chat.
@@ -334,14 +343,16 @@ def _format_stock_context(stock_context: list[dict[str, Any]] | None) -> str:
         return "Tidak ada konteks stok yang dikirim langsung. Gunakan tool get_products untuk mengecek."
     lines = []
     for item in stock_context[:60]:
-        price = item.get("wholesale_price")
-        price_str = f"Rp {int(price):,}".replace(",", ".") if price is not None else "Belum dikonfirmasi"
+        def rupiah(v: Any) -> str:
+            return f"Rp {int(v):,}".replace(",", ".") if v is not None else "-"
         lines.append(
             f"- [{item.get('sku_code')}] {item.get('full_name')} | Kategori: {item.get('category')} | "
             f"Jenjang: {item.get('school_level')} | Ukuran: {item.get('size')} | "
             f"Stok: {item.get('current_stock')} {item.get('unit', 'pcs')} "
-            f"(Min: {item.get('min_stock_threshold')}, Status: {item.get('alert_status')}) | "
-            f"Harga Grosir: {price_str}"
+            f"(Stok minimum: {item.get('min_stock')}, Status: {item.get('alert_status')}, "
+            f"Saran pesan: {item.get('recommended_restock_qty')}) | "
+            f"Eceran: {rupiah(item.get('retail_price'))} | "
+            f"Grosir (>= {item.get('min_wholesale_qty')} pcs): {rupiah(item.get('wholesale_price'))}"
         )
     return "\n".join(lines)
 
@@ -505,13 +516,18 @@ def _extract_turn_metadata(
                         name=str(row.get("full_name") or sku),
                         size=str(row.get("size")) if row.get("size") is not None else None,
                         current_stock=int(row.get("current_stock") or 0),
-                        min_stock_threshold=(
-                            int(row["min_stock_threshold"])
-                            if row.get("min_stock_threshold") is not None
+                        min_stock=(
+                            int(row["min_stock"])
+                            if row.get("min_stock") is not None
                             else None
                         ),
                         unit=str(row.get("unit") or "pcs"),
                         alert_status=str(row.get("alert_status") or "AMAN").upper(),
+                        retail_price=(
+                            int(row["retail_price"])
+                            if row.get("retail_price") is not None
+                            else None
+                        ),
                         wholesale_price=(
                             int(row["wholesale_price"])
                             if row.get("wholesale_price") is not None

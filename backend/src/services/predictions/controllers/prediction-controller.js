@@ -6,7 +6,44 @@ const getAiBaseUrl = () => (process.env.AI_SERVICE_URL || "").replace(/\/$/, "")
 export const findAll = async (req, res) => {
   const { limit } = req.query;
   const forecasts = await PredictionRepository.findAllForecasts({ limit });
-  return response(res, 200, "Daftar proyeksi mingguan berhasil diambil", forecasts);
+  return response(res, 200, "Daftar prediksi mingguan berhasil diambil", forecasts);
+};
+
+const formatRun = ({ run, forecasts, recommendations }, { schoolLevel, category } = {}) => {
+  const matches = (value, needle) =>
+    !needle || String(value || "").toLowerCase().includes(String(needle).toLowerCase());
+  const filtered = recommendations.filter(
+    (r) => matches(r.school_level, schoolLevel) && matches(r.category, category)
+  );
+  const toOrder = filtered.filter((r) => r.recommended_order_qty > 0);
+  return {
+    runId: run.id,
+    generatedAt: run.generated_at,
+    startDate: run.start_date,
+    weeksAhead: forecasts.length,
+    dataUntil: run.data_until,
+    models: run.models,
+    summary: {
+      totalPredictedUnits: forecasts.reduce((s, f) => s + Number(f.predicted_units || 0), 0),
+      totalPredictedTransactions: forecasts.reduce((s, f) => s + Number(f.predicted_transactions || 0), 0),
+      totalPredictedRevenue: forecasts.reduce((s, f) => s + Number(f.predicted_revenue || 0), 0),
+      totalSkusToRestock: toOrder.length,
+      totalRestockUnits: toOrder.reduce((s, r) => s + r.recommended_order_qty, 0),
+      kritisCount: filtered.filter((r) => r.status === "KRITIS").length,
+      menipisCount: filtered.filter((r) => r.status === "MENIPIS").length,
+    },
+    forecasts,
+    stockRecommendations: filtered,
+  };
+};
+
+export const findLatest = async (req, res) => {
+  const { schoolLevel, category } = req.query;
+  const data = await PredictionRepository.findRun(null);
+  if (!data) {
+    return response(res, 200, "Belum ada hasil prediksi", null);
+  }
+  return response(res, 200, "Hasil prediksi terakhir berhasil diambil", formatRun(data, { schoolLevel, category }));
 };
 
 export const generate = async (req, res) => {
@@ -17,68 +54,45 @@ export const generate = async (req, res) => {
     return response(res, 503, "Layanan prediksi AI belum tersedia", null);
   }
 
-  try {
-    const { products, categoryShares } =
-      await PredictionRepository.getProductsAndCategoryShares({ schoolLevel, category });
+  // Semua produk & histori selalu dikirim: porsi tiap SKU dihitung terhadap seluruh katalog.
+  const { products, weeklyHistory, skuWeeklySales } = await PredictionRepository.getForecastInputs();
+  if (!weeklyHistory.length) {
+    return response(res, 422, "Belum ada histori transaksi untuk dijadikan dasar prediksi", null);
+  }
 
-    const aiRes = await fetch(`${aiUrl}/forecast`, {
+  let aiRes;
+  try {
+    aiRes = await fetch(`${aiUrl}/forecast`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(120000),
       body: JSON.stringify({
         weeks_ahead: weeksAhead,
         start_date: startDate || null,
-        products_snapshot: products,
-        category_shares: categoryShares,
+        products,
+        weekly_history: weeklyHistory,
+        sku_weekly_sales: skuWeeklySales,
       }),
     });
-
-    if (!aiRes.ok) {
-      return response(res, 503, "Layanan prediksi AI sedang tidak tersedia", null);
-    }
-
-    const aiData = await aiRes.json();
-    const modelName = aiData.model_transactions || aiData.model_name || "XGBoost + Gradient Boosting";
-    const saved = [];
-
-    for (const item of aiData.forecasts || []) {
-      const row = await PredictionRepository.saveForecast({
-        weekStart: item.week_start,
-        weekEnd: item.week_end,
-        seasonPhase: item.season_phase || null,
-        predictedTransactions: Math.max(0, Math.round(item.predicted_transactions ?? 0)),
-        predictedRevenue: Math.max(0, Math.round(item.predicted_revenue ?? 0)),
-        modelName,
-        recommendation: item.recommendation || null,
-      });
-      saved.push(row);
-    }
-
-    const restockRecommendations = aiData.restock_recommendations || [];
-    const totalRestockUnits = restockRecommendations.reduce(
-      (acc, item) => acc + (Number(item.recommended_restock_qty) || 0),
-      0
-    );
-    const totalEstimatedCost = restockRecommendations.reduce(
-      (acc, item) => acc + (Number(item.estimated_cost_rp) || 0),
-      0
-    );
-
-    return response(res, 201, "Prediksi & rekomendasi restock berhasil dibuat", {
-      startDate: aiData.start_date,
-      weeksAhead: aiData.weeks_ahead,
-      summary: {
-        totalPredictedTransactions: aiData.total_predicted_transactions ?? 0,
-        totalPredictedRevenue: aiData.total_predicted_revenue ?? 0,
-        totalSkusToRestock: restockRecommendations.length,
-        totalRestockUnits,
-        totalEstimatedRestockCostRp: totalEstimatedCost,
-      },
-      forecasts: saved,
-      restockRecommendations,
-    });
   } catch {
-    return response(res, 503, "Layanan prediksi AI belum tersedia", null);
+    return response(res, 503, "Layanan prediksi AI belum aktif atau tidak dapat dijangkau", null);
   }
+
+  if (!aiRes.ok) {
+    const errBody = await aiRes.json().catch(() => null);
+    const status = aiRes.status === 422 ? 422 : 503;
+    return response(res, status, errBody?.detail || "Layanan prediksi AI sedang tidak tersedia", null);
+  }
+
+  const result = await aiRes.json();
+  const runId = await PredictionRepository.saveRun({ userId: req.user?.id, result });
+  const saved = await PredictionRepository.findRun(runId);
+  return response(
+    res,
+    201,
+    "Prediksi & stok minimum per SKU berhasil dihitung",
+    formatRun(saved, { schoolLevel, category })
+  );
 };
 
 export const getInsights = async (req, res) => {
