@@ -29,7 +29,7 @@ const chipTone = {
 function SizeChip({ size, qty, unit, status, min }) {
   return (
     <li
-      title={`Batas minimum ${min} ${unit}`}
+      title={`Stok minimum ${min} ${unit} (dari prediksi)`}
       className={cx("inline-flex items-center gap-[5px] rounded-sm px-2 py-[3px]", chipTone[status])}
     >
       <span className="text-caption">
@@ -142,7 +142,7 @@ function RowMenu({ product, onAddSize }) {
 
 /** Semicolon CSV with a BOM, so Excel in an Indonesian locale opens it in columns. */
 function downloadCsv(groups) {
-  const head = ["SKU", "Produk", "Jenis", "Jenjang", "Ukuran", "Stok", "Satuan", "Batas minimum", "Status", "Harga grosir"];
+  const head = ["SKU", "Produk", "Jenis", "Jenjang", "Ukuran", "Stok", "Satuan", "Stok minimum", "Status", "Harga eceran", "Harga grosir", "Grosir mulai"];
   const cell = (v) => {
     const s = String(v ?? "");
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -151,7 +151,7 @@ function downloadCsv(groups) {
   for (const g of groups) {
     for (const s of g.skus) {
       lines.push(
-        [s.sku, g.name, g.category, g.level, s.size, s.stock, g.unit, s.min, alertLabel[s.status], s.price ?? ""].map(cell).join(";"),
+        [s.sku, g.name, g.category, g.level, s.size, s.stock, g.unit, s.min, alertLabel[s.status], s.retail ?? "", s.price ?? "", s.wholesaleQty ?? ""].map(cell).join(";"),
       );
     }
   }
@@ -323,7 +323,7 @@ export default function Products() {
                     <th scope="col" className={cx(th, "w-[110px] !px-2 first:!pl-5 last:!pr-5 !py-2.5")}>Jenjang</th>
                     <th scope="col" className={cx(th, "w-[420px] !px-2 first:!pl-5 last:!pr-5 !py-2.5")}>Stok per ukuran</th>
                     <th scope="col" className={cx(th, "w-[80px] !px-2 first:!pl-5 last:!pr-5 !py-2.5")}>Total</th>
-                    <th scope="col" className={cx(th, "w-[150px] !px-2 first:!pl-5 last:!pr-5 !py-2.5")}>Harga grosir</th>
+                    <th scope="col" className={cx(th, "w-[150px] !px-2 first:!pl-5 last:!pr-5 !py-2.5")}>Harga eceran / grosir</th>
                     <th scope="col" className={cx(th, "w-[90px] !px-2 first:!pl-5 last:!pr-5 !py-2.5")}>Status</th>
                     <th scope="col" className={cx(th, "w-7 !px-2 first:!pl-5 last:!pr-5 !py-2.5")}>
                       <span className="sr-only">Aksi</span>
@@ -372,7 +372,13 @@ export default function Products() {
                         {formatNumber(p.total)} {p.unit}
                       </td>
                       <td className={cx(td, "tabular whitespace-nowrap !px-2 first:!pl-5 last:!pr-5 text-fg")}>
-                        {priceRange(p.priceMin, p.priceMax)}
+                        <span className="flex flex-col gap-0.5">
+                          <span>{priceRange(p.retailMin, p.retailMax)}</span>
+                          <span className="text-small text-fg-secondary">
+                            Grosir {priceRange(p.priceMin, p.priceMax)}
+                            {p.wholesaleQty ? ` · ≥${p.wholesaleQty} ${p.unit}` : ""}
+                          </span>
+                        </span>
                       </td>
                       <td className={cx(td, "!px-2 first:!pl-5 last:!pr-5")}>
                         <Badge tone={statusTone[p.status]}>{alertLabel[p.status]}</Badge>
@@ -449,15 +455,21 @@ export default function Products() {
 
       <ul className="flex flex-wrap items-center gap-4 text-small text-fg-secondary" aria-label="Keterangan warna stok">
         {[
-          ["bg-danger-bg", "Kritis · 5 pcs atau kurang, atau separuh batas minimum"],
-          ["bg-warning-bg", "Menipis · di bawah batas minimum"],
-          ["bg-subtle", "Aman · di atas batas minimum"],
+          ["bg-danger-bg", "Kritis · stok separuh stok minimum atau kurang"],
+          ["bg-warning-bg", "Menipis · stok sama dengan atau di bawah stok minimum"],
+          ["bg-subtle", "Aman · di atas stok minimum"],
         ].map(([bg, text]) => (
           <li key={text} className="inline-flex items-center gap-1.5">
             <span aria-hidden className={cx("size-3 rounded-sm border border-line", bg)} />
             {text}
           </li>
         ))}
+        <li>
+          Stok minimum per ukuran dihitung dari prediksi penjualan.{" "}
+          <Link to="/prediksi" className="link-hover font-medium text-brand">
+            Perbarui di Prediksi
+          </Link>
+        </li>
       </ul>
 
       <ProductDialog

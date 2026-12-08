@@ -259,7 +259,7 @@ function HighlightCard({ item, onNavigate }) {
         </span>
         <span className="tabular text-caption">
           {label}
-          {item.min_stock_threshold != null ? ` · Min ${item.min_stock_threshold} ${item.unit || "pcs"}` : ""}
+          {item.min_stock != null ? ` · Stok min ${item.min_stock} ${item.unit || "pcs"}` : ""}
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
@@ -822,27 +822,17 @@ export default function AiAssistant() {
         }}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={open ? "Tutup asisten AI" : undefined}
+        aria-label={open ? "Tutup asisten AI" : "Tanya asisten AI"}
+        title={open ? undefined : "Tanya asisten AI"}
         className={cx(
           "btn on-dark fab-hover fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] end-4 z-40 rounded-full border border-transparent bg-brand-strong text-fg-on-brand shadow-fab sm:bottom-8 sm:end-8",
-          open ? "size-[52px] p-0" : "gap-2.5 py-2.5 pe-5 ps-2.5",
+          "size-[52px] p-0",
         )}
       >
         {open ? (
           <X size={21} strokeWidth={2} aria-hidden className={cx(toggled && "icon-in")} />
         ) : (
-          <>
-            <span
-              aria-hidden
-              className={cx(
-                "grid size-8 shrink-0 place-items-center rounded-full bg-white/[0.12]",
-                toggled && "icon-in",
-              )}
-            >
-              <Sparkles size={17} strokeWidth={1.75} />
-            </span>
-            <span className={cx(toggled && "appear")}>Tanya Asisten AI</span>
-          </>
+          <Sparkles size={21} strokeWidth={1.75} aria-hidden className={cx(toggled && "icon-in")} />
         )}
       </button>
     </>

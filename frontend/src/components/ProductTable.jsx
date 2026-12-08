@@ -16,7 +16,7 @@ import "datatables.net-colreorder-dt/css";
 import "../styles/datatables.css";
 import { Badge } from "./ui";
 import { cx, statusTone } from "../lib/ui-helpers";
-import { alertLabel, formatNumber, priceRange } from "../lib/inventory";
+import { alertLabel, formatNumber, priceRange, priceText } from "../lib/inventory";
 
 DT.Buttons.jszip(JSZip); // the Excel button builds .xlsx with JSZip
 const { use: registerDataTable } = DataTable;
@@ -38,7 +38,7 @@ function SizeChips({ product }) {
       {product.skus.map((s) => (
         <li
           key={s.id}
-          title={`Batas minimum ${s.min} ${product.unit}`}
+          title={`Stok minimum ${s.min} ${product.unit} (dari prediksi)`}
           className={cx("inline-flex items-center gap-[5px] rounded-sm px-2 py-[3px]", chipTone[s.status])}
         >
           <span className="text-caption">
@@ -221,7 +221,17 @@ export default function ProductTable({ products, search, onAddSize }) {
         return value;
       },
       total: (value, type, row) => (type === "display" || type === "export" ? `${formatNumber(value)} ${row.unit}` : value),
-      price: (value, type, row) => (type === "display" || type === "export" ? priceRange(row.priceMin, row.priceMax) : value ?? -1),
+      price: (value, type, row) => {
+        if (type === "display")
+          return (
+            <span className="flex flex-col gap-0.5">
+              <span>{priceRange(row.retailMin, row.retailMax)}</span>
+              <span className="text-small text-fg-secondary">Grosir {priceRange(row.priceMin, row.priceMax)}</span>
+            </span>
+          );
+        if (type === "export") return priceText(row);
+        return value ?? -1;
+      },
       status: (value, type, row) =>
         type === "display" ? (
           <Badge tone={statusTone[row.status]}>{alertLabel[row.status]}</Badge>
@@ -245,7 +255,7 @@ export default function ProductTable({ products, search, onAddSize }) {
         { name: "level", data: "level", title: "Jenjang", responsivePriority: 4 },
         { name: "sizes", data: "sizes", title: "Stok per ukuran", orderable: false, responsivePriority: 3, className: "dt-sizes" },
         { name: "total", data: "total", title: "Total", type: "num", className: "dt-body-nowrap tabular", responsivePriority: 5 },
-        { name: "price", data: "priceMin", title: "Harga grosir", type: "num", className: "dt-body-nowrap tabular", responsivePriority: 6 },
+        { name: "price", data: "retailMin", title: "Harga", type: "num", className: "dt-body-nowrap tabular", responsivePriority: 6 },
         { name: "status", data: "rank", title: "Status", type: "num", responsivePriority: 2 },
         {
           name: "actions",

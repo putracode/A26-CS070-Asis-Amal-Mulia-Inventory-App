@@ -1,158 +1,177 @@
 import pool from "../../../config/database.js";
 import { nanoid } from "nanoid";
+import { STOCK_STATUS_COLUMNS, restockQtySql, statusSql } from "../../../utils/stock-status.js";
+
+// Histori yang dikirim ke AI service: fitur musiman memakai lag sampai 106 minggu.
+const HISTORY_WEEKS = 160;
+const SKU_HISTORY_WEEKS = 110;
+const UPDATE_CHUNK = 500;
+
+// week_start sudah berupa teks YYYY-MM-DD dari SQL (to_char), jadi tidak bergeser oleh zona waktu server.
+// Jangan memakai toISOString() pada kolom DATE: node-pg membacanya sebagai tengah malam waktu lokal,
+// sehingga di zona WIB tanggalnya mundur sehari dan seluruh histori mingguan bergeser satu minggu.
+const toDate = (d) => String(d).slice(0, 10);
 
 class PredictionRepository {
   constructor() {
     this._pool = pool;
   }
 
-  async saveForecast({
-    weekStart,
-    weekEnd,
-    seasonPhase,
-    predictedTransactions,
-    predictedRevenue,
-    modelName,
-    recommendation,
-  }) {
-    const id = `fcst-${nanoid(16)}`;
-    const query = {
-      text: `INSERT INTO weekly_forecasts (
-               id, week_start, week_end, season_phase,
-               predicted_transactions, predicted_revenue, model_name, recommendation
-             )
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-             RETURNING *`,
-      values: [
-        id,
-        weekStart,
-        weekEnd,
-        seasonPhase || null,
-        predictedTransactions,
-        predictedRevenue,
-        modelName || null,
-        recommendation || null,
-      ],
-    };
+  /** Data yang dibutuhkan AI service untuk meramal (semua produk; filter diterapkan setelahnya). */
+  async getForecastInputs() {
+    const [productsRes, weeklyRes, skuRes] = await Promise.all([
+      this._pool.query(
+        `SELECT id, sku_code, full_name, category, variant_name, school_level, size, unit,
+                current_stock, retail_price, wholesale_price, min_wholesale_qty
+         FROM products
+         ORDER BY sku_code ASC`
+      ),
+      this._pool.query(
+        `WITH last AS (SELECT MAX(transaction_date) AS d FROM transactions)
+         SELECT to_char(date_trunc('week', t.transaction_date), 'YYYY-MM-DD') AS week_start,
+                COALESCE(SUM(t.total_qty) FILTER (WHERE t.customer_code = 'UMUM'), 0)::float AS units_umum,
+                COUNT(*)::float AS transactions,
+                COALESCE(SUM(t.total_amount) FILTER (WHERE t.customer_code = 'UMUM'), 0)::float AS revenue
+         FROM transactions t, last
+         WHERE t.transaction_date > last.d - ($1::int * 7)
+         GROUP BY 1
+         ORDER BY 1`,
+        [HISTORY_WEEKS]
+      ),
+      this._pool.query(
+        `WITH last AS (SELECT MAX(transaction_date) AS d FROM transactions)
+         SELECT ti.sku_code,
+                to_char(date_trunc('week', t.transaction_date), 'YYYY-MM-DD') AS week_start,
+                SUM(ti.quantity)::float AS qty
+         FROM transaction_items ti
+         JOIN transactions t ON t.id = ti.transaction_id, last
+         WHERE t.customer_code = 'UMUM'
+           AND t.transaction_date > last.d - ($1::int * 7)
+         GROUP BY 1, 2`,
+        [SKU_HISTORY_WEEKS]
+      ),
+    ]);
 
-    const result = await this._pool.query(query);
-    return result.rows[0];
+    return {
+      products: productsRes.rows,
+      weeklyHistory: weeklyRes.rows.map((r) => ({ ...r, week_start: toDate(r.week_start) })),
+      skuWeeklySales: skuRes.rows.map((r) => ({ ...r, week_start: toDate(r.week_start) })),
+    };
   }
 
+  /**
+   * Simpan satu kali prediksi (1 baris di forecasts) dan tulis stok minimum baru ke products,
+   * dalam satu transaksi DB.
+   */
+  async saveRun({ userId, result }) {
+    const client = await this._pool.connect();
+    const runId = `fcst-${nanoid(16)}`;
+    const weeks = (result.forecasts || []).map((f) => ({
+      week_start: f.week_start,
+      week_end: f.week_end,
+      season_phase: f.season_phase || null,
+      predicted_units: Math.max(0, Math.round(f.predicted_units ?? 0)),
+      predicted_transactions: Math.max(0, Math.round(f.predicted_transactions ?? 0)),
+      predicted_revenue: Math.max(0, Math.round(f.predicted_revenue ?? 0)),
+    }));
+
+    try {
+      await client.query("BEGIN");
+
+      await client.query(
+        `INSERT INTO forecasts (id, start_date, data_until, models, weeks, user_id)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          runId,
+          result.start_date,
+          result.data_until || null,
+          JSON.stringify(result.models || {}),
+          JSON.stringify(weeks),
+          userId || null,
+        ]
+      );
+
+      // Stok minimum & stok sasaran per SKU langsung ditulis ke products (dipakai status KRITIS/MENIPIS/AMAN).
+      const recs = (result.sku_recommendations || []).filter((r) => r.product_id);
+      for (let i = 0; i < recs.length; i += UPDATE_CHUNK) {
+        const chunk = recs.slice(i, i + UPDATE_CHUNK);
+        await client.query(
+          `UPDATE products p
+           SET min_stock = v.min_stock, order_up_to = v.order_up_to, updated_at = current_timestamp
+           FROM unnest($1::varchar[], $2::int[], $3::int[]) AS v(id, min_stock, order_up_to)
+           WHERE p.id = v.id`,
+          [
+            chunk.map((r) => r.product_id),
+            chunk.map((r) => Math.max(0, Math.round(r.min_stock ?? 0))),
+            chunk.map((r) => Math.max(0, Math.round(r.order_up_to ?? 0))),
+          ]
+        );
+      }
+
+      await client.query("COMMIT");
+      return runId;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Prediksi terakhir (atau berdasarkan id) beserta daftar stok minimum per SKU dari products. */
+  async findRun(runId) {
+    const runRes = await this._pool.query(
+      runId
+        ? "SELECT * FROM forecasts WHERE id = $1"
+        : "SELECT * FROM forecasts ORDER BY generated_at DESC LIMIT 1",
+      runId ? [runId] : []
+    );
+    if (!runRes.rows.length) return null;
+    const run = runRes.rows[0];
+
+    // Status & jumlah pesan dihitung dari stok TERKINI, jadi tetap benar setelah ada
+    // penjualan / barang masuk sejak prediksi dibuat.
+    const recsRes = await this._pool.query(
+      `SELECT p.id AS product_id, p.sku_code, p.full_name, p.category, p.school_level, p.size, p.unit,
+              p.current_stock, p.min_stock, p.order_up_to,
+              ${statusSql("p")} AS status,
+              ${restockQtySql("p")} AS recommended_order_qty
+       FROM products p`
+    );
+
+    const rank = { KRITIS: 0, MENIPIS: 1, AMAN: 2 };
+    const recommendations = recsRes.rows.sort(
+      (a, b) =>
+        rank[a.status] - rank[b.status] ||
+        b.recommended_order_qty - a.recommended_order_qty ||
+        a.sku_code.localeCompare(b.sku_code)
+    );
+
+    return { run, forecasts: Array.isArray(run.weeks) ? run.weeks : [], recommendations };
+  }
+
+  /** Ramalan mingguan dari prediksi-prediksi terakhir, dibuka per minggu (dipakai chatbot). */
   async findAllForecasts({ limit = 20 }) {
     const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
     const result = await this._pool.query(
-      `SELECT * FROM weekly_forecasts ORDER BY generated_at DESC, week_start ASC LIMIT $1`,
+      `SELECT w.week_start, w.week_end, w.season_phase,
+              w.predicted_units, w.predicted_transactions, w.predicted_revenue,
+              f.id AS run_id, f.generated_at, f.models ->> 'units_umum' AS model_info
+       FROM forecasts f
+       CROSS JOIN LATERAL jsonb_to_recordset(f.weeks) AS w(
+         week_start text, week_end text, season_phase text,
+         predicted_units int, predicted_transactions int, predicted_revenue bigint
+       )
+       ORDER BY f.generated_at DESC, w.week_start ASC
+       LIMIT $1`,
       [safeLimit]
     );
     return result.rows;
   }
 
-  async getProductsAndCategoryShares({ schoolLevel, category } = {}) {
-    const conditions = [];
-    const values = [];
-
-    if (schoolLevel) {
-      values.push(`%${schoolLevel}%`);
-      conditions.push(`school_level ILIKE $${values.length}`);
-    }
-    if (category) {
-      values.push(`%${category}%`);
-      conditions.push(`category ILIKE $${values.length}`);
-    }
-    const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-
-    const [productsRes, sharesRes, itemSalesRes] = await Promise.all([
-      this._pool.query(
-        `SELECT id, sku_code, full_name, category, variant_name, school_level, size, unit,
-                current_stock, min_stock_threshold, wholesale_price
-         FROM products
-         ${whereClause}
-         ORDER BY current_stock ASC, sku_code ASC`,
-        values
-      ),
-      this._pool.query(
-        `SELECT LOWER(COALESCE(category, 'lainnya')) AS cat_key,
-                SUM(quantity)::float AS qty
-         FROM transaction_items
-         WHERE item_name NOT ILIKE '(Rincian produk%'
-         GROUP BY LOWER(COALESCE(category, 'lainnya'))`
-      ),
-      this._pool.query(
-        `SELECT product_id,
-                LOWER(COALESCE(item_name, '')) AS item_name_l,
-                LOWER(COALESCE(category, '')) AS cat_l,
-                LOWER(COALESCE(school_level, '')) AS level_l,
-                SUM(quantity)::float AS qty
-         FROM transaction_items
-         WHERE item_name NOT ILIKE '(Rincian produk%'
-         GROUP BY product_id, LOWER(COALESCE(item_name, '')), LOWER(COALESCE(category, '')), LOWER(COALESCE(school_level, ''))`
-      ),
-    ]);
-
-    const totalQty = sharesRes.rows.reduce((acc, r) => acc + Number(r.qty || 0), 0) || 1;
-    const categoryShares = {};
-    for (const row of sharesRes.rows) {
-      categoryShares[row.cat_key] = Number(row.qty || 0) / totalQty;
-    }
-
-    const salesByProductId = new Map();
-    for (const row of itemSalesRes.rows) {
-      if (row.product_id) {
-        salesByProductId.set(
-          row.product_id,
-          (salesByProductId.get(row.product_id) || 0) + Number(row.qty || 0)
-        );
-      }
-    }
-
-    // Hitung jumlah ukuran per pasangan (category, variant_name) agar penjualan historis per produk
-    // dibagi proporsional ke tiap ukuran miliknya.
-    const variantSizeCount = new Map();
-    for (const p of productsRes.rows) {
-      const vKey = `${String(p.category || "").toLowerCase()}||${String(p.variant_name || "").toLowerCase()}`;
-      variantSizeCount.set(vKey, (variantSizeCount.get(vKey) || 0) + 1);
-    }
-
-    const enrichedProducts = productsRes.rows.map((p) => {
-      let histQty = salesByProductId.get(p.id) || 0;
-      if (histQty === 0) {
-        const catL = String(p.category || "").toLowerCase();
-        const varL = String(p.variant_name || "").toLowerCase();
-        const levelL = String(p.school_level || "").toLowerCase();
-        const vKey = `${catL}||${varL}`;
-        const sizeDivisor = Math.max(1, variantSizeCount.get(vKey) || 1);
-
-        let matchedTotal = 0;
-        for (const s of itemSalesRes.rows) {
-          const catMatch = s.cat_l && (s.cat_l.includes(catL) || catL.includes(s.cat_l));
-          const varMatch = varL.length >= 2 && s.item_name_l.includes(varL);
-          const levelMatch = levelL && s.level_l.includes(levelL.split("/")[0].trim());
-          if (catMatch && varMatch) {
-            matchedTotal += Number(s.qty || 0);
-          } else if (!varMatch && catMatch && levelMatch) {
-            matchedTotal += Number(s.qty || 0) * 0.25;
-          }
-        }
-        histQty = matchedTotal / sizeDivisor;
-      }
-
-      return {
-        ...p,
-        historical_sold_qty: Math.round(histQty * 100) / 100,
-      };
-    });
-
-    return {
-      products: enrichedProducts,
-      categoryShares,
-    };
-  }
-
   async getDashboardInsights({ startDate, endDate, schoolLevel }) {
-    const trxConditions = ["t.total_amount >= 0"];
+    const trxConditions = [];
     const trxValues = [];
-
     if (startDate) {
       trxValues.push(startDate);
       trxConditions.push(`t.transaction_date >= $${trxValues.length}`);
@@ -161,32 +180,24 @@ class PredictionRepository {
       trxValues.push(endDate);
       trxConditions.push(`t.transaction_date <= $${trxValues.length}`);
     }
-    const trxWhere = `WHERE ${trxConditions.join(" AND ")}`;
+    const trxWhere = trxConditions.length ? `WHERE ${trxConditions.join(" AND ")}` : "";
 
-    const itemConditions = ["t.total_amount >= 0"];
-    const itemValues = [];
-    if (startDate) {
-      itemValues.push(startDate);
-      itemConditions.push(`t.transaction_date >= $${itemValues.length}`);
-    }
-    if (endDate) {
-      itemValues.push(endDate);
-      itemConditions.push(`t.transaction_date <= $${itemValues.length}`);
-    }
+    const itemConditions = [...trxConditions];
+    const itemValues = [...trxValues];
     if (schoolLevel) {
       itemValues.push(`%${schoolLevel}%`);
       itemConditions.push(`ti.school_level ILIKE $${itemValues.length}`);
     }
-    const itemWhere = `WHERE ${itemConditions.join(" AND ")}`;
+    const itemWhere = itemConditions.length ? `WHERE ${itemConditions.join(" AND ")}` : "";
 
-    const [topItemsRes, monthlyTrendRes, summaryRes, paymentMixRes] = await Promise.all([
+    const [topItemsRes, monthlyTrendRes, summaryRes, paymentMixRes, customerMixRes] = await Promise.all([
       this._pool.query(
-        `SELECT ti.item_name, ti.category, ti.school_level,
+        `SELECT ti.sku_code, ti.item_name, ti.category, ti.school_level,
                 SUM(ti.quantity)::int AS total_sold
          FROM transaction_items ti
          JOIN transactions t ON t.id = ti.transaction_id
          ${itemWhere}
-         GROUP BY ti.item_name, ti.category, ti.school_level
+         GROUP BY ti.sku_code, ti.item_name, ti.category, ti.school_level
          ORDER BY total_sold DESC
          LIMIT 10`,
         itemValues
@@ -194,6 +205,7 @@ class PredictionRepository {
       this._pool.query(
         `SELECT TO_CHAR(t.transaction_date, 'YYYY-MM') AS month,
                 COUNT(*)::int AS total_transactions,
+                COALESCE(SUM(t.total_qty), 0)::int AS total_units,
                 COALESCE(SUM(t.total_amount), 0)::bigint AS total_revenue
          FROM transactions t
          ${trxWhere}
@@ -205,10 +217,11 @@ class PredictionRepository {
         `SELECT
            (SELECT COUNT(*)::int FROM products) AS total_skus,
            (SELECT COALESCE(SUM(current_stock), 0)::int FROM products) AS total_stock,
-           (SELECT COUNT(*)::int FROM products WHERE current_stock <= 5 OR current_stock <= (0.5 * min_stock_threshold)) AS kritis_count,
-           (SELECT COUNT(*)::int FROM products WHERE current_stock > 5 AND current_stock > (0.5 * min_stock_threshold) AND current_stock <= min_stock_threshold) AS menipis_count,
-           (SELECT COUNT(*)::int FROM transactions WHERE total_amount >= 0) AS total_transactions,
-           (SELECT COALESCE(SUM(total_amount), 0)::bigint FROM transactions WHERE total_amount >= 0) AS total_revenue`
+           (SELECT COUNT(*)::int FROM products WHERE current_stock <= (min_stock / 2)) AS kritis_count,
+           (SELECT COUNT(*)::int FROM products WHERE current_stock > (min_stock / 2) AND current_stock <= min_stock) AS menipis_count,
+           (SELECT COUNT(*)::int FROM transactions) AS total_transactions,
+           (SELECT COALESCE(SUM(total_amount), 0)::bigint FROM transactions) AS total_revenue,
+           (SELECT MAX(generated_at) FROM forecasts) AS last_forecast_at`
       ),
       this._pool.query(
         `SELECT t.payment_method,
@@ -220,6 +233,17 @@ class PredictionRepository {
          ORDER BY total_transactions DESC`,
         trxValues
       ),
+      this._pool.query(
+        `SELECT CASE WHEN t.customer_code = 'UMUM' THEN 'UMUM' ELSE 'MITRA' END AS customer_type,
+                COUNT(*)::int AS total_transactions,
+                COALESCE(SUM(t.total_qty), 0)::int AS total_units,
+                COALESCE(SUM(t.total_amount), 0)::bigint AS total_revenue
+         FROM transactions t
+         ${trxWhere}
+         GROUP BY 1
+         ORDER BY 1`,
+        trxValues
+      ),
     ]);
 
     return {
@@ -227,23 +251,20 @@ class PredictionRepository {
       topProducts: topItemsRes.rows,
       monthlyTrend: monthlyTrendRes.rows,
       paymentMethods: paymentMixRes.rows,
+      customerTypes: customerMixRes.rows,
     };
   }
 
   async getStockContext() {
     const res = await this._pool.query(
       `SELECT sku_code, full_name, category, school_level, size, unit,
-              current_stock, min_stock_threshold, wholesale_price,
-              CASE
-                WHEN current_stock <= 5 OR current_stock <= (0.5 * min_stock_threshold) THEN 'KRITIS'
-                WHEN current_stock <= min_stock_threshold THEN 'MENIPIS'
-                ELSE 'AMAN'
-              END AS alert_status
+              current_stock, min_stock, order_up_to, retail_price, wholesale_price, min_wholesale_qty,
+              ${STOCK_STATUS_COLUMNS}
        FROM products
        ORDER BY
          CASE
-           WHEN current_stock <= 5 OR current_stock <= (0.5 * min_stock_threshold) THEN 1
-           WHEN current_stock <= min_stock_threshold THEN 2
+           WHEN current_stock <= (min_stock / 2) THEN 1
+           WHEN current_stock <= min_stock THEN 2
            ELSE 3
          END ASC,
          current_stock ASC,

@@ -2,6 +2,7 @@ import pool from "../../../config/database.js";
 import { nanoid } from "nanoid";
 import InvariantError from "../../../exceptions/invariant-error.js";
 import NotFoundError from "../../../exceptions/not-found-error.js";
+import { STOCK_STATUS_COLUMNS } from "../../../utils/stock-status.js";
 
 class StockMovementRepository {
   constructor() {
@@ -16,7 +17,7 @@ class StockMovementRepository {
       await client.query("BEGIN");
 
       const productRes = await client.query(
-        "SELECT id, sku_code, full_name, size, current_stock, min_stock_threshold FROM products WHERE id = $1 FOR UPDATE",
+        "SELECT id, sku_code, full_name, size, current_stock FROM products WHERE id = $1 FOR UPDATE",
         [productId]
       );
 
@@ -43,12 +44,8 @@ class StockMovementRepository {
         `UPDATE products
          SET current_stock = $1, updated_at = current_timestamp
          WHERE id = $2
-         RETURNING id, sku_code, full_name, size, current_stock, min_stock_threshold,
-           CASE
-             WHEN current_stock <= 5 OR current_stock <= (0.5 * min_stock_threshold) THEN 'KRITIS'
-             WHEN current_stock <= min_stock_threshold THEN 'MENIPIS'
-             ELSE 'AMAN'
-           END AS alert_status`,
+         RETURNING id, sku_code, full_name, size, current_stock, min_stock, order_up_to,
+           ${STOCK_STATUS_COLUMNS}`,
         [stockAfter, productId]
       );
 

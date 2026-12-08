@@ -15,9 +15,10 @@ class ProductHighlight(BaseModel):
     name: str
     size: str | None = None
     current_stock: int
-    min_stock_threshold: int | None = None
+    min_stock: int | None = None
     unit: str = "pcs"
     alert_status: str = "AMAN"
+    retail_price: int | None = None
     wholesale_price: int | None = None
 
 

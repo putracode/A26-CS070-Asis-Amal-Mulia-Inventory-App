@@ -69,20 +69,27 @@ export function groupProducts(rows) {
       sku: r.sku_code,
       size: r.size,
       stock: r.current_stock,
-      min: r.min_stock_threshold,
+      min: r.min_stock, // dihitung model forecasting
+      orderUpTo: r.order_up_to,
+      retail: r.retail_price,
       price: r.wholesale_price,
+      wholesaleQty: r.min_wholesale_qty,
       status: alertTone[r.alert_status] ?? "ok",
       restock: r.recommended_restock_qty ?? 0,
     });
   }
   return [...map.values()].map((g) => {
     const prices = g.skus.map((s) => s.price).filter((p) => p != null);
+    const retails = g.skus.map((s) => s.retail).filter((p) => p != null);
     return {
       ...g,
       total: g.skus.reduce((n, s) => n + s.stock, 0),
       status: g.skus.reduce((worst, s) => (severity[s.status] > severity[worst] ? s.status : worst), "ok"),
       priceMin: prices.length ? Math.min(...prices) : null,
       priceMax: prices.length ? Math.max(...prices) : null,
+      retailMin: retails.length ? Math.min(...retails) : null,
+      retailMax: retails.length ? Math.max(...retails) : null,
+      wholesaleQty: g.skus[0]?.wholesaleQty ?? null,
     };
   });
 }
@@ -104,6 +111,36 @@ export function priceRange(min, max) {
   if (min == null) return "—";
   if (min === max) return formatRupiah(min);
   return `${formatRupiah(min)}–${plain.format(max)}`;
+}
+
+/** Tanggal lokal "YYYY-MM-DD", digeser `offsetDays` hari dari hari ini. */
+export function isoDate(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** "Rp 1,2 jt" / "Rp 850 rb" untuk angka besar di kartu ringkasan. */
+export function compactRupiah(n) {
+  const v = Number(n) || 0;
+  if (v >= 1e9) return `Rp ${(v / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 1 })} M`;
+  if (v >= 1e6) return `Rp ${(v / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
+  if (v >= 1e3) return `Rp ${Math.round(v / 1e3).toLocaleString("id-ID")} rb`;
+  return formatRupiah(v);
+}
+
+/** "2026-11" → "Nov" (atau "Nov 26" dengan withYear). */
+export function monthLabel(ym, withYear = false) {
+  const [y, m] = String(ym).split("-").map(Number);
+  const label = new Date(y, m - 1, 1).toLocaleDateString("id-ID", { month: "short" });
+  return withYear ? `${label} ${String(y).slice(2)}` : label;
+}
+
+/** "Rp 80.000 · grosir Rp 57.000 (≥11)" for exports and tooltips. */
+export function priceText(p) {
+  const retail = priceRange(p.retailMin, p.retailMax);
+  const wholesale = priceRange(p.priceMin, p.priceMax);
+  return `${retail} · grosir ${wholesale}${p.wholesaleQty ? ` (≥${p.wholesaleQty})` : ""}`;
 }
 
 /** Let the header refresh its low-stock count after stock changes anywhere. */

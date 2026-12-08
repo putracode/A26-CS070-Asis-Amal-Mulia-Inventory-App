@@ -6,7 +6,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
 WORKDIR /app/ai-service
 COPY ai-service/requirements.txt ./
 RUN pip install -r requirements.txt
-COPY data-science/processed /app/data-science/processed
 COPY ai-service/ ./
 RUN mkdir -p /data
 EXPOSE 8000
