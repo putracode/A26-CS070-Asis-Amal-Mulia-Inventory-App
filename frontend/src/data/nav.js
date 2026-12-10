@@ -1,11 +1,11 @@
-import { ChartPie, House, Package, PackagePlus, ReceiptText, TrendingUp, Users } from "lucide-react";
+import { House, Package, PackagePlus, ReceiptText, TrendingUp, Users } from "lucide-react";
 
 /**
  * App navigation. `label` is the desktop tab, `drawerLabel` the mobile drawer
  * item (design "Mobile · Variasi Navigasi" E), `group` its drawer section.
  */
 export const appNav = [
-  { to: "/dasbor", label: "Dasbor", icon: House, title: "Dasbor Toko", group: "Utama" },
+  { to: "/dasbor", label: "Dasbor", drawerLabel: "Dasbor & Insight", icon: House, title: "Dasbor Toko", group: "Utama" },
   {
     to: "/produk",
     label: "Produk & Stok",
@@ -16,7 +16,6 @@ export const appNav = [
   },
   { to: "/stok-masuk", label: "Stok Masuk", icon: PackagePlus, title: "Stok Masuk", group: "Utama" },
   { to: "/penjualan", label: "Penjualan", icon: ReceiptText, title: "Penjualan", group: "Utama" },
-  { to: "/insight", label: "Insight", drawerLabel: "Insight Bisnis", icon: ChartPie, title: "Insight Bisnis", group: "Analisis" },
   {
     to: "/prediksi",
     label: "Prediksi",

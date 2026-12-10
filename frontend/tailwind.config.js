@@ -3,6 +3,8 @@
 // Colors resolve to CSS variables defined in src/index.css.
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  // `hover:` only applies on devices that can hover, so taps don't leave a stuck hover state.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {

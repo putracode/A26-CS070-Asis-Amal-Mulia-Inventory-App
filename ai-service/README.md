@@ -5,7 +5,7 @@
 
 Layanan kecerdasan buatan berbasis **FastAPI** untuk **Toko Seragam Asis Amal Mulia Family** yang mencakup:
 1. **Sales Forecasting (`ai-service/forecasting/`)**: Prediksi mingguan unit terjual pembeli umum, jumlah transaksi, dan omzet pembeli umum, plus **stok minimum & saran pesan per SKU**.
-2. **Modul Data Insight / Smart Insight**: Pengolahan ringkasan produk terlaris, tren penjualan, dan prioritas restock.
+2. **Smart Insight (`ai-service/smart_insight/`)**: Aturan berbasis threshold + narasi Bahasa Indonesia yang menerjemahkan angka grafik dashboard (tren, jenjang, produk terlaris, stok, metode pembayaran) menjadi ringkasan dan kartu insight. Memakai hasil forecasting yang sudah disimpan backend, bukan memanggil model sendiri.
 3. **Asisten AI / Chatbot (`ai-service/chatbot/`)**: Chatbot berbasis **Gemini API + LangGraph** yang terhubung langsung ke backend inventaris.
 
 ---
@@ -119,12 +119,39 @@ Endpoint `POST /forecast` tidak menyimpan data. Backend mengirim katalog dan his
 ai-service/
 ├── main.py                  # Entrypoint FastAPI terpadu (GET /health)
 ├── requirements.txt         # termasuk tensorflow/keras (model LSTM terpilih)
+├── requirements-dev.txt     # requirements.txt + pytest
 ├── chatbot/                 # POST /chatbot (Gemini + LangGraph)
-└── forecasting/
-    ├── app.py               # APIRouter: POST /forecast
-    ├── service.py           # Memuat model & menghitung stok minimum per SKU
-    ├── pipeline.py          # Fitur, model, stok minimum (dipakai notebook & service)
-    └── models/
+├── forecasting/
+│   ├── app.py               # APIRouter: POST /forecast
+│   ├── service.py           # Memuat model & menghitung stok minimum per SKU
+│   ├── pipeline.py          # Fitur, model, stok minimum (dipakai notebook & service)
+│   └── models/
+└── smart_insight/
+    ├── app.py               # APIRouter: POST /insight/summary, GET /insight/rules
+    ├── service.py           # Orkestrator: aturan → skor → section → narasi
+    ├── rules/               # Aturan per kelompok (sales, level, payment, stock, season)
+    ├── config.py            # Threshold aturan
+    ├── templates.py         # Kalimat Bahasa Indonesia per aturan
+    ├── narrator.py          # Ringkasan template / Gemini (fallback ke template)
+    └── tests/               # pytest
 ```
 
-> **Catatan deploy:** model terpilih memakai LSTM, jadi `tensorflow` dan `keras` wajib ada di image produksi. Image jadi lebih besar (±1 GB lebih), tetapi tanpa keduanya `POST /forecast` gagal dengan 503.
+> **Catatan deploy:** model terpilih memakai LSTM, jadi `tensorflow` dan `keras` wajib ada di image produksi. Image jadi lebih besar (±1 GB lebih), tetapi tanpa keduanya `POST /forecast` gagal dengan 503. Smart Insight tidak butuh dependensi tambahan.
+
+---
+
+## 8. Smart Insight: Menjalankan & Menguji
+
+Kontrak lengkap (request, response, section, kode error, dan daftar aturan) ada di [`docs/api-contract.md`](../docs/api-contract.md#smart-insight-ai-service).
+
+```powershell
+cd ai-service
+pip install -r requirements-dev.txt        # runtime + pytest
+python -m pytest smart_insight/tests -q    # uji aturan, service, dan endpoint
+uvicorn main:app --reload --port 8000      # lalu buka http://localhost:8000/docs
+```
+
+- `POST /insight/summary` → ringkasan + insight per section (`overall`, `tren-bulanan`, `per-jenjang`, `produk-terlaris`, `pergerakan-stok`, `stok-menipis`, `metode-pembayaran`).
+- `GET /insight/rules` → daftar aturan dan threshold aktif (diatur di `smart_insight/config.py`).
+- **Tidak memanggil forecasting.** Backend mengirim hasil run forecasting terakhir (tabel `forecasts`) di field `forecast`, serta `min_stock`/`order_up_to` produk yang ditulis forecasting. Status KRITIS/MENIPIS dihitung dengan rumus yang sama seperti backend, jadi kartu insight selalu cocok dengan halaman stok.
+- `narrative_mode: "llm"` memakai `GEMINI_API_KEY` yang sama dengan chatbot; jika gagal, ringkasan otomatis kembali ke template (`fallback_used: true`).

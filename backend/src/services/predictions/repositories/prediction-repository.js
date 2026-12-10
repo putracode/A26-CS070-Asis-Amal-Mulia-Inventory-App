@@ -255,6 +255,143 @@ class PredictionRepository {
     };
   }
 
+  /**
+   * Agregat untuk AI Smart Insight (POST /insight/summary) pada periode [start, end] dan
+   * periode pembanding [prevStart, prevEnd]. Filter jenjang berlaku untuk semua angka berbasis item.
+   * Lihat docs/api-contract.md bagian Smart Insight.
+   */
+  async getSmartInsightInputs({ start, end, prevStart, prevEnd, schoolLevel }) {
+    const level = schoolLevel ? `%${schoolLevel}%` : null;
+    // $1..$4 = periode; $5 = filter jenjang (NULL = semua).
+    const params = [start, end, prevStart, prevEnd, level];
+    const levelCond = "($5::text IS NULL OR ti.school_level ILIKE $5)";
+    const inCur = "t.transaction_date BETWEEN $1::date AND $2::date";
+    const inPrev = "t.transaction_date BETWEEN $3::date AND $4::date";
+    const itemsJoin = `FROM transaction_items ti JOIN transactions t ON t.id = ti.transaction_id`;
+    // Kueri yang hanya memakai periode ini: $1 start, $2 end, $3 jenjang (Postgres menolak parameter tak terpakai).
+    const curParams = [start, end, level];
+    const curLevelCond = "($3::text IS NULL OR ti.school_level ILIKE $3)";
+
+    const [totalsRes, monthlyRes, topRes, levelRes, paymentRes, stockRes, runRes, customerRes] = await Promise.all([
+      this._pool.query(
+        `SELECT
+           COALESCE(SUM(ti.subtotal) FILTER (WHERE ${inCur}), 0)::float AS cur_revenue,
+           COUNT(DISTINCT t.id) FILTER (WHERE ${inCur})::int AS cur_transactions,
+           COALESCE(SUM(ti.quantity) FILTER (WHERE ${inCur}), 0)::float AS cur_qty,
+           COALESCE(SUM(ti.subtotal) FILTER (WHERE ${inPrev}), 0)::float AS prev_revenue,
+           COUNT(DISTINCT t.id) FILTER (WHERE ${inPrev})::int AS prev_transactions,
+           COALESCE(SUM(ti.quantity) FILTER (WHERE ${inPrev}), 0)::float AS prev_qty
+         ${itemsJoin}
+         WHERE t.transaction_date BETWEEN $3::date AND $2::date AND ${levelCond}`,
+        params
+      ),
+      this._pool.query(
+        `SELECT to_char(t.transaction_date, 'YYYY-MM') AS month,
+                COUNT(DISTINCT t.id)::int AS total_transactions,
+                COALESCE(SUM(ti.quantity), 0)::float AS total_units,
+                COALESCE(SUM(ti.subtotal), 0)::float AS total_revenue
+         ${itemsJoin}
+         WHERE ${inCur} AND ${curLevelCond}
+         GROUP BY 1 ORDER BY 1`,
+        curParams
+      ),
+      this._pool.query(
+        `SELECT ti.sku_code, MAX(ti.item_name) AS item_name, MAX(ti.category) AS category,
+                MAX(ti.school_level) AS school_level,
+                COALESCE(SUM(ti.quantity) FILTER (WHERE ${inCur}), 0)::float AS total_sold,
+                COALESCE(SUM(ti.quantity) FILTER (WHERE ${inPrev}), 0)::float AS previous_sold
+         ${itemsJoin}
+         WHERE t.transaction_date BETWEEN $3::date AND $2::date AND ${levelCond}
+         GROUP BY ti.sku_code
+         ORDER BY total_sold DESC
+         LIMIT 10`,
+        params
+      ),
+      this._pool.query(
+        `SELECT ti.school_level,
+                COALESCE(SUM(ti.quantity) FILTER (WHERE ${inCur}), 0)::float AS qty,
+                COALESCE(SUM(ti.quantity) FILTER (WHERE ${inPrev}), 0)::float AS previous_qty
+         ${itemsJoin}
+         WHERE t.transaction_date BETWEEN $3::date AND $2::date AND ${levelCond}
+         GROUP BY 1 ORDER BY qty DESC`,
+        params
+      ),
+      this._pool.query(
+        `SELECT t.payment_method,
+                COUNT(DISTINCT t.id) FILTER (WHERE ${inCur})::int AS total_transactions,
+                COUNT(DISTINCT t.id) FILTER (WHERE ${inPrev})::int AS previous_transactions
+         ${itemsJoin}
+         WHERE t.transaction_date BETWEEN $3::date AND $2::date AND ${levelCond}
+         GROUP BY 1 ORDER BY total_transactions DESC`,
+        params
+      ),
+      // Penjualan per SKU: hanya pembeli umum (sama dengan dasar stok minimum forecasting).
+      this._pool.query(
+        `WITH sold AS (
+           SELECT ti.sku_code,
+                  COALESCE(SUM(ti.quantity) FILTER (WHERE ${inCur} AND t.customer_code = 'UMUM'), 0)::float AS sold_in_period,
+                  to_char(MAX(t.transaction_date), 'YYYY-MM-DD') AS last_sold_date
+           ${itemsJoin}
+           WHERE t.transaction_date <= $2::date
+           GROUP BY ti.sku_code
+         )
+         SELECT p.id AS product_id, p.sku_code, p.full_name, p.category, p.school_level, p.size, p.unit,
+                p.current_stock::float AS current_stock, p.min_stock::float AS min_stock,
+                p.order_up_to::float AS order_up_to,
+                COALESCE(s.sold_in_period, 0) AS sold_in_period, s.last_sold_date
+         FROM products p
+         LEFT JOIN sold s ON s.sku_code = p.sku_code
+         WHERE ($3::text IS NULL OR p.school_level ILIKE $3)`,
+        curParams
+      ),
+      this._pool.query(
+        `SELECT to_char(start_date, 'YYYY-MM-DD') AS start_date,
+                to_char(data_until, 'YYYY-MM-DD') AS data_until, weeks
+         FROM forecasts ORDER BY generated_at DESC LIMIT 1`
+      ),
+      // Komposisi pembeli: sama dengan donut di Dasbor (tingkat nota, tanpa filter jenjang).
+      this._pool.query(
+        `SELECT CASE WHEN t.customer_code = 'UMUM' THEN 'UMUM' ELSE 'MITRA' END AS customer_type,
+                COALESCE(SUM(t.total_qty) FILTER (WHERE ${inCur}), 0)::float AS total_units,
+                COUNT(*) FILTER (WHERE ${inCur})::int AS total_transactions,
+                COALESCE(SUM(t.total_qty) FILTER (WHERE ${inPrev}), 0)::float AS previous_units
+         FROM transactions t
+         WHERE t.transaction_date BETWEEN $3::date AND $2::date
+         GROUP BY 1`,
+        [start, end, prevStart, prevEnd]
+      ),
+    ]);
+
+    const totals = totalsRes.rows[0] || {};
+    const run = runRes.rows[0];
+    // Hanya minggu yang belum lewat: ramalan lama tidak relevan untuk "ke depan".
+    const weeks = (Array.isArray(run?.weeks) ? run.weeks : []).filter(
+      (w) => String(w.week_end || w.week_start) >= end
+    );
+
+    return {
+      current: {
+        revenue: totals.cur_revenue || 0,
+        transactions: totals.cur_transactions || 0,
+        qty: totals.cur_qty || 0,
+      },
+      previous: {
+        revenue: totals.prev_revenue || 0,
+        transactions: totals.prev_transactions || 0,
+        qty: totals.prev_qty || 0,
+      },
+      monthly_trend: monthlyRes.rows,
+      top_products: topRes.rows.filter((r) => r.total_sold > 0),
+      level_share: levelRes.rows,
+      payment_methods: paymentRes.rows,
+      customer_mix: customerRes.rows,
+      stock: stockRes.rows.map((r) => ({ ...r, unit: r.unit || "pcs" })),
+      // Ramalan berlaku untuk seluruh toko, jadi tidak dikirim saat filter jenjang aktif.
+      forecast:
+        weeks.length && !schoolLevel ? { start_date: run.start_date, data_until: run.data_until, weeks } : null,
+    };
+  }
+
   async getStockContext() {
     const res = await this._pool.query(
       `SELECT sku_code, full_name, category, school_level, size, unit,

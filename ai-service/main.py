@@ -21,6 +21,7 @@ if str(CHATBOT_DIR) not in sys.path:
 from chatbot.app import router as chatbot_router
 from database import initialize_database
 from forecasting.app import router as forecasting_router
+from smart_insight.app import router as smart_insight_router
 
 
 def create_app() -> FastAPI:
@@ -29,7 +30,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Asis Amal Mulia Unified AI Service",
         version="1.0.0",
-        description="Layanan AI terpadu FastAPI (Forecasting & Chatbot Gemini) untuk Toko Seragam Asis Amal Mulia Family.",
+        description="Layanan AI terpadu FastAPI (Forecasting, Smart Insight & Chatbot Gemini) untuk Toko Seragam Asis Amal Mulia Family.",
     )
 
     app.add_middleware(
@@ -45,11 +46,12 @@ def create_app() -> FastAPI:
         return {
             "status": "ok",
             "service": "asis-amal-mulia-unified-ai",
-            "modules": ["chatbot", "forecasting"],
+            "modules": ["chatbot", "forecasting", "smart_insight"],
         }
 
     app.include_router(chatbot_router)
     app.include_router(forecasting_router)
+    app.include_router(smart_insight_router)
     return app
 
 
