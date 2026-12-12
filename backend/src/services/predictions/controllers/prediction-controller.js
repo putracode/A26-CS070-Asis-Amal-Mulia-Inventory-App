@@ -95,14 +95,77 @@ export const generate = async (req, res) => {
   );
 };
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const parseDay = (s) => Date.parse(`${s}T00:00:00Z`);
+const formatDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+const todayLocal = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+/**
+ * Panggil AI Smart Insight. Tidak pernah melempar error: bila AI gagal, grafik tetap tampil
+ * dengan smartInsight = null dan alasan di smartInsightError.
+ */
+const fetchSmartInsight = async ({ startDate, endDate, schoolLevel, narrativeMode }) => {
+  const aiUrl = getAiBaseUrl();
+  if (!aiUrl) return { smartInsight: null, smartInsightError: "AI_SERVICE_URL belum dikonfigurasi" };
+
+  const end = ISO_DATE.test(endDate || "") ? endDate : todayLocal();
+  const start = ISO_DATE.test(startDate || "") ? startDate : formatDay(parseDay(end) - 29 * DAY_MS);
+  const length = parseDay(end) - parseDay(start);
+  const prevEnd = formatDay(parseDay(start) - DAY_MS);
+  const prevStart = formatDay(parseDay(prevEnd) - length);
+
+  let inputs;
+  try {
+    inputs = await PredictionRepository.getSmartInsightInputs({ start, end, prevStart, prevEnd, schoolLevel });
+  } catch (err) {
+    console.error("[smart-insight] gagal menyiapkan data:", err.message);
+    return { smartInsight: null, smartInsightError: "Data untuk Smart Insight gagal disiapkan" };
+  }
+
+  try {
+    const aiRes = await fetch(`${aiUrl}/insight/summary`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(narrativeMode === "llm" ? 30000 : 8000),
+      body: JSON.stringify({
+        as_of: end,
+        period: { start, end },
+        compare_period: { start: prevStart, end: prevEnd },
+        filters: { school_level: schoolLevel || null, category: null },
+        ...inputs,
+        options: { narrative_mode: narrativeMode === "llm" ? "llm" : "template" },
+      }),
+    });
+    if (!aiRes.ok) {
+      const errBody = await aiRes.json().catch(() => null);
+      const detail = typeof errBody?.detail === "string" ? errBody.detail : `status ${aiRes.status}`;
+      return { smartInsight: null, smartInsightError: `Smart Insight gagal: ${detail}` };
+    }
+    return { smartInsight: await aiRes.json(), smartInsightError: null };
+  } catch (err) {
+    const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+    if (!isTimeout) console.error("[smart-insight] AI service:", err.message);
+    return {
+      smartInsight: null,
+      smartInsightError: isTimeout ? "Smart Insight terlalu lama merespons" : "Layanan AI tidak dapat dijangkau",
+    };
+  }
+};
+
 export const getInsights = async (req, res) => {
-  const { startDate, endDate, schoolLevel, jenjang } = req.query;
-  const insights = await PredictionRepository.getDashboardInsights({
-    startDate,
-    endDate,
-    schoolLevel: schoolLevel || jenjang,
-  });
-  return response(res, 200, "Insight bisnis berhasil diambil", insights);
+  const { startDate, endDate, schoolLevel, jenjang, withSmartInsight, narrativeMode } = req.query;
+  const level = schoolLevel || jenjang;
+  const [insights, smart] = await Promise.all([
+    PredictionRepository.getDashboardInsights({ startDate, endDate, schoolLevel: level }),
+    withSmartInsight === "true"
+      ? fetchSmartInsight({ startDate, endDate, schoolLevel: level, narrativeMode })
+      : Promise.resolve(null),
+  ]);
+  return response(res, 200, "Insight bisnis berhasil diambil", smart ? { ...insights, ...smart } : insights);
 };
 
 export const checkChatbotHealth = async (_req, res) => {

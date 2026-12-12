@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { ChevronRight, LogOut, Sparkles, X } from "lucide-react";
 import { Badge } from "./ui";
 import { navGroups } from "../data/nav";
-import { storeStatus } from "../data/mock";
+import api from "../services/api";
 import { cx } from "../lib/ui-helpers";
+import { compactRupiah, formatNumber, isoDate } from "../lib/inventory";
 
 const CLOSE_MS = 200;
 
@@ -15,6 +16,21 @@ const CLOSE_MS = 200;
  */
 export default function NavDrawer({ id, open, onClose, onClosed, user, items, onAskAssistant, onSignOut }) {
   const ref = useRef(null);
+  const [today, setToday] = useState(null);
+
+  // Penjualan hari ini dari backend, diambil ulang setiap kali laci dibuka.
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const day = isoDate(0);
+    api
+      .get("/transactions", { params: { startDate: day, endDate: day, limit: 1 } })
+      .then(({ data }) => alive && setToday(data.meta ?? null))
+      .catch(() => alive && setToday(null));
+    return () => {
+      alive = false;
+    };
+  }, [open]);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -74,9 +90,11 @@ export default function NavDrawer({ id, open, onClose, onClosed, user, items, on
           <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
             <span className="flex items-center gap-1.5 text-small font-semibold text-brand-accent">
               <span aria-hidden className="size-[7px] rounded-full bg-brand-accent" />
-              {storeStatus.label}
+              Penjualan hari ini
             </span>
-            <span className="tabular text-title font-bold text-fg-on-brand">{storeStatus.today}</span>
+            <span className="tabular text-title font-bold text-fg-on-brand">
+              {today ? `${formatNumber(today.total ?? 0)} nota · ${compactRupiah(Number(today.totalRevenue) || 0)}` : "—"}
+            </span>
             <span className="sr-only">Lihat penjualan hari ini</span>
           </span>
           <ChevronRight size={18} aria-hidden className="shrink-0 text-brand-tint" />

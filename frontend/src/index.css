@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -77,6 +77,45 @@
   --mk-dark-muted: var(--coal-400);
   --mk-dark-border: var(--coal-800);
 
+  /* Public landing page (frame "Landing Redesign · Desktop 1280 · V3 Tipografi").
+     Type scale and colors live here; Landing.jsx only uses these tokens. */
+  --font-landing: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-display: clamp(2.25rem, 6vw, 4rem);
+  --fs-h2: clamp(1.75rem, 4vw, 2.5rem);
+  --fs-h3: 1.25rem;
+  --fs-body-lg: 1.125rem;
+  --fs-body: 1.0625rem;
+  --fs-small: 0.875rem;
+  --fs-button: 1rem;
+
+  --lp-bg: var(--sage-50);
+  --lp-surface: var(--white);
+  --lp-muted: var(--sage-100);
+  --lp-chip: #e0e3da;
+  --lp-row-alt: #fafaf8;
+  --lp-border: var(--sand-300);
+  --lp-border-soft: var(--sage-200);
+  --lp-ink: var(--coal-900);
+  --lp-ink-secondary: var(--coal-600);
+  --lp-ink-muted: var(--coal-500);
+  --lp-ink-soft: #2f3a33;
+  --lp-action: var(--sage-900);
+  --lp-wholesale: #1e5a3c;
+  --lp-step: #2f7d4f;
+  --lp-dark: var(--coal-900);
+  --lp-dark-text: var(--sage-50);
+  --lp-dark-link: #c9cbc3;
+  --lp-dark-faint: #a9aba2;
+  --lp-dark-border: #2a2d28;
+  --lp-dark-sep: #5d5f58;
+  --lp-map-bg: #e3e7df;
+  --level-sd: #b23a2e;
+  --level-smp: #24365f;
+  --level-sma: #6b6f73;
+  --level-pramuka: #5b4630;
+  /* SMA gray is too light for 17px label text; this darker step passes 4.5:1. */
+  --level-sma-ink: #4e5256;
+
   /* Motion: strong ease-out for enters and state changes, ease-in-out for on-screen
      movement, and the icon cross-fade curve. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -94,6 +133,13 @@
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
+    }
+  }
+
+  /* Landing on mobile: keep focused items clear of the fixed WhatsApp bar. */
+  @media (max-width: 767px) {
+    html:has(.landing) {
+      scroll-padding-bottom: 6rem;
     }
   }
 
@@ -217,6 +263,77 @@
 
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  .landing {
+    font-family: var(--font-landing);
+    font-size: var(--fs-body);
+    line-height: 1.6;
+    color: var(--lp-ink);
+    background-color: var(--lp-bg);
+  }
+
+  /* :where keeps this default at zero specificity so max-w-* utilities can override it. */
+  .landing :where(p) {
+    max-width: 65ch;
+  }
+
+  /* Landing type roles: one class sets size, weight, tracking and leading. */
+  .t-display {
+    font-size: var(--fs-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .t-h2 {
+    font-size: var(--fs-h2);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+
+  .t-h3 {
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .t-body-lg {
+    font-size: var(--fs-body-lg);
+    line-height: 1.6;
+  }
+
+  .t-body {
+    font-size: var(--fs-body);
+    line-height: 1.6;
+  }
+
+  .t-small {
+    font-size: var(--fs-small);
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .t-label {
+    font-size: var(--fs-small);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .lp-btn {
+    @apply inline-flex w-fit items-center justify-center gap-2.5 whitespace-nowrap rounded-lg px-5 py-3.5;
+    font-size: var(--fs-button);
+    font-weight: 600;
+    line-height: 1;
+    transition-property: background-color, color, scale;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  .lp-btn:active {
+    scale: 0.96;
   }
 }
 

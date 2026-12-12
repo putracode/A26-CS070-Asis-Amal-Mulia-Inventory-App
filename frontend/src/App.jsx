@@ -8,7 +8,6 @@ import Dashboard from "./pages/app/Dashboard";
 import Products from "./pages/app/Products";
 import StockIn from "./pages/app/StockIn";
 import Sales from "./pages/app/Sales";
-import Insights from "./pages/app/Insights";
 import Forecast from "./pages/app/Forecast";
 import Users from "./pages/app/Users";
 
@@ -31,7 +30,8 @@ export default function App() {
           <Route path="/produk" element={<Products />} />
           <Route path="/stok-masuk" element={<StockIn />} />
           <Route path="/penjualan" element={<Sales />} />
-          <Route path="/insight" element={<Insights />} />
+          {/* Insight sudah digabung ke Dasbor (bagian Analisis). */}
+          <Route path="/insight" element={<Navigate to="/dasbor#analisis" replace />} />
           <Route path="/prediksi" element={<Forecast />} />
           <Route element={<RequireRole role="owner" />}>
             <Route path="/pengguna" element={<Users />} />

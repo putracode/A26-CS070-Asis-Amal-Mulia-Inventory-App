@@ -3,9 +3,6 @@
 
 export const currentUser = { name: "Ibu Asis", initials: "IA", role: "Pemilik toko" };
 
-// Store status card in the mobile drawer (design variant E).
-export const storeStatus = { label: "Toko buka · shift pagi", today: "23 nota · Rp 2,14 jt" };
-
 /* ---------- 01 · Dasbor ---------- */
 export const dashboardStats = [
   { label: "Penjualan", value: "Rp 48,6 jt", delta: "+12%", trend: "up", tone: "good", sub: "81% dari target Rp 60 jt", progress: 81, bar: "brand" },
