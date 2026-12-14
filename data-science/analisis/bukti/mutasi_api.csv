@@ -1,0 +1,4 @@
+tahap,sku,awal,masuk_kumulatif,keluar_kumulatif,saldo,status,peringatan,sku_diperiksa,selisih
+Sesudah prediksi,SKU-0001,6,0,0,6,AMAN,False,401,0
+Penjualan,SKU-0001,6,0,5,1,KRITIS,True,401,0
+Barang masuk,SKU-0001,6,20,5,21,AMAN,False,401,0
