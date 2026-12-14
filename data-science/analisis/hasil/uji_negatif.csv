@@ -1,0 +1,6 @@
+kolom,nilai_uji,terdeteksi
+sku_code,SKU-0002,Kunci ganda
+size,,Kolom kosong
+current_stock,-1,Stok negatif
+retail_price,0,Harga atau ambang nol
+transaction_date,2030-01-01,Tanggal di luar periode

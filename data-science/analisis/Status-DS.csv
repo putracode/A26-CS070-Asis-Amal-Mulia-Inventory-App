@@ -1,0 +1,18 @@
+id,pekerjaan,status,bukti,catatan,penanggung_jawab
+01,Rumusan dan lima keputusan,Tersedia,Analisis.ipynb,Koordinasi Putra dan Full-Stack sudah dilakukan. Aplikasi menggunakan data dev.,Adam dan Reza
+02,Transkripsi katalog dan sampel,Lulus terbatas,Internal,Uji sampel katalog v4 terpisah dari 401 SKU aplikasi.,Adam
+03,Audit buku dan contoh nota,Tercatat,Internal,Bukti dari toko disimpan di luar repositori publik.,Adam
+04,Simulasi enam bulan dan stok masuk,Tersedia di v4,bukti/ringkasan_v4_sintetis.csv,Simulasi pembanding. Kewajaran pola akan ditinjau bersama pemilik saat demo.,Reza
+05,Kamus data dan impor,Lulus lokal,Kamus-data.csv,107 definisi kolom per berkas. Impor ke PostgreSQL 18 pada database kosong,Adam dan FS
+06,Kualitas data,Lulus,hasil/uji_negatif.csv,Seluruh baris lolos kontrak dan 5 kesalahan buatan ditolak,Adam
+07,Saldo per ukuran,Lulus sesuai cakupan,bukti/mutasi_api.csv,750 varian v4 dengan 10505 mutasi dan 401 SKU API selama uji. Histori mutasi Putra tidak tersedia,Reza
+08,Pemisahan untuk AI,Lulus,hasil/pemisahan.csv,107 minggu latih dan 48 uji tanpa tumpang tindih. Empat target mingguan cocok,Reza dan AI
+09,Angka aplikasi dan Smart Insight,Lulus lokal,bukti/rekonsiliasi.csv,3 periode cocok untuk nilai penjualan unit nota dan produk teratas. Status stok adalah posisi terkini,Reza dan FS
+10,Dashboard dan filter,Lulus lokal,bukti/uji_tampilan.csv,22 pemeriksaan di Chrome lebar 390 dan 1280 piksel pada dashboard DS,Adam
+11,Penjualan masuk dan peringatan,Lulus lokal,bukti/muat_ulang.csv,Transaksi melalui API lalu baca ulang di Chrome. Uji bersama tim FS di lingkungan demo masih perlu,Adam dan FS
+12,Aturan restock,Lulus lokal,bukti/stok_prediksi.csv,401 hitungan cocok termasuk 3 kasus kritis dan 1 kontrol aman,Reza
+13,Lima jawaban EDA dan grafik,Selesai,hasil/Analisis.html,9 grafik. Hari tanpa stok hanya dapat diukur di v4,Reza
+14,Laporan dan pemahaman pemilik,Menunggu UAT,hasil/Laporan-Pemilik.pdf,Tiga tugas mandiri dan skor minimal 4 dari 5,Adam dan Reza
+15,Dokumentasi dan panduan,Selesai,../README.md,Dokumentasi dan paket publik untuk review tim.,Adam dan Reza
+16,Unggah CSV atau Excel,Tambahan di luar paket,../README.md,Dashboard disediakan lewat HTML dan PostgreSQL lokal,Adam
+17,Label pcs untuk satuan campuran,Perlu perbaikan FS,Temuan-FS.md,React 3 periode cocok numerik. Kartu 30 hari menampilkan 130 pcs untuk 99 potong dan 31 bungkus,FS
