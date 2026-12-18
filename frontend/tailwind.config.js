@@ -38,6 +38,12 @@ export default {
           bg: "var(--warning-bg)",
         },
         tag: "var(--tag-paper)",
+        // Store logo colors (blue "ASIS", red "AMAL MULIA", yellow bar), used by the public landing page.
+        asis: {
+          blue: { DEFAULT: "#004aad", dark: "#003a8a", deep: "#002b66", soft: "#eaf1fb", line: "#c9daf3" },
+          red: { DEFAULT: "#ec0c0a", dark: "#c00806" },
+          yellow: "#ffdf5a",
+        },
         mk: {
           bg: "var(--mk-bg)",
           "bg-alt": "var(--mk-bg-alt)",

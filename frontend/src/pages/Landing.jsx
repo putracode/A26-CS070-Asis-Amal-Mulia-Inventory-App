@@ -5,12 +5,13 @@ import {
   ArrowUpRight,
   Camera,
   Check,
+  ChevronDown,
   Clock,
   MapPin,
+  Menu,
   MessageCircle,
-  Minus,
   Navigation,
-  Plus,
+  X,
 } from "lucide-react";
 import { cx } from "../lib/ui-helpers";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, MAPS_EMBED, MAPS_URL, STORE, WHATSAPP_DISPLAY, waLink } from "../config/store";
@@ -18,6 +19,7 @@ import {
   faqs,
   heroPhoto,
   levels,
+  photoSrc,
   sizeGuides,
   steps,
   unsplash,
@@ -25,6 +27,9 @@ import {
   wholesalePhoto,
   wholesalePoints,
 } from "../data/landing";
+
+// Visual design adapted from the "Fintara" PrebuiltUI template: floating pill header,
+// centered section headings with a green accent, white cards on soft blue tints, recolored to the store logo (blue, red, yellow).
 
 const external = (href) => (href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {});
 
@@ -36,32 +41,75 @@ const navLinks = [
   ["FAQ", "#faq"],
 ];
 
-const pad = "px-5 sm:px-10 lg:px-20";
+const section = "mt-28 px-4 sm:px-6 md:mt-36 lg:px-8";
 
 // Every WhatsApp action: wa.me link with a message that fits where it was clicked.
-function WaButton({ message, children, tone = "dark", pill, className }) {
+// `arrow` is the template's pill with a white circle on the right.
+function WaButton({ message, children, tone = "dark", arrow, className }) {
   const href = waLink(message);
   return (
     <a
       href={href}
       {...external(href)}
       className={cx(
-        "lp-btn",
-        pill && "rounded-full px-6",
-        tone === "dark" && "bg-[color:var(--lp-action)] text-white hover:bg-black",
-        tone === "green" && "bg-[color:var(--lp-wholesale)] text-white hover:bg-[color:var(--lp-action)]",
-        tone === "light" && "bg-[color:var(--lp-dark-text)] text-[color:var(--lp-dark)] hover:bg-white",
+        "group inline-flex w-fit items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-colors active:scale-[0.97]",
+        arrow ? "py-2.5 pl-5 pr-2.5" : "px-6 py-3",
+        tone === "dark" && "bg-asis-blue text-white hover:bg-asis-blue-dark",
+        tone === "light" && "bg-white text-asis-blue hover:bg-asis-blue-soft",
         className,
       )}
     >
-      <MessageCircle size={18} aria-hidden />
+      {!arrow && <MessageCircle size={16} aria-hidden />}
+      {children}
+      {arrow && (
+        <span
+          aria-hidden
+          className={cx("grid size-6 shrink-0 place-items-center rounded-full", tone === "light" ? "bg-asis-blue text-white" : "bg-white text-asis-blue")}
+        >
+          <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+        </span>
+      )}
+    </a>
+  );
+}
+
+function OutlineLink({ href, children, className }) {
+  return (
+    <a
+      href={href}
+      {...external(href)}
+      className={cx(
+        "inline-flex w-fit items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200/90 bg-white/90 px-6 py-3 text-sm text-zinc-800 transition-colors hover:border-asis-blue-line hover:bg-white",
+        className,
+      )}
+    >
       {children}
     </a>
   );
 }
 
-// Roving-tabindex tablist: arrows, Home and End move between tabs.
-function Tabs({ items, value, onChange, label, idPrefix, variant }) {
+// Centered section intro: outlined pill label, heading with a green accent, short lead.
+function SectionIntro({ label, id, children, accent, lead, className }) {
+  return (
+    <div className={cx("mx-auto mb-12 flex max-w-2xl flex-col items-center text-center md:mb-16", className)}>
+      <p data-reveal className="mb-5 inline-flex items-center rounded-full border border-asis-blue-line px-4 py-1.5 text-sm uppercase tracking-wide text-zinc-700">
+        {label}
+      </p>
+      <h2 id={id} data-reveal className="text-4xl font-medium leading-tight tracking-tight text-zinc-800 [text-wrap:balance] md:text-5xl">
+        {children} {accent && <span className="text-asis-blue">{accent}</span>}
+      </h2>
+      {lead && (
+        <p data-reveal className="mt-3 max-w-md text-sm leading-relaxed text-zinc-500 [text-wrap:pretty]">
+          {lead}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Roving-tabindex tablist: arrows, Home and End move between tabs. Styled as the
+// template's segmented pill switch.
+function Tabs({ items, value, onChange, label, idPrefix }) {
   const refs = useRef([]);
   const index = items.findIndex((t) => t.id === value);
   const move = (next) => {
@@ -76,7 +124,7 @@ function Tabs({ items, value, onChange, label, idPrefix, variant }) {
     move(keys[e.key]);
   };
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex flex-wrap gap-2">
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="inline-flex max-w-full flex-wrap gap-1 rounded-3xl border border-zinc-200 bg-white p-1 sm:rounded-full">
       {items.map((t, i) => {
         const on = t.id === value;
         return (
@@ -90,16 +138,9 @@ function Tabs({ items, value, onChange, label, idPrefix, variant }) {
             aria-controls={`${idPrefix}-panel`}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.id)}
-            style={variant === "level" && on ? { backgroundColor: t.color, borderColor: t.color } : undefined}
             className={cx(
-              "rounded-full px-3.5 py-[7px] t-label transition-colors duration-150",
-              variant === "level"
-                ? on
-                  ? "border text-white"
-                  : "border border-[color:var(--lp-border)] bg-[color:var(--lp-surface)] text-[color:var(--lp-ink-secondary)] hover:text-[color:var(--lp-ink)]"
-                : on
-                  ? "bg-[color:var(--lp-action)] text-white"
-                  : "bg-[color:var(--lp-chip)] text-[color:var(--lp-ink-secondary)] hover:text-[color:var(--lp-ink)]",
+              "rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200",
+              on ? "bg-gradient-to-r from-asis-blue-deep to-asis-blue text-white" : "text-zinc-500 hover:text-zinc-900",
             )}
           >
             {t.tab}
@@ -110,36 +151,120 @@ function Tabs({ items, value, onChange, label, idPrefix, variant }) {
   );
 }
 
+// The store logo drawn in HTML: blue "ASIS" block, red "AMAL MULIA" block, yellow bar below.
+function Logo({ className }) {
+  return (
+    <span className={cx("inline-flex flex-col", className)}>
+      <span className="flex items-stretch text-white">
+        <span className="bg-asis-blue px-2 py-1 text-base font-bold leading-none tracking-wide">ASIS</span>
+        <span className="flex items-center bg-asis-red px-2 py-1 text-[11px] font-bold uppercase leading-none tracking-wide">Amal Mulia</span>
+      </span>
+      <span aria-hidden className="h-[3px] bg-asis-yellow" />
+    </span>
+  );
+}
+
+function Header() {
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-4">
+      <nav
+        aria-label="Menu"
+        className="pointer-events-auto relative mx-auto flex max-w-5xl items-center justify-between gap-4 rounded-full border border-black/5 bg-white/90 py-2.5 pl-5 pr-3 backdrop-blur-md md:pl-6"
+      >
+        <Link to="/" aria-label="Asis Amal Mulia Family, beranda" className="shrink-0">
+          <Logo />
+        </Link>
+        <ul className="hidden items-center gap-6 text-sm font-medium text-zinc-700 lg:flex">
+          {navLinks.map(([label, href]) => (
+            <li key={href}>
+              <a href={href} className="whitespace-nowrap transition-colors hover:text-zinc-500">
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div className="flex items-center gap-2">
+          <WaButton arrow message="Halo, saya mau tanya seragam sekolah." className="hidden md:inline-flex">
+            Chat WhatsApp
+          </WaButton>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="menu-mobile"
+            aria-label={open ? "Tutup menu" : "Buka menu"}
+            onClick={() => setOpen((v) => !v)}
+            className="rounded-full bg-zinc-800 p-2 text-white hover:bg-zinc-950 lg:hidden"
+          >
+            {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
+          </button>
+        </div>
+        {open && (
+          <div id="menu-mobile" className="appear absolute inset-x-0 top-[calc(100%+0.5rem)] rounded-2xl border border-black/5 bg-white p-4 shadow-xl lg:hidden">
+            <ul className="flex flex-col gap-1">
+              {navLinks.map(([label, href]) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    onClick={() => setOpen(false)}
+                    className="block rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-800"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </nav>
+    </header>
+  );
+}
+
 function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="grid lg:grid-cols-[minmax(0,520px)_1fr] lg:items-center lg:gap-20 lg:pl-20">
-      <div className="flex flex-col gap-8 px-5 py-14 sm:px-10 lg:px-0 lg:py-16">
-        <h1 id="hero-title" className="enter max-w-[520px] t-display text-[color:var(--lp-ink)]">
-          Seragam sekolah lengkap, dari SD sampai SMA.
+    <section
+      aria-labelledby="hero-title"
+      className="relative w-full overflow-hidden bg-[#f6f9fe] bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,#ffffff_35%,#e8f0fb_70%,#d2e1f6_100%)] px-4 pt-36 md:pt-44"
+    >
+      <div className="mx-auto max-w-5xl text-center">
+        <p className="enter mb-5 inline-flex items-center gap-2.5 rounded-full border border-asis-blue-line bg-white px-3.5 py-2">
+          <span aria-hidden className="relative flex size-3.5 items-center justify-center">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-asis-red/60 opacity-75 motion-reduce:animate-none" />
+            <span className="relative inline-flex size-2 rounded-full bg-asis-red" />
+          </span>
+          <span className="text-xs text-zinc-700">
+            <strong className="font-medium text-zinc-800">Siap untuk tahun ajaran baru</strong>
+            <span className="hidden sm:inline"> · SD · SMP · SMA/SMK · Pramuka</span>
+          </span>
+        </p>
+        <h1 id="hero-title" className="enter mx-auto max-w-3xl text-4xl font-medium leading-tight tracking-tight text-zinc-800 [text-wrap:balance] md:text-5xl lg:text-[56px]">
+          Seragam sekolah lengkap, <span className="bg-[linear-gradient(transparent_82%,theme(colors.asis.yellow)_82%)] text-asis-blue">dari SD sampai SMA.</span>
         </h1>
-        <p className="enter enter-2 max-w-[480px] t-body-lg text-[color:var(--lp-ink-secondary)] [text-wrap:pretty]">
+        <p className="enter enter-2 mx-auto mt-3 max-w-xl text-sm text-zinc-500 [text-wrap:pretty] md:text-base">
           Eceran dan grosir, termasuk pramuka dan atribut. Datang ke toko di ITC Kebon Kelapa atau pesan lewat WhatsApp.
         </p>
-        <div className="enter enter-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <WaButton message="Halo, saya mau tanya stok seragam sekolah." className="w-full sm:w-fit">Pesan lewat WhatsApp</WaButton>
-          <a href={MAPS_URL} {...external(MAPS_URL)} className="lp-btn w-full border border-[color:var(--lp-ink)] text-[color:var(--lp-ink)] hover:bg-[color:var(--lp-surface)] sm:w-fit">
+        <div className="enter enter-3 mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row md:gap-4">
+          <WaButton message="Halo, saya mau tanya stok seragam sekolah." className="w-full sm:w-fit">
+            Pesan lewat WhatsApp
+          </WaButton>
+          <OutlineLink href={MAPS_URL} className="w-full sm:w-fit">
             Lihat lokasi toko
             <ArrowUpRight size={16} aria-hidden />
-          </a>
+          </OutlineLink>
         </div>
       </div>
-      <div className="relative aspect-[4/3] sm:aspect-[16/9] lg:aspect-auto lg:h-[520px]">
-        <img
-          src={unsplash(heroPhoto.id, 1200, 1280)}
-          srcSet={[640, 960, 1200].map((w) => `${unsplash(heroPhoto.id, w, Math.round((w * 16) / 15))} ${w}w`).join(", ")}
-          sizes="(min-width: 1024px) 60vw, 100vw"
-          alt={heroPhoto.alt}
-          className="absolute inset-0 size-full object-cover"
-          fetchPriority="high"
-        />
-        <div className="absolute bottom-6 left-5 flex flex-col items-start gap-2 sm:left-8 lg:bottom-8">
-          <p className="bg-white px-2.5 py-1.5 text-base font-bold leading-snug text-[color:var(--lp-ink)]">Siap untuk tahun ajaran baru</p>
-          <p className="bg-white px-2.5 py-1 t-small text-[color:var(--lp-ink-secondary)]">SD · SMP · SMA/SMK · Pramuka</p>
+      <div className="enter enter-3 relative mx-auto mt-12 max-w-6xl md:mt-16">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-t-3xl border-x border-t border-zinc-200 bg-zinc-50 sm:aspect-[16/9] lg:aspect-[2.2/1]">
+          {/* The group stands in the lower half of a square photo, so crop from below the middle. */}
+          <img
+            src={photoSrc(heroPhoto, 1600, 900)}
+            alt={heroPhoto.alt}
+            className="absolute inset-0 size-full object-cover object-[50%_85%] sm:object-[50%_62%]"
+            fetchPriority="high"
+          />
+          {/* Fade into the section below, like the template's dashboard preview. */}
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white to-transparent" />
         </div>
       </div>
     </section>
@@ -153,7 +278,6 @@ function Catalog({ level, setLevel }) {
   const l = levels.find((x) => x.id === level);
   const index = levels.indexOf(l);
   const [amount, unit] = l.price.split(" / ");
-  const ink = (x) => (x.id === "sma" ? "var(--level-sma-ink)" : x.color);
 
   const onKeyDown = (e) => {
     const keys = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: levels.length - 1 };
@@ -166,98 +290,91 @@ function Catalog({ level, setLevel }) {
   };
 
   return (
-    <section id="katalog" aria-labelledby="katalog-title" className={cx("flex flex-col gap-8 py-20 lg:gap-10 lg:py-[120px]", pad)}>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
-        <h2 id="katalog-title" className="t-h2 text-[color:var(--lp-ink)]">
-          Isi paket dan harga
-        </h2>
-        <p className="t-body-lg text-[color:var(--lp-ink-secondary)] lg:max-w-[440px]">Pilih jenjang untuk melihat isi paket dan harganya.</p>
-      </div>
+    <section id="katalog" aria-labelledby="katalog-title" className={cx(section, "mt-16 md:mt-24")}>
+      <SectionIntro label="Katalog" id="katalog-title" accent="dan harga" lead="Pilih jenjang untuk melihat isi paket dan harganya.">
+        Isi paket
+      </SectionIntro>
 
-      <div
-        role="tablist"
-        aria-label="Jenjang seragam"
-        onKeyDown={onKeyDown}
-        className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 sm:scroll-px-10 pb-1 pt-1 [scrollbar-width:none] sm:-mx-10 sm:px-10 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:px-0"
-      >
-        {levels.map((x, i) => {
-          const on = x.id === level;
-          return (
-            <button
-              key={x.id}
-              ref={(el) => (refs.current[i] = el)}
-              type="button"
-              role="tab"
-              id={`katalog-tab-${x.id}`}
-              aria-selected={on}
-              aria-controls="katalog-panel"
-              tabIndex={on ? 0 : -1}
-              onClick={() => setLevel(x.id)}
-              className="group flex w-[40vw] max-w-[220px] shrink-0 snap-start flex-col gap-3 rounded-[16px] text-left sm:w-[200px] lg:w-auto lg:max-w-none"
-            >
-              <span
+      <div className="mx-auto flex max-w-6xl flex-col gap-6">
+        <div
+          role="tablist"
+          aria-label="Jenjang seragam"
+          onKeyDown={onKeyDown}
+          className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:px-0"
+        >
+          {levels.map((x, i) => {
+            const on = x.id === level;
+            return (
+              <button
+                key={x.id}
+                ref={(el) => (refs.current[i] = el)}
+                type="button"
+                role="tab"
+                id={`katalog-tab-${x.id}`}
+                aria-selected={on}
+                aria-controls="katalog-panel"
+                tabIndex={on ? 0 : -1}
+                onClick={() => setLevel(x.id)}
                 className={cx(
-                  "relative block aspect-[4/5] overflow-hidden rounded-[16px] outline outline-[3px] outline-offset-2 transition-[outline-color] duration-150",
-                  on ? "" : "outline-transparent",
+                  "group flex w-[44vw] max-w-[220px] shrink-0 snap-start flex-col gap-3 rounded-2xl border bg-white p-2 text-left transition-[border-color,box-shadow] duration-200 sm:w-[200px] lg:w-auto lg:max-w-none",
+                  on ? "border-asis-blue shadow-sm ring-4 ring-asis-blue-soft" : "border-zinc-100 hover:shadow-sm",
                 )}
-                style={{ backgroundColor: x.tint, outlineColor: on ? x.color : undefined }}
               >
-                <img
-                  src={unsplash(x.photo.id, 440, 550)}
-                  alt=""
-                  loading="lazy"
-                  className={cx(
-                    "size-full object-cover transition-[scale] duration-300 ease-out motion-safe:group-hover:scale-[1.03]",
-                                      )}
-                />
-              </span>
-              <span className="flex items-center gap-2 px-1">
-                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: x.color }} />
-                <span className={cx("text-base leading-tight", on ? "font-bold text-[color:var(--lp-ink)]" : "font-medium text-[color:var(--lp-ink-secondary)] group-hover:text-[color:var(--lp-ink)]")}>
-                  {x.title}
+                <span className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-asis-blue-soft">
+                  <img
+                    src={photoSrc(x.photo, 440, 550)}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover transition-[scale] duration-300 ease-out motion-safe:group-hover:scale-[1.03]"
+                  />
                 </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div
-        key={l.id}
-        id="katalog-panel"
-        role="tabpanel"
-        aria-labelledby={`katalog-tab-${l.id}`}
-        className="appear grid overflow-hidden rounded-[20px] border border-[color:var(--lp-border)] bg-[color:var(--lp-surface)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
-      >
-        <div className="flex flex-col gap-6 p-6 sm:p-10" style={{ backgroundColor: l.tint }}>
-          <h3 className="t-h3" style={{ color: ink(l) }}>
-            {l.title}
-          </h3>
-          <p className="flex flex-col gap-1">
-            <span className="t-small text-[color:var(--lp-ink-secondary)]">Mulai</span>
-            <span className="tabular text-[2.5rem] font-extrabold leading-none tracking-[-0.02em] text-[color:var(--lp-ink)] sm:text-[3rem]">
-              {amount}
-              {unit && <span className="ml-2 text-lg font-medium tracking-normal text-[color:var(--lp-ink-secondary)]">/ {unit}</span>}
-            </span>
-          </p>
-          <p className="flex items-center gap-2 t-body text-[color:var(--lp-ink-secondary)]">
-            <Check size={16} aria-hidden className="shrink-0 text-[color:var(--lp-wholesale)]" />
-            {l.wholesale ?? wholesaleNote}
-          </p>
-          <WaButton pill message={`Halo, saya mau tanya ${l.title}. Ukuran: `} className="mt-auto w-full sm:w-fit">
-            Pesan {l.title.charAt(0).toLowerCase() + l.title.slice(1)}
-          </WaButton>
+                <span className="flex items-center gap-2 px-1.5 pb-1.5">
+                  <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: x.color }} />
+                  <span className={cx("text-sm leading-tight", on ? "font-semibold text-zinc-900" : "font-medium text-zinc-500 group-hover:text-zinc-800")}>{x.title}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
-        <div className="flex flex-col gap-2 p-6 sm:p-10">
-          <p className="t-label text-[color:var(--lp-ink)]">{l.packageLabel ?? "Isi paket"}</p>
-          <dl className="flex flex-col">
-            {l.package.map(([k, v]) => (
-              <div key={k} className="flex flex-col gap-0.5 border-b border-[color:var(--lp-border-soft)] py-4 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                <dt className="t-body text-[color:var(--lp-ink-secondary)]">{k}</dt>
-                <dd className="t-body font-semibold text-[color:var(--lp-ink)] sm:text-right">{v}</dd>
-              </div>
-            ))}
-          </dl>
+
+        <div
+          key={l.id}
+          id="katalog-panel"
+          role="tabpanel"
+          aria-labelledby={`katalog-tab-${l.id}`}
+          className="appear grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+        >
+          <div className="flex flex-col gap-6 rounded-2xl border border-asis-blue-deep bg-gradient-to-br from-asis-blue-deep to-asis-blue p-6 text-white sm:p-8">
+            <h3 className="text-sm font-medium text-white/80">{l.title}</h3>
+            <p className="flex flex-col gap-1">
+              <span className="text-xs text-white/70">Mulai</span>
+              <span className="tabular text-[2.5rem] font-semibold leading-none tracking-tight sm:text-5xl">
+                {amount}
+                {unit && <span className="ml-2 text-sm font-normal tracking-normal text-white/80">/ {unit}</span>}
+              </span>
+            </p>
+            <p className="flex items-center gap-2 text-sm text-white/80">
+              <Check size={16} aria-hidden className="shrink-0 text-asis-yellow" />
+              {l.wholesale ?? wholesaleNote}
+            </p>
+            <WaButton arrow tone="light" message={`Halo, saya mau tanya ${l.title}. Ukuran: `} className="mt-auto">
+              Pesan {l.title.charAt(0).toLowerCase() + l.title.slice(1)}
+            </WaButton>
+          </div>
+          <div className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8">
+            <p className="text-sm font-medium text-zinc-700">{l.packageLabel ?? "Isi paket"}</p>
+            <dl className="mt-2 flex flex-col">
+              {l.package.map(([k, v]) => (
+                <div key={k} className="flex flex-col gap-0.5 border-b border-zinc-100 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                  <dt className="flex items-center gap-2 text-sm text-zinc-500">
+                    <Check size={16} aria-hidden className="shrink-0 text-asis-blue" />
+                    {k}
+                  </dt>
+                  <dd className="pl-6 text-sm font-medium text-zinc-800 sm:pl-0 sm:text-right">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
       </div>
     </section>
@@ -268,42 +385,39 @@ function SizeGuide() {
   const [id, setId] = useState("sd");
   const g = sizeGuides.find((x) => x.id === id);
   return (
-    <section id="panduan-ukuran" aria-labelledby="ukuran-title" className={cx("grid gap-12 py-20 lg:grid-cols-[360px_1fr] lg:gap-24 lg:py-[120px]", pad)}>
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-3">
-          <h2 id="ukuran-title" className="t-h2 text-[color:var(--lp-ink)] [text-wrap:balance]">
-            Cari ukuran dari tinggi badan anak.
-          </h2>
-          <p className="t-body-lg text-[color:var(--lp-ink-secondary)] [text-wrap:pretty]">
-            Seragam pramuka memakai nomor yang sama. Belum yakin? Kirim tinggi badan dan ukuran seragam lama lewat WhatsApp, kami bantu pilihkan.
-          </p>
-        </div>
-        <WaButton message={`Halo, saya mau tanya ukuran ${g.title.toLowerCase()}. Tinggi badan anak:  cm`}>Tanya ukuran</WaButton>
-      </div>
-      <div className="flex min-w-0 flex-col gap-4" data-reveal>
-        <Tabs items={sizeGuides} value={id} onChange={setId} label="Tabel ukuran" idPrefix="ukuran" variant="level" />
-        <div id="ukuran-panel" role="tabpanel" aria-labelledby={`ukuran-tab-${g.id}`} className="overflow-x-auto rounded-xl border border-[color:var(--lp-border)] bg-[color:var(--lp-surface)]">
+    <section id="panduan-ukuran" aria-labelledby="ukuran-title" className={section}>
+      <SectionIntro
+        label="Panduan ukuran"
+        id="ukuran-title"
+        accent="tinggi badan anak."
+        lead="Seragam pramuka memakai nomor yang sama. Belum yakin? Kirim tinggi badan dan ukuran seragam lama lewat WhatsApp, kami bantu pilihkan."
+      >
+        Cari ukuran dari
+      </SectionIntro>
+      <div className="mx-auto flex max-w-3xl min-w-0 flex-col items-center gap-6" data-reveal>
+        <Tabs items={sizeGuides} value={id} onChange={setId} label="Tabel ukuran" idPrefix="ukuran" />
+        <div id="ukuran-panel" role="tabpanel" aria-labelledby={`ukuran-tab-${g.id}`} className="w-full overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
           <table className="w-full text-left">
             <caption className="sr-only">{g.caption}</caption>
-            <thead className="bg-[color:var(--lp-muted)]">
+            <thead className="bg-zinc-50">
               <tr>
                 {g.columns.map((c) => (
-                  <th key={c} scope="col" className="px-3 py-3 t-label text-[color:var(--lp-ink-secondary)] sm:px-5">
+                  <th key={c} scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-medium uppercase tracking-wide text-zinc-500 sm:px-6">
                     {c}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody className="tabular">
-              {g.rows.map((row, i) => (
-                <tr key={row[0]} className={cx("border-t border-[color:var(--lp-border-soft)]", i % 2 === 1 && "bg-[color:var(--lp-row-alt)]")}>
+              {g.rows.map((row) => (
+                <tr key={row[0]} className="border-t border-zinc-100 transition-colors hover:bg-asis-blue-soft/60">
                   {row.map((cell, j) =>
                     j === 0 ? (
-                      <th key={j} scope="row" className="whitespace-nowrap px-3 py-3.5 t-body font-semibold text-[color:var(--lp-ink)] sm:px-5">
+                      <th key={j} scope="row" className="whitespace-nowrap px-4 py-3.5 text-sm font-semibold text-zinc-800 sm:px-6">
                         {cell}
                       </th>
                     ) : (
-                      <td key={j} className="whitespace-nowrap px-3 py-3.5 t-body text-[color:var(--lp-ink)] sm:px-5">
+                      <td key={j} className="whitespace-nowrap px-4 py-3.5 text-sm text-zinc-600 sm:px-6">
                         {cell}
                       </td>
                     ),
@@ -314,11 +428,14 @@ function SizeGuide() {
           </table>
         </div>
         {g.columns.length > 3 && (
-          <p className="inline-flex items-center gap-1.5 t-small text-[color:var(--lp-ink-muted)] sm:hidden">
+          <p className="inline-flex items-center gap-1.5 self-start text-xs text-zinc-400 sm:hidden">
             Geser tabel ke samping untuk melihat semua kolom
             <ArrowRight size={14} aria-hidden />
           </p>
         )}
+        <WaButton arrow message={`Halo, saya mau tanya ukuran ${g.title.toLowerCase()}. Tinggi badan anak:  cm`}>
+          Tanya ukuran
+        </WaButton>
       </div>
     </section>
   );
@@ -326,29 +443,32 @@ function SizeGuide() {
 
 function Wholesale() {
   return (
-    <section id="grosir" aria-labelledby="grosir-title" className={cx("flex flex-col gap-6 bg-[color:var(--lp-wholesale)] py-14 lg:flex-row lg:py-20", pad)}>
-      <img
-        src={unsplash(wholesalePhoto.id, 1200, 760)}
-        alt={wholesalePhoto.alt}
-        loading="lazy"
-        className="aspect-[600/377] w-full rounded-[14px] object-cover lg:w-[600px] lg:shrink-0"
-        data-reveal
-      />
-      <div className="flex flex-1 flex-col gap-5 rounded-[14px] bg-[color:var(--lp-surface)] p-6 sm:p-8" data-reveal>
-        <h2 id="grosir-title" className="t-h2 text-[color:var(--lp-ink)] [text-wrap:balance]">
-          Harga khusus untuk pesanan sekolah.
-        </h2>
-        <ul className="flex flex-col gap-2">
-          {wholesalePoints.map((p) => (
-            <li key={p} className="flex items-center gap-2 t-body text-[color:var(--lp-ink-secondary)]">
-              <Check size={16} aria-hidden className="shrink-0 text-[color:var(--lp-wholesale)]" />
-              {p}
-            </li>
-          ))}
-        </ul>
-        <WaButton tone="green" message="Halo, saya dari sekolah [nama sekolah], mau pesan seragam grosir. Daftar ukuran dan jumlah: ">
-          Kirim daftar ukuran
-        </WaButton>
+    <section id="grosir" aria-labelledby="grosir-title" className={section}>
+      <div className="mx-auto grid max-w-6xl overflow-hidden rounded-3xl border border-asis-red-dark bg-gradient-to-br from-asis-red-dark to-asis-red lg:grid-cols-2">
+        <img
+          src={unsplash(wholesalePhoto.id, 1200, 760)}
+          alt={wholesalePhoto.alt}
+          loading="lazy"
+          className="aspect-[600/377] size-full object-cover lg:aspect-auto"
+          data-reveal
+        />
+        <div className="flex flex-col items-start gap-6 p-6 sm:p-10 lg:p-14" data-reveal>
+          <p className="inline-flex items-center rounded-full border border-white/30 px-4 py-1.5 text-sm uppercase tracking-wide text-white">Grosir sekolah</p>
+          <h2 id="grosir-title" className="text-3xl font-medium leading-tight tracking-tight text-white [text-wrap:balance] md:text-4xl">
+            Harga khusus untuk <span className="bg-[linear-gradient(transparent_86%,theme(colors.asis.yellow)_86%)]">pesanan sekolah.</span>
+          </h2>
+          <ul className="flex flex-col gap-4">
+            {wholesalePoints.map((p) => (
+              <li key={p} className="flex items-center gap-2 text-sm text-white">
+                <Check size={16} aria-hidden className="shrink-0 text-white" />
+                {p}
+              </li>
+            ))}
+          </ul>
+          <WaButton arrow tone="light" message="Halo, saya dari sekolah [nama sekolah], mau pesan seragam grosir. Daftar ukuran dan jumlah: ">
+            Kirim daftar ukuran
+          </WaButton>
+        </div>
       </div>
     </section>
   );
@@ -356,77 +476,77 @@ function Wholesale() {
 
 function HowToOrder() {
   return (
-    <section id="cara-pesan" aria-labelledby="cara-title" className={cx("grid gap-12 pb-10 pt-20 lg:grid-cols-[600px_1fr] lg:pb-16 lg:pt-32", pad)}>
-      <div className="flex flex-col gap-5 lg:pr-20">
-        <h2 id="cara-title" className="t-h2 text-[color:var(--lp-ink)]">
-          Pesan dalam tiga langkah.
-          <span className="block text-[color:var(--lp-ink-muted)]">Tanpa perlu datang dulu.</span>
-        </h2>
-        <p className="t-body-lg text-[color:var(--lp-ink-secondary)]">Kirim pesan, kami balas dengan stok dan total harga.</p>
+    <section id="cara-pesan" aria-labelledby="cara-title" className={section}>
+      <SectionIntro label="Cara pesan" id="cara-title" accent="Tanpa perlu datang dulu." lead="Kirim pesan, kami balas dengan stok dan total harga.">
+        Pesan dalam tiga langkah.
+      </SectionIntro>
+      <div className="relative mx-auto max-w-5xl">
+        <div aria-hidden className="pointer-events-none absolute left-[16.66%] right-[16.66%] top-5 hidden border-t border-dashed border-asis-blue-line md:block" />
+        <ol className="grid grid-cols-1 gap-12 md:grid-cols-3 md:gap-14 lg:gap-16">
+          {steps.map(([title, desc], i) => (
+            <li key={title} data-reveal style={{ "--reveal-delay": `${i * 80}ms` }} className="group flex flex-col items-center text-center">
+              <span
+                aria-hidden
+                className="tabular relative z-10 mb-5 grid size-10 place-items-center rounded-full bg-asis-blue-soft text-sm font-semibold text-asis-blue ring-8 ring-white transition-transform duration-300 motion-safe:group-hover:scale-110"
+              >
+                {i + 1}
+              </span>
+              <h3 className="mb-2.5 text-base font-medium tracking-tight text-zinc-800">
+                <span className="sr-only">Langkah {i + 1}: </span>
+                {title}
+              </h3>
+              <p className="max-w-[280px] text-sm leading-relaxed text-zinc-500 [text-wrap:pretty]">{desc}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="mt-12 flex justify-center">
         <WaButton message="Halo, saya mau pesan seragam.">Mulai chat</WaButton>
       </div>
-      <ol className="flex max-w-[520px] flex-col">
-        {steps.map(([title, desc], i) => {
-          const last = i === steps.length - 1;
-          return (
-            <li key={title} className="grid grid-cols-[14px_1fr] gap-7" data-reveal style={{ "--reveal-delay": `${i * 80}ms` }}>
-              <div aria-hidden className="flex flex-col items-center">
-                <span className={cx("h-7 w-0.5", i === 0 ? "bg-transparent" : "bg-[color:var(--lp-step)]")} />
-                <span className={cx("size-3.5 shrink-0 rounded-full border-2 border-[color:var(--lp-step)]", last ? "bg-[color:var(--lp-surface)]" : "bg-[color:var(--lp-step)]")} />
-                {!last && <span className={cx("w-0.5 flex-1", i === 0 ? "bg-[color:var(--lp-step)]" : "bg-[color:var(--lp-border)]")} />}
-              </div>
-              <div className={cx("pb-10", last && "pb-0")}>
-                <div className="flex flex-col gap-1.5 rounded-[14px] border border-[color:var(--lp-border)] bg-[color:var(--lp-surface)] px-6 py-[22px]">
-                  <p className="tabular t-label text-[color:var(--lp-step)]">Langkah {i + 1}</p>
-                  <h3 className="t-h3 text-[color:var(--lp-ink)]">{title}</h3>
-                  <p className="t-body text-[color:var(--lp-ink-secondary)] [text-wrap:pretty]">{desc}</p>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
     </section>
   );
 }
 
 function AboutLocation() {
   return (
-    <section id="lokasi" aria-labelledby="lokasi-title" className={cx("grid gap-12 py-10 lg:grid-cols-[440px_1fr] lg:gap-20 lg:py-16", pad)}>
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col gap-3">
-          <h2 id="lokasi-title" className="t-h2 text-[color:var(--lp-ink)] [text-wrap:balance]">
-            Satu toko untuk semua jenjang.
-          </h2>
-          <p className="t-body-lg text-[color:var(--lp-ink-secondary)] [text-wrap:pretty]">
-            Seragam SD sampai SMA/SMK, pramuka, dan atribut ada di sini. Cukup sekali datang, kami bantu pilih ukurannya.
-          </p>
-        </div>
-
-        <dl className="flex flex-col gap-5">
-          {[
-            [MapPin, "Alamat", STORE.address],
-            [Clock, "Jam buka", `${STORE.hours} · ${STORE.hoursNote}`],
-          ].map(([Icon, k, v]) => (
-            <div key={k} className="flex gap-3">
-              <Icon size={20} aria-hidden className="mt-0.5 shrink-0 text-[color:var(--lp-ink-secondary)]" />
-              <div className="flex flex-col gap-0.5">
-                <dt className="t-small text-[color:var(--lp-ink-muted)]">{k}</dt>
-                <dd className="t-body text-[color:var(--lp-ink)]">{v}</dd>
+    <section id="lokasi" aria-labelledby="lokasi-title" className={section}>
+      <SectionIntro
+        label="Lokasi"
+        id="lokasi-title"
+        accent="semua jenjang."
+        lead="Seragam SD sampai SMA/SMK, pramuka, dan atribut ada di sini. Cukup sekali datang, kami bantu pilih ukurannya."
+      >
+        Satu toko untuk
+      </SectionIntro>
+      <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[380px_1fr]">
+        <div className="flex flex-col gap-6 rounded-2xl border border-zinc-100 bg-white p-6 sm:p-8" data-reveal>
+          <dl className="flex flex-col gap-5">
+            {[
+              [MapPin, "Alamat", STORE.address],
+              [Clock, "Jam buka", `${STORE.hours} · ${STORE.hoursNote}`],
+            ].map(([Icon, k, v]) => (
+              <div key={k} className="flex gap-3">
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-asis-blue-soft text-asis-blue">
+                  <Icon size={18} />
+                </span>
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs text-zinc-400">{k}</dt>
+                  <dd className="text-sm text-zinc-800">{v}</dd>
+                </div>
               </div>
-            </div>
-          ))}
-        </dl>
-        <div className="flex flex-wrap gap-3">
-          <a href={MAPS_URL} {...external(MAPS_URL)} className="lp-btn border border-[color:var(--lp-ink)] text-[color:var(--lp-ink)] hover:bg-[color:var(--lp-surface)]">
-            <Navigation size={18} aria-hidden />
-            Petunjuk arah
-          </a>
-          <WaButton message="Halo, saya mau tanya lokasi toko.">Chat WhatsApp</WaButton>
+            ))}
+          </dl>
+          <div className="mt-auto flex flex-wrap gap-3">
+            <OutlineLink href={MAPS_URL}>
+              <Navigation size={16} aria-hidden />
+              Petunjuk arah
+            </OutlineLink>
+            <WaButton message="Halo, saya mau tanya lokasi toko.">Chat WhatsApp</WaButton>
+          </div>
         </div>
-      </div>
-      <div className="relative min-h-[360px] overflow-hidden rounded-2xl border border-[color:var(--lp-border)] bg-[color:var(--lp-map-bg)] lg:min-h-[589px]" data-reveal>
-        <iframe title="Peta lokasi toko Amal Mulia di ITC Kebon Kelapa, Bandung" src={MAPS_EMBED} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="absolute inset-0 size-full border-0" />
+        <div className="relative min-h-[360px] overflow-hidden rounded-2xl border border-zinc-200 bg-asis-blue-soft lg:min-h-[480px]" data-reveal>
+          <iframe title="Peta lokasi toko Amal Mulia di ITC Kebon Kelapa, Bandung" src={MAPS_EMBED} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="absolute inset-0 size-full border-0" />
+        </div>
       </div>
     </section>
   );
@@ -435,32 +555,33 @@ function AboutLocation() {
 function Faq() {
   const [open, setOpen] = useState(0);
   return (
-    <section id="faq" aria-labelledby="faq-title" className={cx("grid gap-10 pb-20 pt-10 lg:grid-cols-[360px_1fr] lg:gap-24 lg:pb-32 lg:pt-16", pad)}>
-      <div className="flex flex-col gap-3">
-        <h2 id="faq-title" className="t-h2 text-[color:var(--lp-ink)] [text-wrap:balance]">
-          Pertanyaan yang sering masuk
-        </h2>
-      </div>
-      <ul className="border-t border-[color:var(--lp-border)]" data-reveal>
+    <section id="faq" aria-labelledby="faq-title" className={section}>
+      <SectionIntro label="FAQ" id="faq-title" accent="sering masuk">
+        Pertanyaan yang
+      </SectionIntro>
+      <ul className="mx-auto flex max-w-2xl flex-col gap-3.5" data-reveal>
         {faqs.map(([q, a], i) => {
           const isOpen = open === i;
           return (
-            <li key={q} className="border-b border-[color:var(--lp-border)]">
+            <li key={q}>
               <h3>
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={`faq-${i}`}
                   onClick={() => setOpen(isOpen ? null : i)}
-                  className="flex w-full items-center justify-between gap-4 py-[26px] text-left t-h3 text-[color:var(--lp-ink)]"
+                  className={cx(
+                    "flex w-full items-center justify-between gap-4 rounded-lg border p-4 text-left text-sm font-medium text-zinc-700 transition-colors",
+                    isOpen ? "border-zinc-200" : "border-zinc-100 hover:border-zinc-200",
+                  )}
                 >
                   {q}
-                  {isOpen ? <Minus size={20} aria-hidden className="shrink-0 text-[color:var(--lp-ink-secondary)]" /> : <Plus size={20} aria-hidden className="shrink-0 text-[color:var(--lp-ink-secondary)]" />}
+                  <ChevronDown size={18} aria-hidden className={cx("shrink-0 text-zinc-400 transition-transform duration-300", isOpen && "rotate-180")} />
                 </button>
               </h3>
-              <div id={`faq-${i}`} className={cx("disclosure", isOpen && "-mt-4")} data-open={isOpen} inert={!isOpen}>
+              <div id={`faq-${i}`} className="disclosure" data-open={isOpen} inert={!isOpen}>
                 <div>
-                  <p className="pb-[26px] t-body text-[color:var(--lp-ink-secondary)] [text-wrap:pretty]">{a}</p>
+                  <p className="px-4 pb-1 pt-3 text-sm leading-relaxed text-zinc-500 [text-wrap:pretty]">{a}</p>
                 </div>
               </div>
             </li>
@@ -471,61 +592,117 @@ function Faq() {
   );
 }
 
-function Footer({ onPick }) {
-  const linkCls = "-my-[5px] py-[5px] t-small text-[color:var(--lp-dark-link)] hover:text-white";
+function Cta() {
   return (
-    <footer id="kontak" className="on-dark bg-[color:var(--lp-dark)]">
-      <div className="grid grid-cols-2 gap-10 px-5 pb-14 pt-16 sm:px-10 md:grid-cols-4 lg:gap-12 lg:px-[120px]">
-        <nav aria-labelledby="f-katalog" className="flex flex-col gap-2.5">
-          <p id="f-katalog" className="t-label text-white">Katalog</p>
-          {levels.map((l) => (
-            <a key={l.id} href="#katalog" onClick={() => onPick(l.id)} className={linkCls}>
-              {l.title}
-            </a>
-          ))}
-        </nav>
-        <nav aria-labelledby="f-bantuan" className="flex flex-col gap-2.5">
-          <p id="f-bantuan" className="t-label text-white">Bantuan</p>
-          {[
-            ["Panduan ukuran", "#panduan-ukuran"],
-            ["Cara pesan", "#cara-pesan"],
-            ["Tukar ukuran", "#faq"],
-            ["FAQ", "#faq"],
-          ].map(([t, h]) => (
-            <a key={t} href={h} className={linkCls}>
-              {t}
-            </a>
-          ))}
-        </nav>
-        <address className="flex flex-col gap-2.5 not-italic">
-          <p className="t-label text-white">Toko</p>
-          <p className={linkCls}>{STORE.address}</p>
-          <p className={linkCls}>{STORE.hours}</p>
-          <a href={waLink()} {...external(waLink())} className={cx(linkCls, "tabular")}>
-            WhatsApp {WHATSAPP_DISPLAY}
-          </a>
-        </address>
-        <div className="flex flex-col gap-3">
-          <p className="t-label text-white">Ikuti kami</p>
-          {[
-            [Camera, `@${INSTAGRAM_HANDLE}`, INSTAGRAM_URL],
-            [MessageCircle, "WhatsApp", waLink()],
-          ].map(([Icon, t, h]) => (
-            <a key={t} href={h} {...external(h)} className={cx(linkCls, "inline-flex items-center gap-2")}>
-              <Icon size={16} aria-hidden className="text-white" />
-              {t}
-            </a>
-          ))}
+    <section aria-labelledby="cta-title" className="mt-28 w-full overflow-hidden px-4 sm:px-6 md:mt-36 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl border-y border-dashed border-zinc-200 px-4 sm:px-14">
+        <div className="-my-8 flex w-full flex-col items-center justify-between gap-8 border-x border-dashed border-zinc-200 bg-slate-50/50 px-4 py-14 text-center sm:-my-10 sm:px-8 sm:py-20 md:flex-row md:px-12 md:text-left">
+          <div data-reveal className="flex flex-col items-center md:items-start">
+            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-zinc-100 bg-white px-3 py-1 text-xs font-medium text-zinc-500">
+              <Clock size={14} aria-hidden className="text-asis-blue" />
+              {STORE.hours}
+            </p>
+            <h2 id="cta-title" className="max-w-lg text-3xl font-medium leading-tight tracking-tight text-zinc-800 [text-wrap:balance] md:text-4xl">
+              Siapkan seragam sebelum <span className="text-asis-blue">antrean tahun ajaran baru.</span>
+            </h2>
+          </div>
+          <div data-reveal className="flex shrink-0 flex-col items-center gap-3 md:items-end">
+            <WaButton arrow message="Halo, saya mau pesan seragam untuk tahun ajaran baru.">
+              Pesan lewat WhatsApp
+            </WaButton>
+            <span className="text-xs text-zinc-400">Dibalas di jam buka toko</span>
+          </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-[color:var(--lp-dark-border)] px-5 py-[18px] t-small">
-        <span className="t-h3 text-white">Amal Mulia</span>
-        <span aria-hidden className="text-[color:var(--lp-dark-sep)]">|</span>
-        <Link to="/login" className="text-[color:var(--lp-dark-link)] hover:text-white">
-          Masuk staf
-        </Link>
-        <span aria-hidden className="text-[color:var(--lp-dark-sep)]">|</span>
-        <span className="text-[color:var(--lp-dark-faint)]">© 2026 Amal Mulia Family</span>
+    </section>
+  );
+}
+
+function Footer({ onPick }) {
+  const linkCls = "text-xs text-zinc-500 transition-colors hover:text-zinc-800";
+  const headCls = "mb-4 text-xs font-medium uppercase text-zinc-800";
+  return (
+    <footer id="kontak" className="mt-2 w-full bg-slate-50/50 px-4 pb-4 pt-12 sm:px-6 md:mt-36 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+        <div className="flex flex-col justify-between gap-12 lg:flex-row lg:gap-16">
+          <div className="flex max-w-sm flex-col items-start">
+            <Link to="/" aria-label="Asis Amal Mulia Family, beranda" className="mb-4">
+              <Logo />
+            </Link>
+            <p className="text-xs leading-relaxed text-zinc-500">
+              Seragam SD sampai SMA/SMK, pramuka, dan atribut sekolah. Eceran maupun grosir, di ITC Kebon Kelapa, Bandung.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 sm:gap-12">
+            <nav aria-labelledby="f-katalog">
+              <p id="f-katalog" className={headCls}>
+                Katalog
+              </p>
+              <ul className="space-y-3">
+                {levels.map((l) => (
+                  <li key={l.id}>
+                    <a href="#katalog" onClick={() => onPick(l.id)} className={linkCls}>
+                      {l.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <nav aria-labelledby="f-bantuan">
+              <p id="f-bantuan" className={headCls}>
+                Bantuan
+              </p>
+              <ul className="space-y-3">
+                {[
+                  ["Panduan ukuran", "#panduan-ukuran"],
+                  ["Cara pesan", "#cara-pesan"],
+                  ["Tukar ukuran", "#faq"],
+                  ["FAQ", "#faq"],
+                ].map(([t, h]) => (
+                  <li key={t}>
+                    <a href={h} className={linkCls}>
+                      {t}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <address className="not-italic">
+              <p className={headCls}>Toko</p>
+              <ul className="space-y-3">
+                <li className="text-xs leading-relaxed text-zinc-500">{STORE.address}</li>
+                <li className="text-xs text-zinc-500">{STORE.hours}</li>
+                <li>
+                  <a href={waLink()} {...external(waLink())} className={cx(linkCls, "tabular")}>
+                    WhatsApp {WHATSAPP_DISPLAY}
+                  </a>
+                </li>
+              </ul>
+            </address>
+            <div>
+              <p className={headCls}>Ikuti kami</p>
+              <ul className="space-y-3">
+                {[
+                  [Camera, `@${INSTAGRAM_HANDLE}`, INSTAGRAM_URL],
+                  [MessageCircle, "WhatsApp", waLink()],
+                ].map(([Icon, t, h]) => (
+                  <li key={t}>
+                    <a href={h} {...external(h)} className={cx(linkCls, "inline-flex items-center gap-2")}>
+                      <Icon size={14} aria-hidden className="text-asis-blue" />
+                      {t}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div className="mt-12 flex flex-col items-center justify-between gap-2 border-t border-zinc-100 pt-4 text-xs text-zinc-500 sm:flex-row">
+          <p>© 2026 Amal Mulia Family. Semua hak dilindungi.</p>
+          <Link to="/login" className="transition-colors hover:text-zinc-800">
+            Masuk staf
+          </Link>
+        </div>
       </div>
     </footer>
   );
@@ -557,29 +734,11 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="landing pb-20 md:pb-0">
-      <a href="#konten" className="sr-only z-50 rounded-md bg-[color:var(--lp-action)] px-3 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-3">
+    <div className="landing bg-white pb-20 font-sans text-zinc-800 antialiased md:pb-0">
+      <a href="#konten" className="sr-only z-[60] rounded-full bg-asis-blue px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-3">
         Lewati ke konten
       </a>
-      <header className={cx("flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-5 lg:py-6", pad)}>
-        <Link to="/" className="text-[1.25rem] font-extrabold leading-tight text-[color:var(--lp-ink)]">
-          Amal Mulia
-        </Link>
-        <nav aria-label="Menu" className="order-last -mx-5 w-[calc(100%+2.5rem)] overflow-x-auto px-5 [scrollbar-width:none] lg:order-none lg:mx-0 lg:w-auto lg:px-0">
-          <ul className="flex gap-6 lg:gap-7">
-            {navLinks.map(([label, href]) => (
-              <li key={href}>
-                <a href={href} className="link-hover -my-3 inline-block whitespace-nowrap py-3 text-base font-medium text-[color:var(--lp-ink-secondary)] hover:text-[color:var(--lp-ink)]">
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <WaButton message="Halo, saya mau tanya seragam sekolah." className="hidden px-4 py-2.5 md:inline-flex">
-          Chat WhatsApp
-        </WaButton>
-      </header>
+      <Header />
 
       <main id="konten">
         <Hero />
@@ -589,25 +748,18 @@ export default function Landing() {
         <HowToOrder />
         <AboutLocation />
         <Faq />
-        <section aria-labelledby="cta-title" className={cx("on-dark flex flex-col items-center gap-6 bg-[color:var(--lp-dark)] py-16 text-center lg:py-24", pad)}>
-          <h2 id="cta-title" className="max-w-[760px] t-h2 text-[color:var(--lp-dark-text)] [text-wrap:balance]">
-            Siapkan seragam sebelum antrean tahun ajaran baru.
-          </h2>
-          <WaButton tone="light" message="Halo, saya mau pesan seragam untuk tahun ajaran baru.">
-            Pesan lewat WhatsApp
-          </WaButton>
-        </section>
+        <Cta />
       </main>
 
       <Footer onPick={setLevel} />
 
       {/* Mobile: WhatsApp stays one tap away. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-[color:var(--lp-border)] bg-[color:var(--lp-surface)] px-5 py-3 md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-zinc-100 bg-white/95 px-4 py-3 backdrop-blur-md md:hidden">
         <p className="flex flex-1 flex-col leading-tight">
-          <span className="text-base font-semibold text-[color:var(--lp-ink)]">Tanya stok dan ukuran</span>
-          <span className="t-small text-[color:var(--lp-ink-muted)]">Dibalas di jam buka toko</span>
+          <span className="text-sm font-semibold text-zinc-800">Tanya stok dan ukuran</span>
+          <span className="text-xs text-zinc-400">Dibalas di jam buka toko</span>
         </p>
-        <WaButton message="Halo, saya mau tanya stok dan ukuran seragam." className="px-4 py-3">
+        <WaButton message="Halo, saya mau tanya stok dan ukuran seragam." className="px-5">
           WhatsApp
         </WaButton>
       </div>
