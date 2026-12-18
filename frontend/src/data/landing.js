@@ -1,14 +1,18 @@
 // Content for the public landing page. The shop owner can edit text, prices and sizes here.
 //
-// Photos: temporary free photos from Unsplash (unsplash.com/license, no attribution required).
-// TODO owner: replace each with a real photo of the store and its uniforms, same aspect ratio.
+// Photos: `src` is the shop's own photo in public/images; `id` is a temporary free photo from
+// Unsplash (unsplash.com/license, no attribution required).
+// TODO owner: replace the remaining Unsplash photos (atribut, grosir) with the shop's own.
 
 export const unsplash = (id, w, h) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&h=${h}&q=75`;
 
 export const heroPhoto = {
-  id: "1678517098327-ae5a2b07c410",
-  alt: "Deretan kemeja putih seragam tergantung di rak toko",
+  src: "/images/seragam-semua-jenjang.webp",
+  alt: "Enam murid memakai seragam SD, SMP, SMA, pramuka, dan pakaian adat sambil membaca buku bersama",
 };
+
+// Photo URL for either kind of photo; w and h only size the Unsplash ones.
+export const photoSrc = (photo, w, h) => photo.src ?? unsplash(photo.id, w, h);
 
 export const wholesalePhoto = {
   id: "1580981440054-9dbd7d830a6b",
@@ -23,7 +27,7 @@ export const levels = [
     title: "Seragam SD",
     color: "var(--level-sd)",
     tint: "rgb(178 58 46 / 0.08)",
-    photo: { id: "1665664660924-255a6167f498", alt: "Barisan murid SD memakai kemeja putih, celana dan rok merah, serta topi merah" },
+    photo: { src: "/images/seragam-sd.webp", alt: "Dua murid SD memakai kemeja putih, dasi merah, serta celana dan rok merah" },
     package: [
       ["Kemeja", "Putih, lengan pendek/panjang"],
       ["Bawahan", "Celana / rok merah"],
@@ -37,8 +41,7 @@ export const levels = [
     title: "Seragam SMP",
     color: "var(--level-smp)",
     tint: "rgb(36 54 95 / 0.07)",
-    // TODO owner: stand-in photo; the real SMP uniform is a white shirt with a navy bottom.
-    photo: { id: "1746106360686-aa1535588c01", alt: "Empat siswi memakai atasan biru dan rok putih berdiri di jalan" },
+    photo: { src: "/images/seragam-smp.webp", alt: "Dua murid SMP memakai kemeja putih, dasi biru tua, serta celana dan rok biru tua" },
     package: [
       ["Kemeja", "Putih, lengan pendek/panjang"],
       ["Bawahan", "Celana / rok biru"],
@@ -52,7 +55,7 @@ export const levels = [
     title: "Seragam SMA/SMK",
     color: "var(--level-sma)",
     tint: "rgb(107 111 115 / 0.09)",
-    photo: { id: "1791704118407-27676ad4682d", alt: "Siswi memakai kemeja putih dan dasi abu-abu di halaman sekolah" },
+    photo: { src: "/images/seragam-sma.webp", alt: "Dua murid SMA memakai kemeja putih berbadge OSIS, serta celana dan rok abu-abu" },
     package: [
       ["Kemeja", "Putih, lengan pendek/panjang"],
       ["Bawahan", "Celana / rok abu-abu"],
@@ -66,7 +69,7 @@ export const levels = [
     title: "Pramuka",
     color: "var(--level-pramuka)",
     tint: "rgb(91 70 48 / 0.08)",
-    photo: { id: "1619973516465-da5fecfad5f3", alt: "Barisan siswa memakai seragam pramuka cokelat dengan hasduk" },
+    photo: { src: "/images/seragam-pramuka.webp", alt: "Dua murid memakai seragam pramuka cokelat lengkap dengan hasduk merah putih" },
     package: [
       ["Set", "Siaga dan penggalang"],
       ["Pelengkap", "Hasduk, ring, topi"],
