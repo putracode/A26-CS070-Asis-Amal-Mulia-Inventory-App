@@ -1,0 +1,104 @@
+no_uji,jenis_uji,sku_code,min_stock,order_up_to,stok_awal_sku,masuk,keluar,saldo_diharapkan,saldo_aktual,selisih,status_stok,saran_pesan,hasil
+TX-001,ACAK_JUAL,SKU-0040,1,2,6,0,5,1,1,0,MENIPIS,1,Lulus
+TX-002,ACAK_JUAL,SKU-0271,1,2,14,0,4,10,10,0,AMAN,Belum perlu dipesan,Lulus
+TX-003,ACAK_MASUK,SKU-0244,2,3,8,5,0,13,13,0,AMAN,Belum perlu dipesan,Lulus
+TX-004,ACAK_JUAL,SKU-0032,1,2,8,0,1,7,7,0,AMAN,Belum perlu dipesan,Lulus
+TX-005,ACAK_JUAL,SKU-0238,1,2,6,0,3,3,3,0,AMAN,Belum perlu dipesan,Lulus
+TX-006,ACAK_JUAL,SKU-0398,6,8,4,0,4,0,0,0,KRITIS,8,Lulus
+TX-007,ACAK_JUAL,SKU-0372,1,2,3,0,1,2,2,0,AMAN,Belum perlu dipesan,Lulus
+TX-008,ACAK_JUAL,SKU-0329,4,6,14,0,4,10,10,0,AMAN,Belum perlu dipesan,Lulus
+TX-009,ACAK_JUAL,SKU-0296,1,2,4,0,2,2,2,0,AMAN,Belum perlu dipesan,Lulus
+TX-010,ACAK_MASUK,SKU-0311,2,3,4,3,0,7,7,0,AMAN,Belum perlu dipesan,Lulus
+TX-011,ACAK_JUAL,SKU-0225,3,4,7,0,5,2,2,0,MENIPIS,2,Lulus
+TX-012,ACAK_JUAL,SKU-0356,2,3,24,0,5,19,19,0,AMAN,Belum perlu dipesan,Lulus
+TX-013,ACAK_JUAL,SKU-0387,1,2,2,0,1,1,1,0,MENIPIS,1,Lulus
+TX-014,ACAK_JUAL,SKU-0054,4,5,10,0,5,5,5,0,AMAN,Belum perlu dipesan,Lulus
+TX-015,ACAK_JUAL,SKU-0111,1,2,7,0,4,3,3,0,AMAN,Belum perlu dipesan,Lulus
+TX-016,ACAK_JUAL,SKU-0053,2,3,12,0,1,11,11,0,AMAN,Belum perlu dipesan,Lulus
+TX-017,ACAK_JUAL,SKU-0023,2,3,6,0,4,2,2,0,MENIPIS,1,Lulus
+TX-018,ACAK_MASUK,SKU-0313,1,2,5,12,0,17,17,0,AMAN,Belum perlu dipesan,Lulus
+TX-019,ACAK_MASUK,SKU-0192,1,2,9,1,0,10,10,0,AMAN,Belum perlu dipesan,Lulus
+TX-020,ACAK_MASUK,SKU-0181,1,2,1,7,0,8,8,0,AMAN,Belum perlu dipesan,Lulus
+TX-021,ACAK_MASUK,SKU-0228,1,2,6,8,0,14,14,0,AMAN,Belum perlu dipesan,Lulus
+TX-022,ACAK_JUAL,SKU-0229,1,2,8,0,2,6,6,0,AMAN,Belum perlu dipesan,Lulus
+TX-023,ACAK_JUAL,SKU-0274,2,3,7,0,1,6,6,0,AMAN,Belum perlu dipesan,Lulus
+TX-024,ACAK_MASUK,SKU-0203,1,2,6,3,0,9,9,0,AMAN,Belum perlu dipesan,Lulus
+TX-025,ACAK_MASUK,SKU-0361,1,2,2,8,0,10,10,0,AMAN,Belum perlu dipesan,Lulus
+TX-026,ACAK_JUAL,SKU-0073,4,5,6,0,5,1,1,0,KRITIS,4,Lulus
+TX-027,ACAK_JUAL,SKU-0261,2,3,2,0,2,0,0,0,KRITIS,3,Lulus
+TX-028,ACAK_MASUK,SKU-0138,1,2,5,9,0,14,14,0,AMAN,Belum perlu dipesan,Lulus
+TX-029,ACAK_MASUK,SKU-0335,1,2,2,12,0,14,14,0,AMAN,Belum perlu dipesan,Lulus
+TX-030,ACAK_MASUK,SKU-0091,2,3,10,5,0,15,15,0,AMAN,Belum perlu dipesan,Lulus
+TX-031,ACAK_JUAL,SKU-0115,2,3,4,0,4,0,0,0,KRITIS,3,Lulus
+TX-032,ACAK_MASUK,SKU-0241,2,3,5,3,0,8,8,0,AMAN,Belum perlu dipesan,Lulus
+TX-033,ACAK_JUAL,SKU-0104,3,4,6,0,5,1,1,0,KRITIS,3,Lulus
+TX-034,ACAK_JUAL,SKU-0253,1,2,2,0,2,0,0,0,KRITIS,2,Lulus
+TX-035,ACAK_MASUK,SKU-0061,2,3,6,10,0,16,16,0,AMAN,Belum perlu dipesan,Lulus
+TX-036,ACAK_JUAL,SKU-0061,2,3,6,0,2,14,14,0,AMAN,Belum perlu dipesan,Lulus
+TX-037,ACAK_JUAL,SKU-0293,1,2,3,0,2,1,1,0,MENIPIS,1,Lulus
+TX-038,ACAK_MASUK,SKU-0390,1,2,6,10,0,16,16,0,AMAN,Belum perlu dipesan,Lulus
+TX-039,ACAK_JUAL,SKU-0107,2,3,5,0,1,4,4,0,AMAN,Belum perlu dipesan,Lulus
+TX-040,ACAK_MASUK,SKU-0304,1,2,4,4,0,8,8,0,AMAN,Belum perlu dipesan,Lulus
+TX-041,ACAK_MASUK,SKU-0315,1,2,3,10,0,13,13,0,AMAN,Belum perlu dipesan,Lulus
+TX-042,ACAK_JUAL,SKU-0374,1,2,12,0,5,7,7,0,AMAN,Belum perlu dipesan,Lulus
+TX-043,ACAK_MASUK,SKU-0244,2,3,8,8,0,21,21,0,AMAN,Belum perlu dipesan,Lulus
+TX-044,ACAK_JUAL,SKU-0102,2,3,4,0,3,1,1,0,KRITIS,2,Lulus
+TX-045,ACAK_MASUK,SKU-0359,1,2,5,10,0,15,15,0,AMAN,Belum perlu dipesan,Lulus
+TX-046,ACAK_JUAL,SKU-0376,2,3,3,0,2,1,1,0,KRITIS,2,Lulus
+TX-047,ACAK_MASUK,SKU-0319,1,2,4,3,0,7,7,0,AMAN,Belum perlu dipesan,Lulus
+TX-048,ACAK_JUAL,SKU-0375,2,3,8,0,2,6,6,0,AMAN,Belum perlu dipesan,Lulus
+TX-049,ACAK_JUAL,SKU-0370,1,2,6,0,2,4,4,0,AMAN,Belum perlu dipesan,Lulus
+TX-050,ACAK_MASUK,SKU-0110,2,3,13,11,0,24,24,0,AMAN,Belum perlu dipesan,Lulus
+TX-051,ACAK_JUAL,SKU-0236,1,2,8,0,1,7,7,0,AMAN,Belum perlu dipesan,Lulus
+TX-052,ACAK_JUAL,SKU-0183,1,2,6,0,5,1,1,0,MENIPIS,1,Lulus
+TX-053,ACAK_MASUK,SKU-0153,1,2,8,6,0,14,14,0,AMAN,Belum perlu dipesan,Lulus
+TX-054,ACAK_MASUK,SKU-0275,2,3,6,8,0,14,14,0,AMAN,Belum perlu dipesan,Lulus
+TX-055,ACAK_MASUK,SKU-0373,1,2,4,11,0,15,15,0,AMAN,Belum perlu dipesan,Lulus
+TX-056,ACAK_JUAL,SKU-0159,1,2,3,0,1,2,2,0,AMAN,Belum perlu dipesan,Lulus
+TX-057,ACAK_MASUK,SKU-0360,1,2,8,3,0,11,11,0,AMAN,Belum perlu dipesan,Lulus
+TX-058,ACAK_JUAL,SKU-0377,1,2,7,0,4,3,3,0,AMAN,Belum perlu dipesan,Lulus
+TX-059,ACAK_JUAL,SKU-0071,1,2,8,0,4,4,4,0,AMAN,Belum perlu dipesan,Lulus
+TX-060,ACAK_JUAL,SKU-0297,1,2,3,0,2,1,1,0,MENIPIS,1,Lulus
+TX-061,ACAK_JUAL,SKU-0158,1,2,5,0,2,3,3,0,AMAN,Belum perlu dipesan,Lulus
+TX-062,ACAK_JUAL,SKU-0056,1,2,7,0,5,2,2,0,AMAN,Belum perlu dipesan,Lulus
+TX-063,ACAK_JUAL,SKU-0023,2,3,6,0,1,1,1,0,KRITIS,2,Lulus
+TX-064,ACAK_MASUK,SKU-0167,1,2,4,1,0,5,5,0,AMAN,Belum perlu dipesan,Lulus
+TX-065,ACAK_JUAL,SKU-0161,2,3,12,0,2,10,10,0,AMAN,Belum perlu dipesan,Lulus
+TX-066,ACAK_JUAL,SKU-0170,1,2,1,0,1,0,0,0,KRITIS,2,Lulus
+TX-067,ACAK_JUAL,SKU-0359,1,2,5,0,4,11,11,0,AMAN,Belum perlu dipesan,Lulus
+TX-068,ACAK_JUAL,SKU-0104,3,4,6,0,1,0,0,0,KRITIS,4,Lulus
+TX-069,ACAK_JUAL,SKU-0363,2,3,4,0,4,0,0,0,KRITIS,3,Lulus
+TX-070,ACAK_JUAL,SKU-0233,2,3,6,0,2,4,4,0,AMAN,Belum perlu dipesan,Lulus
+TX-071,ACAK_JUAL,SKU-0168,1,2,4,0,1,3,3,0,AMAN,Belum perlu dipesan,Lulus
+TX-072,ACAK_JUAL,SKU-0121,2,3,11,0,3,8,8,0,AMAN,Belum perlu dipesan,Lulus
+TX-073,ACAK_JUAL,SKU-0391,1,2,6,0,2,4,4,0,AMAN,Belum perlu dipesan,Lulus
+TX-074,ACAK_JUAL,SKU-0026,1,2,2,0,1,1,1,0,MENIPIS,1,Lulus
+TX-075,ACAK_MASUK,SKU-0039,1,2,5,12,0,17,17,0,AMAN,Belum perlu dipesan,Lulus
+TX-076,ACAK_JUAL,SKU-0164,2,3,6,0,5,1,1,0,KRITIS,2,Lulus
+TX-077,ACAK_JUAL,SKU-0022,4,5,7,0,4,3,3,0,MENIPIS,2,Lulus
+TX-078,ACAK_JUAL,SKU-0148,1,2,8,0,4,4,4,0,AMAN,Belum perlu dipesan,Lulus
+TX-079,ACAK_MASUK,SKU-0039,1,2,5,8,0,25,25,0,AMAN,Belum perlu dipesan,Lulus
+TX-080,ACAK_MASUK,SKU-0040,1,2,6,1,0,2,2,0,AMAN,Belum perlu dipesan,Lulus
+TX-081,ACAK_MASUK,SKU-0085,1,2,4,6,0,10,10,0,AMAN,Belum perlu dipesan,Lulus
+TX-082,ACAK_JUAL,SKU-0119,1,2,3,0,1,2,2,0,AMAN,Belum perlu dipesan,Lulus
+TX-083,ACAK_JUAL,SKU-0171,1,2,5,0,2,3,3,0,AMAN,Belum perlu dipesan,Lulus
+TX-084,ACAK_JUAL,SKU-0009,1,2,8,0,3,5,5,0,AMAN,Belum perlu dipesan,Lulus
+TX-085,ACAK_MASUK,SKU-0093,2,3,6,1,0,7,7,0,AMAN,Belum perlu dipesan,Lulus
+TX-086,ACAK_JUAL,SKU-0357,3,4,7,0,1,6,6,0,AMAN,Belum perlu dipesan,Lulus
+TX-087,ACAK_MASUK,SKU-0174,1,2,8,5,0,13,13,0,AMAN,Belum perlu dipesan,Lulus
+TX-088,ACAK_JUAL,SKU-0238,1,2,6,0,2,1,1,0,MENIPIS,1,Lulus
+TX-089,ACAK_JUAL,SKU-0024,2,3,22,0,1,21,21,0,AMAN,Belum perlu dipesan,Lulus
+TX-090,ACAK_MASUK,SKU-0104,3,4,6,2,0,2,2,0,MENIPIS,2,Lulus
+TX-091,ACAK_JUAL,SKU-0279,1,2,10,0,1,9,9,0,AMAN,Belum perlu dipesan,Lulus
+TX-092,ACAK_JUAL,SKU-0264,3,4,6,0,2,4,4,0,AMAN,Belum perlu dipesan,Lulus
+TX-093,ACAK_MASUK,SKU-0322,1,2,1,4,0,5,5,0,AMAN,Belum perlu dipesan,Lulus
+TX-094,ACAK_MASUK,SKU-0153,1,2,8,1,0,15,15,0,AMAN,Belum perlu dipesan,Lulus
+TX-095,ACAK_JUAL,SKU-0129,2,3,5,0,1,4,4,0,AMAN,Belum perlu dipesan,Lulus
+TX-096,ACAK_JUAL,SKU-0396,1,2,8,0,1,7,7,0,AMAN,Belum perlu dipesan,Lulus
+TX-097,ACAK_MASUK,SKU-0044,1,2,4,8,0,12,12,0,AMAN,Belum perlu dipesan,Lulus
+TX-098,ACAK_JUAL,SKU-0108,3,4,3,0,2,1,1,0,KRITIS,3,Lulus
+TX-099,ACAK_MASUK,SKU-0127,2,3,8,12,0,20,20,0,AMAN,Belum perlu dipesan,Lulus
+TX-100,ACAK_MASUK,SKU-0178,1,2,6,9,0,15,15,0,AMAN,Belum perlu dipesan,Lulus
+BND-001,BATAS_STOK_NOL,SKU-0001,2,3,6,0,6,0,0,0,KRITIS,3,Lulus
+BND-002,TOLAK_STOK_NEGATIF,SKU-0001,2,3,6,0,0,0,0,0,KRITIS,3,Lulus
+BND-003,RESTOCK_PULIH_AMAN,SKU-0001,2,3,6,8,0,8,8,0,AMAN,Belum perlu dipesan,Lulus

@@ -3,7 +3,8 @@ import json
 
 def build():
     p,t,i,x,a,s,bad,split=prepare()
-    rec=s.sort_values('sku_code').drop(columns=['terjual','kelompok','full_name','retail_price','wholesale_price','min_wholesale_qty','variant_name'])
+    rec=s.sort_values('sku_code').drop(columns=['terjual','full_name','retail_price','wholesale_price','min_wholesale_qty','variant_name']).copy()
+    rec['kelompok']=rec['kelompok'].astype(str)
     items=x[['transaction_date','transaction_code','sku_code','quantity','price_type']].copy()
     items['transaction_code']=pd.factorize(items.transaction_code)[0]
     items['price_type']=items.price_type.eq('WHOLESALE').astype(int)

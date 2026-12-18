@@ -27,7 +27,7 @@ transactions.csv,customer_code,teks,kode,wajib,"UMUM atau kode mitra, terpisah d
 transactions.csv,payment_method,teks,teks,wajib,Cara pembayaran,Tunai
 transactions.csv,total_qty,bilangan bulat,unit campuran,wajib,Total kuantitas satu nota lintas satuan,1
 transactions.csv,total_amount,bilangan bulat,Rp,wajib,"Total nota, hitung sekali per transaksi",115000
-transactions.csv,notes,teks,teks opsional,opsional,Keterangan bebas yang dihilangkan dari salinan analisis,(dikosongkan)
+transactions.csv,notes,teks,teks opsional,opsional,"Keterangan barang/pesanan pada CSV handoff (8.381 baris terisi, tanpa identitas pembeli); tidak disertakan di tampilan dashboard",Pesanan grosir mitra
 train_mingguan.csv,week_start,tanggal,tanggal,wajib,Senin awal minggu YYYY-MM-DD,2023-12-18
 train_mingguan.csv,woy_sin,desimal,rasio,wajib,Sinus siklus minggu dalam tahun,-0.1416105093871293
 train_mingguan.csv,woy_cos,desimal,rasio,wajib,Kosinus siklus minggu dalam tahun,0.9899224533422392
