@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Bell, Menu, Moon, Search } from "lucide-react";
+import { Bell, Menu, Search } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import AiAssistant from "./AiAssistant";
 import SignOutDialog from "./SignOutDialog";
@@ -169,18 +169,10 @@ export default function AppLayout() {
             <Link
               to="/produk"
               aria-label="Cari produk"
-              className="hidden size-9 place-items-center rounded-md text-fg-secondary sm:grid xl:hidden"
+              className="hidden size-10 place-items-center rounded-md text-fg-secondary sm:grid xl:hidden"
             >
               <Search size={19} aria-hidden />
             </Link>
-            <button
-              type="button"
-              aria-label="Mode gelap"
-              onClick={() => toast("Mode gelap belum tersedia.", { id: "theme" })}
-              className="hidden size-9 place-items-center rounded-md text-fg-secondary sm:grid"
-            >
-              <Moon size={19} aria-hidden />
-            </button>
             <Link
               to="/produk?stok=menipis"
               aria-label={lowCount ? `Notifikasi: ${lowCount} ukuran stok menipis` : "Notifikasi: tidak ada stok menipis"}

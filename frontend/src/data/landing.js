@@ -2,7 +2,7 @@
 //
 // Photos: `src` is the shop's own photo in public/images; `id` is a temporary free photo from
 // Unsplash (unsplash.com/license, no attribution required).
-// TODO owner: replace the remaining Unsplash photos (atribut, grosir) with the shop's own.
+// TODO owner: replace the remaining Unsplash photo (grosir) with the shop's own.
 
 export const unsplash = (id, w, h) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&h=${h}&q=75`;
 
@@ -82,7 +82,7 @@ export const levels = [
     title: "Atribut & aksesoris",
     color: "var(--lp-ink-soft)",
     tint: "rgb(47 58 51 / 0.06)",
-    photo: { id: "1589756823695-278bc923f962", alt: "Dasi bermotif tergulung di atas meja kayu" },
+    photo: { src: "/images/atribut.webp", alt: "Atribut dan aksesoris seragam sekolah seperti dasi, topi, sabuk, dan kaus kaki" },
     // Sold per piece, so the catalog uses its own group label and wholesale line.
     packageLabel: "Pilihan",
     package: [

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { PackagePlus, Plus, RefreshCw, Shirt, TrendingDown, TrendingUp, TriangleAlert } from "lucide-react";
+import { ArrowRight, BarChart3, LayoutDashboard, PackagePlus, Plus, RefreshCw, TrendingDown, TrendingUp, TriangleAlert } from "lucide-react";
 import api from "../../services/api";
 import { Badge, Card, CardHeader, PageHeader } from "../../components/ui";
 import AnalysisSection from "../../components/AnalysisSection";
@@ -12,6 +12,42 @@ const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short
 function change(now, before) {
   if (!before) return null;
   return Math.round(((now - before) / before) * 100);
+}
+
+function DashboardSkeleton() {
+  return (
+    <div role="status" aria-label="Memuat ringkasan toko" className="flex flex-col gap-4">
+      <span className="sr-only">Memuat ringkasan toko…</span>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Card key={i} className="flex flex-col gap-3 p-5">
+            <div className="h-3.5 w-24 rounded bg-muted motion-safe:animate-pulse" />
+            <div className="h-8 w-32 rounded bg-muted motion-safe:animate-pulse" />
+            <div className="h-3 w-40 rounded bg-subtle motion-safe:animate-pulse" />
+          </Card>
+        ))}
+      </div>
+      <div className="flex flex-col gap-4 xl:flex-row">
+        <Card className="h-[260px] flex-1 p-5">
+          <div className="h-4 w-40 rounded bg-muted motion-safe:animate-pulse" />
+          <div className="mt-5 grid grid-cols-6 gap-2">
+            {Array.from({ length: 18 }).map((_, i) => (
+              <div key={i} className="h-9 rounded-md bg-subtle motion-safe:animate-pulse" />
+            ))}
+          </div>
+        </Card>
+        <div className="h-[260px] rounded-xl bg-fg/90 p-5 xl:w-[400px] xl:shrink-0">
+          <div className="h-3.5 w-36 rounded bg-white/15 motion-safe:animate-pulse" />
+          <div className="mt-3 h-7 w-44 rounded bg-white/20 motion-safe:animate-pulse" />
+          <div className="mt-6 flex flex-col gap-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-8 rounded bg-white/10 motion-safe:animate-pulse" />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function StatCard({ label, value, delta, sub, period = "30 hari", goodWhenUp = true }) {
@@ -92,9 +128,190 @@ function RecentTransactions({ rows }) {
   );
 }
 
+const SIZE_ORDER = ["S", "M", "L", "XL", "XXL"];
+const LEVEL_ROWS = [
+  { key: "SD", label: "SD" },
+  { key: "SMP", label: "SMP" },
+  { key: "SMA", label: "SMA/SMK" },
+  { key: "PRAMUKA", label: "Pramuka" },
+];
+
+function matchLevel(product) {
+  const raw = `${product.school_level || ""} ${product.category || ""}`.toUpperCase();
+  if (raw.includes("PRAMUKA")) return "PRAMUKA";
+  if (raw.includes("SMA") || raw.includes("SMK")) return "SMA";
+  if (raw.includes("SMP")) return "SMP";
+  if (raw.includes("SD")) return "SD";
+  return null;
+}
+
+function matrixCellTone(stock) {
+  if (stock == null) return "bg-subtle text-fg-placeholder";
+  if (stock < 10) return "border border-danger/25 bg-danger-bg text-danger";
+  if (stock < 20) return "border border-warning/25 bg-warning-bg text-warning";
+  if (stock < 50) return "bg-brand-soft text-brand-strong";
+  return "bg-brand text-fg-on-brand";
+}
+
+function StockSizeMatrix({ products }) {
+  const sizesSet = new Set();
+  const totals = new Map();
+
+  for (const p of products) {
+    const lvl = matchLevel(p);
+    const sz = String(p.size || "").trim().toUpperCase();
+    if (!lvl || !sz || sz === "ALL" || sz === "ALL SIZE") continue;
+    sizesSet.add(sz);
+    const k = `${lvl}:${sz}`;
+    totals.set(k, (totals.get(k) ?? 0) + (Number(p.current_stock) || 0));
+  }
+
+  const sizes = [...sizesSet]
+    .sort((a, b) => {
+      const ia = SIZE_ORDER.indexOf(a);
+      const ib = SIZE_ORDER.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b, "id", { numeric: true });
+    })
+    .slice(0, 8);
+
+  return (
+    <Card aria-labelledby="peta-stok" className="flex min-w-0 flex-1 flex-col">
+      <CardHeader id="peta-stok" title="Peta stok per ukuran">
+        <Link to="/produk" className="link-hover text-body-sm font-medium text-brand">
+          Semua produk
+        </Link>
+      </CardHeader>
+      {sizes.length === 0 ? (
+        <p className="px-5 py-8 text-body-sm text-fg-secondary">Belum ada data ukuran untuk dipetakan.</p>
+      ) : (
+        <div className="overflow-x-auto px-5 py-4">
+          <table className="w-full min-w-[420px] border-separate border-spacing-1.5 text-center text-small">
+            <thead>
+              <tr>
+                <th scope="col" className="w-20 text-left text-caption font-semibold text-fg-secondary">
+                  Jenjang
+                </th>
+                {sizes.map((sz) => (
+                  <th key={sz} scope="col" className="pb-1 text-caption font-semibold text-fg-secondary">
+                    {sz}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {LEVEL_ROWS.map((row) => (
+                <tr key={row.key}>
+                  <th scope="row" className="text-left text-body-sm font-medium text-fg">
+                    {row.label}
+                  </th>
+                  {sizes.map((sz) => {
+                    const val = totals.get(`${row.key}:${sz}`);
+                    return (
+                      <td key={sz}>
+                        <span
+                          title={val != null ? `${row.label} ukuran ${sz}: ${formatNumber(val)} pcs` : `${row.label} ukuran ${sz}: tidak ada varian`}
+                          className={cx(
+                            "tabular inline-flex h-9 w-full min-w-[38px] items-center justify-center rounded-md px-1.5 font-semibold",
+                            matrixCellTone(val),
+                          )}
+                        >
+                          {val != null ? formatNumber(val) : "—"}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 text-caption text-fg-secondary">
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="size-2.5 rounded-xs border border-danger/30 bg-danger-bg" />
+          &lt; 10 (kritis)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="size-2.5 rounded-xs border border-warning/30 bg-warning-bg" />
+          10–19
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="size-2.5 rounded-xs bg-brand-soft" />
+          20–49
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="size-2.5 rounded-xs bg-brand" />
+          ≥ 50
+        </span>
+      </div>
+    </Card>
+  );
+}
+
+function ForecastRestockCard({ forecast }) {
+  const recs = (forecast?.stockRecommendations ?? []).filter((r) => Number(r.recommended_order_qty) > 0).slice(0, 4);
+  const totalUnits = Number(forecast?.summary?.totalRestockUnits) || 0;
+  const peak = (forecast?.weeklyForecasts ?? forecast?.forecasts ?? []).reduce(
+    (best, cur) => ((Number(cur.predicted_units ?? cur.predicted_transactions) || 0) > (Number(best?.predicted_units ?? best?.predicted_transactions) || 0) ? cur : best),
+    null,
+  );
+
+  return (
+    <section
+      aria-labelledby="rencana-restock"
+      className="on-dark flex flex-col gap-4 rounded-xl bg-fg p-5 text-fg-on-brand xl:w-[400px] xl:shrink-0"
+    >
+      <div className="flex flex-col gap-1">
+        <p className="text-caption font-semibold uppercase tracking-[0.06em] text-brand-accent">Rekomendasi restock · 4 minggu</p>
+        <h2 id="rencana-restock" className="tabular text-heading font-bold tracking-[-0.02em] text-fg-on-brand">
+          {totalUnits > 0 ? `Siapkan ${formatNumber(totalUnits)} pcs` : "Belum ada rencana restock"}
+        </h2>
+        {peak?.week_start && (
+          <p className="text-small text-brand-tint">
+            Puncak permintaan sekitar {dateFmt.format(new Date(peak.week_start))}
+            {peak.season_phase ? ` · ${peak.season_phase}` : ""}
+          </p>
+        )}
+      </div>
+
+      {recs.length === 0 ? (
+        <p className="text-body-sm text-brand-tint">
+          Jalankan prediksi 4 minggu untuk melihat daftar ukuran prioritas yang perlu dipesan.
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-white/10">
+          {recs.map((r) => (
+            <li key={r.id || r.sku_code} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-body-sm font-semibold text-fg-on-brand">{displayName(productBase(r.full_name))}</span>
+                <span className="text-small text-brand-tint">
+                  Uk. {r.size} · stok {formatNumber(r.current_stock)} {r.unit || "pcs"}
+                </span>
+              </span>
+              <span className="tabular shrink-0 font-mono text-body-sm font-bold text-brand-accent">
+                +{formatNumber(r.recommended_order_qty)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Link
+        to="/prediksi"
+        className="mt-auto inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-surface px-4 py-2.5 text-body-sm font-semibold text-fg transition-colors hover:bg-brand-soft"
+      >
+        Lihat detail prediksi
+        <ArrowRight size={15} aria-hidden />
+      </Link>
+    </section>
+  );
+}
+
 const rank = { KRITIS: 0, MENIPIS: 1, AMAN: 2 };
 
-// Perkiraan "habis dalam N hari" dari Smart Insight, per produk (hanya barang KRITIS).
 function daysLeftByProduct(insight) {
   const map = new Map();
   for (const ins of insight?.sections?.["stok-menipis"]?.insights ?? []) {
@@ -106,8 +323,11 @@ function daysLeftByProduct(insight) {
 }
 
 function LowStock({ rows, insight }) {
-  const shown = [...rows].sort((a, b) => rank[a.alert_status] - rank[b.alert_status] || a.current_stock - b.current_stock);
+  const sorted = [...rows].sort((a, b) => rank[a.alert_status] - rank[b.alert_status] || a.current_stock - b.current_stock);
+  const topFive = sorted.slice(0, 5);
+  const remaining = Math.max(0, sorted.length - topFive.length);
   const daysLeft = daysLeftByProduct(insight);
+
   return (
     <Card aria-labelledby="stok-menipis" className="flex flex-col xl:w-[400px] xl:shrink-0">
       <CardHeader id="stok-menipis" title="Perlu dipesan">
@@ -116,44 +336,59 @@ function LowStock({ rows, insight }) {
           <span className="sr-only"> ukuran</span>
         </Badge>
       </CardHeader>
-      {shown.length === 0 ? (
+      {topFive.length === 0 ? (
         <p className="px-5 py-6 text-body-sm text-fg-secondary">Semua stok di atas stok minimum.</p>
       ) : (
-        // ±4,5 baris terlihat; baris yang terpotong menandakan daftar bisa digulir.
-        <ul
-          tabIndex={0}
-          aria-label={`Daftar ${shown.length} ukuran yang perlu dipesan`}
-          className="max-h-[290px] overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-        >
-          {shown.map((item, i) => (
-            <li key={item.id} className={cx("flex items-center gap-3 px-5 py-3", i > 0 && "border-t border-line")}>
-              <span aria-hidden className="grid size-[34px] shrink-0 place-items-center rounded-md bg-muted text-fg-secondary">
-                <Shirt size={17} />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-body-sm font-semibold text-fg">{displayName(productBase(item.full_name))}</span>
-                <span className="text-small text-fg-secondary">
-                  Uk. {item.size} · min {item.min_stock} · pesan {formatNumber(item.recommended_restock_qty)}
-                  {daysLeft.has(item.id) && (
-                    <span className="font-medium text-danger"> · habis ±{daysLeft.get(item.id)} hari</span>
-                  )}
-                </span>
-              </span>
-              <Badge tone={alertTone[item.alert_status]} className="tabular py-[3px]">
-                {item.current_stock} {item.unit}
-              </Badge>
-            </li>
-          ))}
+        <ul aria-label={`5 ukuran paling mendesak dari ${sorted.length} yang perlu dipesan`}>
+          {topFive.map((item, i) => {
+            const target = Math.max(1, (Number(item.min_stock) || 10) * 2);
+            const pct = Math.min(100, Math.max(4, Math.round(((Number(item.current_stock) || 0) / target) * 100)));
+            const isCritical = item.alert_status === "KRITIS";
+            return (
+              <li key={item.id} className={cx("flex flex-col gap-2 px-5 py-3", i > 0 && "border-t border-line")}>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate text-body-sm font-semibold text-fg">{displayName(productBase(item.full_name))}</span>
+                    <span className="text-small text-fg-secondary">
+                      Uk. {item.size} · min {item.min_stock} · pesan {formatNumber(item.recommended_restock_qty)}
+                      {daysLeft.has(item.id) && (
+                        <span className="font-medium text-danger"> · habis ±{daysLeft.get(item.id)} hari</span>
+                      )}
+                    </span>
+                  </span>
+                  <Badge tone={alertTone[item.alert_status]} className="tabular py-[3px]">
+                    {item.current_stock} {item.unit}
+                  </Badge>
+                </div>
+                <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={cx("h-full rounded-full", isCritical ? "bg-danger" : "bg-warning")}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
-      <Link to="/stok-masuk" className="link-hover border-t border-line px-5 py-3 text-body-sm font-medium text-brand">
-        Catat stok masuk
-      </Link>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 text-body-sm font-medium">
+        <Link to="/stok-masuk" className="link-hover text-brand">
+          Catat stok masuk
+        </Link>
+        {remaining > 0 && (
+          <Link to="/prediksi" className="link-hover inline-flex items-center gap-1 text-small text-fg-secondary hover:text-fg">
+            +{formatNumber(remaining)} lainnya
+            <ArrowRight size={13} aria-hidden />
+          </Link>
+        )}
+      </div>
     </Card>
   );
 }
 
 export default function Dashboard() {
+  const location = useLocation();
+  const [tab, setTab] = useState(() => (location.hash === "#analisis" ? "analisis" : "ringkasan"));
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [insight, setInsight] = useState(null);
@@ -161,13 +396,15 @@ export default function Dashboard() {
   const load = useCallback(async () => {
     const today = isoDate(0);
     const meta = (params) => api.get("/transactions", { params: { ...params, limit: 1 } }).then((r) => r.data.meta);
-    const [now, before, recent, low] = await Promise.all([
+    const [now, before, recent, low, products, forecast] = await Promise.all([
       meta({ startDate: isoDate(-29), endDate: today }),
       meta({ startDate: isoDate(-59), endDate: isoDate(-30) }),
       api.get("/transactions", { params: { limit: 6 } }).then((r) => r.data.data ?? []),
       api.get("/products/low-stock").then((r) => r.data.data ?? []),
+      api.get("/products", { params: { limit: 500 } }).then((r) => r.data.data ?? []).catch(() => []),
+      api.get("/forecasts/latest").then((r) => r.data.data ?? null).catch(() => null),
     ]);
-    return { now, before, recent, low };
+    return { now, before, recent, low, products, forecast };
   }, []);
 
   const refresh = useCallback(() => {
@@ -187,12 +424,12 @@ export default function Dashboard() {
   }, [load]);
 
   const kritis = (data?.low ?? []).filter((p) => p.alert_status === "KRITIS").length;
-  const location = useLocation();
+  const activeTab = location.hash === "#analisis" ? "analisis" : tab;
 
-  // /insight lama diarahkan ke /dasbor#analisis: gulir ke bagian Analisis setelah halaman tampil.
-  useEffect(() => {
-    if (data && location.hash === "#analisis") document.getElementById("analisis")?.scrollIntoView();
-  }, [data, location.hash]);
+  const tabs = [
+    { key: "ringkasan", label: "Ringkasan Hari Ini", icon: LayoutDashboard },
+    { key: "analisis", label: "Analisis & Smart Insight", icon: BarChart3 },
+  ];
 
   return (
     <>
@@ -207,57 +444,94 @@ export default function Dashboard() {
         </Link>
       </PageHeader>
 
-      {error ? (
-        <Card className="flex flex-col items-center gap-3 px-5 py-12 text-center">
-          <TriangleAlert size={22} aria-hidden className="text-warning" />
-          <p className="max-w-[46ch] text-pretty text-body text-fg">Ringkasan toko belum bisa dimuat. Periksa koneksi ke server, lalu coba lagi.</p>
-          <button type="button" className="btn-secondary" onClick={refresh}>
-            <RefreshCw size={15} aria-hidden />
-            Coba lagi
-          </button>
-        </Card>
-      ) : !data ? (
-        <p role="status" className="text-body-sm text-fg-secondary">
-          Memuat ringkasan toko…
-        </p>
-      ) : (
-        <>
-          <h2 className="eyebrow -mb-1">Hari ini · 30 hari terakhir</h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              label="Omzet"
-              value={compactRupiah(data.now.totalRevenue)}
-              delta={change(data.now.totalRevenue, data.before.totalRevenue)}
-              sub={`vs ${compactRupiah(data.before.totalRevenue)} 30 hari sebelumnya`}
-            />
-            <StatCard
-              label="Unit terjual"
-              value={`${formatNumber(data.now.totalItems)} pcs`}
-              delta={change(data.now.totalItems, data.before.totalItems)}
-              sub={`vs ${formatNumber(data.before.totalItems)} pcs 30 hari sebelumnya`}
-            />
-            <StatCard
-              label="Nota"
-              value={formatNumber(data.now.total)}
-              delta={change(data.now.total, data.before.total)}
-              sub={`${formatNumber(data.now.partnerCount)} nota dari mitra / sekolah`}
-            />
-            <StatCard
-              label="Perlu dipesan"
-              period="saat ini"
-              value={`${formatNumber(data.low.length)} ukuran`}
-              sub={`${formatNumber(kritis)} kritis · ${formatNumber(data.low.length - kritis)} menipis`}
-            />
-          </div>
+      <div
+        role="tablist"
+        aria-label="Bagian dasbor"
+        className="flex w-fit flex-wrap items-center gap-1 rounded-xl border border-line bg-surface p-1"
+      >
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const active = activeTab === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setTab(t.key);
+                if (location.hash) window.history.replaceState(null, "", "/dasbor");
+              }}
+              className={cx(
+                "inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-body-sm font-medium transition-colors duration-150",
+                active ? "bg-brand text-fg-on-brand" : "text-fg-secondary hover:bg-subtle hover:text-fg",
+              )}
+            >
+              <Icon size={15} aria-hidden />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
-            <RecentTransactions rows={data.recent} />
-            <LowStock rows={data.low} insight={insight} />
-          </div>
-        </>
-      )}
+      <div className={activeTab === "ringkasan" ? "flex flex-col gap-4" : "hidden"}>
+        {error ? (
+          <Card className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+            <TriangleAlert size={22} aria-hidden className="text-warning" />
+            <p className="max-w-[46ch] text-pretty text-body text-fg">Ringkasan toko belum bisa dimuat. Periksa koneksi ke server, lalu coba lagi.</p>
+            <button type="button" className="btn-secondary" onClick={refresh}>
+              <RefreshCw size={15} aria-hidden />
+              Coba lagi
+            </button>
+          </Card>
+        ) : !data ? (
+          <DashboardSkeleton />
+        ) : (
+          <>
+            <h2 className="eyebrow -mb-1">Hari ini · 30 hari terakhir</h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard
+                label="Omzet"
+                value={compactRupiah(data.now.totalRevenue)}
+                delta={change(data.now.totalRevenue, data.before.totalRevenue)}
+                sub={`vs ${compactRupiah(data.before.totalRevenue)} 30 hari sebelumnya`}
+              />
+              <StatCard
+                label="Unit terjual"
+                value={`${formatNumber(data.now.totalItems)} pcs`}
+                delta={change(data.now.totalItems, data.before.totalItems)}
+                sub={`vs ${formatNumber(data.before.totalItems)} pcs 30 hari sebelumnya`}
+              />
+              <StatCard
+                label="Nota"
+                value={formatNumber(data.now.total)}
+                delta={change(data.now.total, data.before.total)}
+                sub={`${formatNumber(data.now.partnerCount)} nota dari mitra / sekolah`}
+              />
+              <StatCard
+                label="Perlu dipesan"
+                period="saat ini"
+                value={`${formatNumber(data.low.length)} ukuran`}
+                sub={`${formatNumber(kritis)} kritis · ${formatNumber(data.low.length - kritis)} menipis`}
+              />
+            </div>
 
-      <AnalysisSection onInsight={setInsight} />
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-stretch">
+              <StockSizeMatrix products={data.products} />
+              <ForecastRestockCard forecast={data.forecast} />
+            </div>
+
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+              <RecentTransactions rows={data.recent} />
+              <LowStock rows={data.low} insight={insight} />
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className={activeTab === "analisis" ? "block" : "hidden"}>
+        <AnalysisSection onInsight={setInsight} />
+      </div>
     </>
   );
 }

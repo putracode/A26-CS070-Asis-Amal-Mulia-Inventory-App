@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import toast from "react-hot-toast";
 import {
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   CircleAlert,
   CircleCheck,
-  Download,
   LoaderCircle,
   Minus,
   Plus,
-  ReceiptText,
   RefreshCw,
   Search,
   Trash2,
@@ -20,19 +15,23 @@ import {
   X,
 } from "lucide-react";
 import api from "../../services/api";
-import { Badge, Card, CardHeader, PageHeader, Segmented } from "../../components/ui";
-import { cx, td, th } from "../../lib/ui-helpers";
+import { Badge, Card, PageHeader, Segmented } from "../../components/ui";
+import SalesTable from "../../components/SalesTable";
+import { cx } from "../../lib/ui-helpers";
 import {
   announceStockChange,
   displayName,
   fetchAllProducts,
   formatNumber,
   formatRupiah,
+  groupProducts,
+  levelFilters,
+  matchesLevel,
   productBase,
 } from "../../lib/inventory";
 
 const MAX_NOTES_LENGTH = 500;
-const PAGE_SIZE = 10;
+const FETCH_LIMIT = 500;
 
 const dateFmt = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -47,6 +46,20 @@ const PERIOD_OPTIONS = [
   { value: "30d", label: "30 hari" },
   { value: "all", label: "Semua" },
 ];
+
+const CUSTOMER_OPTIONS = [
+  { value: "umum", label: "Pembeli umum" },
+  { value: "mitra", label: "Mitra / sekolah" },
+];
+
+const CUSTOMER_FILTERS = [
+  { value: "Semua", label: "Semua pembeli" },
+  { value: "umum", label: "Pembeli umum" },
+  { value: "mitra", label: "Mitra / sekolah" },
+];
+
+// Matches backend validator: PG-01, SEK-02, etc.
+const PARTNER_CODE = /^[A-Z]{2,4}-\d{2,3}$/;
 
 function localDateIso(offsetDays = 0) {
   const d = new Date();
@@ -64,69 +77,12 @@ function formatDate(raw) {
   return dateFmt.format(d);
 }
 
-const CUSTOMER_OPTIONS = [
-  { value: "umum", label: "Pembeli umum" },
-  { value: "mitra", label: "Mitra / sekolah" },
-];
-const CUSTOMER_FILTERS = [
-  { value: "Semua", label: "Semua pembeli" },
-  { value: "umum", label: "Pembeli umum" },
-  { value: "mitra", label: "Mitra / sekolah" },
-];
-// Sama dengan validator backend: PG-01, SEK-02, dst.
-const PARTNER_CODE = /^[A-Z]{2,4}-\d{2,3}$/;
-
 const customerLabel = (code) => (!code || code === "UMUM" ? "Pembeli umum" : `Mitra ${code}`);
 
-/** Harga per baris ditentukan server dengan aturan yang sama: grosir bila qty >= min_wholesale_qty. */
+// Mirrors server pricing rule: wholesale applies when qty >= min_wholesale_qty.
 function linePrice(item, qty = item.qty) {
   const wholesale = item.wholesaleQty != null && qty >= item.wholesaleQty;
   return { wholesale, unitPrice: wholesale ? item.wholesalePrice : item.retailPrice };
-}
-
-function exportTransactionsCsv(rows) {
-  const headers = [
-    "No. Nota",
-    "Tanggal",
-    "Pembeli",
-    "Pembayaran",
-    "Jumlah (pcs)",
-    "Total (Rp)",
-    "Ada harga grosir",
-    "Barang",
-    "Pencatat",
-    "Catatan",
-  ];
-  const escapeCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const lines = [
-    headers.map(escapeCell).join(","),
-    ...rows.map((r) =>
-      [
-        r.transaction_code,
-        String(r.transaction_date || "").slice(0, 10),
-        r.customer_code,
-        r.payment_method,
-        r.total_qty ?? 0,
-        r.total_amount ?? 0,
-        r.has_wholesale ? "Ya" : "Tidak",
-        r.items_summary ?? "",
-        r.recorded_by,
-        r.notes ?? "",
-      ]
-        .map(escapeCell)
-        .join(","),
-    ),
-  ];
-
-  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `penjualan-amal-mulia-${localDateIso()}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
 }
 
 function ItemCard({ item, onQty, onRemove }) {
@@ -140,8 +96,8 @@ function ItemCard({ item, onQty, onRemove }) {
   return (
     <li
       className={cx(
-        "appear flex flex-col gap-2.5 rounded-lg border p-3 transition-[border-color] duration-150 ease-out",
-        over ? "border-danger bg-surface" : "border-line bg-surface",
+        "flex flex-col gap-2 rounded-lg border p-3 transition-[border-color] duration-150 ease-out",
+        over ? "border-danger bg-danger-bg-subtle" : "border-line bg-surface",
       )}
     >
       <div className="flex items-start gap-2.5">
@@ -153,7 +109,7 @@ function ItemCard({ item, onQty, onRemove }) {
         </div>
 
         <div
-          className={cx("flex shrink-0 items-center rounded-md border", over ? "border-danger" : "border-line")}
+          className={cx("flex shrink-0 items-center rounded-md border bg-surface", over ? "border-danger" : "border-line")}
           data-qty-of={item.id}
         >
           <button
@@ -179,7 +135,7 @@ function ItemCard({ item, onQty, onRemove }) {
             aria-invalid={over ? "true" : undefined}
             aria-describedby={over || low ? msgId : undefined}
             className={cx(
-              "tabular w-10 bg-transparent text-center text-base font-bold sm:text-body-sm",
+              "tabular w-10 bg-transparent text-center text-body-sm font-bold",
               over ? "text-danger" : "text-fg",
             )}
           />
@@ -197,7 +153,7 @@ function ItemCard({ item, onQty, onRemove }) {
           type="button"
           aria-label={`Hapus ${item.name} ukuran ${item.size} dari nota`}
           onClick={onRemove}
-          className="danger-hover -m-1 grid size-9 shrink-0 place-items-center rounded-md text-fg-secondary"
+          className="danger-hover grid size-8 shrink-0 place-items-center rounded-md text-fg-secondary"
         >
           <Trash2 size={15} aria-hidden />
         </button>
@@ -207,9 +163,9 @@ function ItemCard({ item, onQty, onRemove }) {
         <Badge tone={wholesale ? "brand" : "neutral"}>{wholesale ? "Harga grosir" : "Harga eceran"}</Badge>
         <span className="text-fg-secondary">
           {wholesale
-            ? `Beli ${formatNumber(item.wholesaleQty)} ${item.unit} atau lebih`
+            ? `≥${formatNumber(item.wholesaleQty)} ${item.unit}`
             : toWholesale != null && item.wholesalePrice < item.retailPrice
-              ? `Tambah ${formatNumber(toWholesale)} lagi untuk harga grosir ${formatRupiah(item.wholesalePrice)}`
+              ? `Tambah ${formatNumber(toWholesale)} lagi untuk grosir ${formatRupiah(item.wholesalePrice)}`
               : ""}
         </span>
         <span className="tabular ms-auto font-semibold text-fg">{formatRupiah(unitPrice * item.qty)}</span>
@@ -227,7 +183,7 @@ function ItemCard({ item, onQty, onRemove }) {
         <p id={msgId} className="flex items-center gap-1.5 text-small font-medium text-warning">
           <TriangleAlert size={14} aria-hidden className="shrink-0" />
           <span>
-            Sisa {formatNumber(left)} {item.unit} setelah transaksi (stok minimum {item.minStock}).
+            Sisa {formatNumber(left)} {item.unit} setelah transaksi (min {item.minStock}).
           </span>
         </p>
       )}
@@ -235,140 +191,391 @@ function ItemCard({ item, onQty, onRemove }) {
   );
 }
 
-function AddItem({ catalog, takenIds, loading, onAdd }) {
-  const [open, setOpen] = useState(false);
+/**
+ * Grouped product picker: shows all products (filterable by level and search)
+ * with 1-click size chips so every category is immediately reachable.
+ */
+function CatalogQuickSearch({ groups, catalogMap, takenMap, loading, onAdd }) {
   const [query, setQuery] = useState("");
-  const [pick, setPick] = useState("");
-  const searchRef = useRef(null);
-  const selectRef = useRef(null);
+  const [level, setLevel] = useState("Semua");
 
-  const available = useMemo(() => {
+  const filteredGroups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return catalog.filter((c) => {
-      if (takenIds.includes(c.id)) return false;
-      if (!q) return true;
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.sku.toLowerCase().includes(q) ||
-        c.size.toLowerCase().includes(q) ||
-        c.level.toLowerCase().includes(q)
+    return groups
+      .filter((g) => matchesLevel(g.level, level))
+      .filter(
+        (g) =>
+          !q ||
+          g.name.toLowerCase().includes(q) ||
+          g.category.toLowerCase().includes(q) ||
+          g.level.toLowerCase().includes(q) ||
+          g.skus.some((s) => s.sku.toLowerCase().includes(q) || s.size.toLowerCase() === q),
       );
-    });
-  }, [catalog, takenIds, query]);
+  }, [groups, query, level]);
 
-  const byCategory = useMemo(() => {
-    const map = new Map();
-    for (const c of available) {
-      map.set(c.category, [...(map.get(c.category) ?? []), c]);
-    }
-    return [...map];
-  }, [available]);
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[12rem] flex-1">
+          <Search
+            size={15}
+            aria-hidden
+            className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-secondary"
+          />
+          <label htmlFor="cari-barang-nota" className="sr-only">
+            Cari nama produk, jenjang, ukuran, atau SKU
+          </label>
+          <input
+            id="cari-barang-nota"
+            type="search"
+            value={query}
+            disabled={loading}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={loading ? "Memuat katalog produk…" : "Cari nama produk, ukuran, atau SKU…"}
+            autoComplete="off"
+            className="input min-h-[38px] w-full ps-9 text-body-sm text-fg"
+          />
+        </div>
+        <Segmented label="Filter jenjang" size="sm" options={levelFilters} value={level} onChange={setLevel} />
+      </div>
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        disabled={loading}
-        onClick={() => {
-          setOpen(true);
-          requestAnimationFrame(() => searchRef.current?.focus());
-        }}
-        className="row-hover flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-line py-2.5 text-body-sm font-medium text-brand disabled:opacity-50"
+      <ul
+        aria-label="Katalog produk untuk nota"
+        className="max-h-[240px] divide-y divide-line overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface"
       >
-        <Plus size={15} aria-hidden />
-        {loading ? "Memuat katalog produk…" : "Tambah barang (cari nama / ukuran)"}
-      </button>
-    );
+        {loading ? (
+          <li className="px-4 py-6 text-center text-small text-fg-secondary">Memuat daftar produk…</li>
+        ) : filteredGroups.length === 0 ? (
+          <li className="px-4 py-6 text-center text-small text-fg-secondary">
+            Tidak ada produk yang cocok. Coba kata kunci atau jenjang lain.
+          </li>
+        ) : (
+          filteredGroups.map((g) => (
+            <li key={g.key} className="flex flex-col gap-2 px-3.5 py-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-body-sm font-semibold text-fg">{g.name}</span>
+                <span className="text-caption text-fg-secondary">
+                  {g.level} · {g.skus.length} ukuran
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {g.skus.map((s) => {
+                  const item = catalogMap.get(s.id);
+                  const inCart = takenMap.get(s.id) ?? 0;
+                  const out = s.stock <= 0;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      disabled={out || !item}
+                      onClick={() => item && onAdd(item)}
+                      title={out ? "Stok habis" : `${g.name} Uk. ${s.size} · ${formatRupiah(s.retail)} · stok ${s.stock}`}
+                      className={cx(
+                        "tabular inline-flex min-h-[30px] items-center gap-1 rounded-md border px-2 py-0.5 text-caption font-medium transition-colors duration-150",
+                        out
+                          ? "cursor-not-allowed border-line bg-subtle text-fg-disabled line-through"
+                          : inCart > 0
+                            ? "border-brand bg-brand-soft font-semibold text-brand"
+                            : "border-line bg-surface text-fg hover:border-brand hover:bg-subtle",
+                      )}
+                    >
+                      <span>{s.size}</span>
+                      <span className={cx("text-[11px]", inCart > 0 ? "text-brand" : "text-fg-secondary")}>
+                        ({s.stock})
+                      </span>
+                      {inCart > 0 && <span className="font-bold">×{inCart}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </li>
+          ))
+        )}
+      </ul>
+    </div>
+  );
+}
+
+function SaleCreateDialog({ open, groups, catalogMap, loading, onClose, onSaved }) {
+  const dialogRef = useRef(null);
+  const listRef = useRef(null);
+
+  const [paymentMethod, setPaymentMethod] = useState("Tunai");
+  const [customerType, setCustomerType] = useState("umum");
+  const [partnerCode, setPartnerCode] = useState("");
+  const [partnerError, setPartnerError] = useState("");
+  const [note, setNote] = useState("");
+  const [items, setItems] = useState([]);
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  const takenMap = useMemo(() => new Map(items.map((i) => [i.id, i.qty])), [items]);
+  const pcs = items.reduce((sum, i) => sum + i.qty, 0);
+  const subtotal = items.reduce((sum, i) => sum + i.qty * linePrice(i).unitPrice, 0);
+  const wholesaleLines = items.filter((i) => linePrice(i).wholesale).length;
+  const overCount = items.filter((i) => i.qty > i.stock).length;
+
+  function addItem(c) {
+    setItems((list) => {
+      const existing = list.find((x) => x.id === c.id);
+      if (existing) {
+        return list.map((x) => (x.id === c.id ? { ...x, qty: x.qty + 1 } : x));
+      }
+      return [...list, { ...c, qty: 1 }];
+    });
+    if (formError) setFormError("");
+  }
+
+  async function save(e) {
+    e.preventDefault();
+    if (saving) return;
+
+    if (items.length === 0) {
+      setFormError("Tambahkan minimal satu barang ke nota sebelum menyimpan.");
+      return;
+    }
+    if (overCount > 0) {
+      setFormError(`Perbaiki ${overCount} barang yang melebihi stok sebelum menyimpan.`);
+      listRef.current?.querySelector('input[aria-invalid="true"]')?.focus();
+      return;
+    }
+    const code = partnerCode.trim().toUpperCase();
+    if (customerType === "mitra" && !PARTNER_CODE.test(code)) {
+      setPartnerError("Isi kode mitra, contoh PG-01 atau SEK-02.");
+      document.getElementById("kode-mitra")?.focus();
+      return;
+    }
+
+    setFormError("");
+    setSaving(true);
+    try {
+      // Server determines retail/wholesale price per line.
+      const { data } = await api.post("/transactions", {
+        customerCode: customerType === "mitra" ? code : "UMUM",
+        paymentMethod,
+        notes: note.trim() || null,
+        items: items.map((i) => ({ productId: i.id, quantity: i.qty })),
+      });
+
+      const saved = data.data;
+      setItems([]);
+      setNote("");
+      setPartnerCode("");
+      setCustomerType("umum");
+      setPaymentMethod("Tunai");
+      onSaved({
+        code: saved.transaction.transaction_code,
+        totalAmt: Number(saved.transaction.total_amount) || 0,
+        pcs,
+        alerts: saved.lowStockAlerts ?? [],
+      });
+    } catch (err) {
+      const msg = err.response?.data?.message;
+      setFormError(msg ? `${msg}.` : "Penjualan belum tersimpan. Periksa koneksi lalu coba lagi.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <div className="appear flex flex-col gap-2 rounded-lg border border-line bg-subtle p-3">
-      <div className="relative">
-        <Search
-          size={15}
-          aria-hidden
-          className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-secondary"
-        />
-        <label htmlFor="cari-barang-nota" className="sr-only">
-          Filter nama, SKU, atau ukuran barang
-        </label>
-        <input
-          id="cari-barang-nota"
-          ref={searchRef}
-          type="search"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPick("");
-          }}
-          placeholder="Cari nama, SKU, atau ukuran…"
-          autoComplete="off"
-          className="input w-full ps-9 text-base text-fg sm:text-body-sm"
-        />
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <label htmlFor="pilih-barang" className="sr-only">
-          Pilih barang dan ukuran
-        </label>
-        <div className="relative min-w-0 flex-1">
-          <select
-            id="pilih-barang"
-            ref={selectRef}
-            value={pick}
-            onChange={(e) => setPick(e.target.value)}
-            className="input w-full appearance-none pe-9 text-base text-fg sm:text-body-sm"
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="nota-baru-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!saving) onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === dialogRef.current && !saving) onClose();
+      }}
+      className="modal m-auto max-h-[calc(100dvh-2rem)] w-[min(920px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-surface p-0 text-fg shadow-panel"
+    >
+      <form noValidate onSubmit={save} className="flex max-h-[calc(100dvh-2rem)] flex-col">
+        <header className="flex items-center justify-between gap-3 border-b border-line px-6 py-4">
+          <div className="flex flex-col gap-0.5 text-start">
+            <h2 id="nota-baru-title" className="text-heading font-bold text-fg">
+              Catat penjualan baru
+            </h2>
+            <p className="text-small text-fg-secondary">
+              Klik ukuran pada produk untuk langsung masuk ke nota, atur jumlah, lalu simpan.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onClose}
+            aria-label="Tutup form penjualan"
+            className="grid size-10 shrink-0 place-items-center rounded-md text-fg-secondary hover:bg-muted hover:text-fg"
           >
-            <option value="">
-              {available.length ? `Pilih barang (${available.length} tersedia)…` : "Tidak ada barang yang cocok"}
-            </option>
-            {byCategory.map(([category, list]) => (
-              <optgroup key={category} label={category}>
-                {list.map((c) => (
-                  <option key={c.id} value={c.id} disabled={c.stock <= 0}>
-                    {c.name} · Uk. {c.size} (stok {c.stock}
-                    {c.stock <= 0 ? " — habis" : ""})
-                  </option>
+            <X size={18} aria-hidden />
+          </button>
+        </header>
+
+        <div className="flex min-h-0 flex-1 flex-col divide-y divide-line overflow-y-auto overscroll-contain lg:flex-row lg:divide-x lg:divide-y-0">
+          <div className="flex min-w-0 flex-1 flex-col gap-4 p-5">
+            <CatalogQuickSearch
+              groups={groups}
+              catalogMap={catalogMap}
+              takenMap={takenMap}
+              loading={loading}
+              onAdd={addItem}
+            />
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="text-body-sm font-semibold text-fg">Daftar barang di nota</h3>
+                {items.length > 0 && (
+                  <span className="tabular text-small text-fg-secondary">
+                    {items.length} varian · {formatNumber(pcs)} pcs
+                  </span>
+                )}
+              </div>
+
+              <ul ref={listRef} className="flex flex-col gap-2">
+                {items.map((item) => (
+                  <ItemCard
+                    key={item.id}
+                    item={item}
+                    onQty={(q) => {
+                      setItems((list) => list.map((x) => (x.id === item.id ? { ...x, qty: q } : x)));
+                      if (formError) setFormError("");
+                    }}
+                    onRemove={() => {
+                      setItems((list) => list.filter((x) => x.id !== item.id));
+                      if (formError) setFormError("");
+                    }}
+                  />
                 ))}
-              </optgroup>
-            ))}
-          </select>
-          <ChevronDown
-            size={16}
-            aria-hidden
-            className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-secondary"
-          />
+                {items.length === 0 && (
+                  <li className="rounded-lg border border-dashed border-line bg-subtle px-4 py-6 text-center text-body-sm text-fg-secondary">
+                    Belum ada barang. Klik salah satu ukuran produk di atas.
+                  </li>
+                )}
+              </ul>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 bg-subtle/40 p-5 lg:w-[320px] lg:shrink-0">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-body-sm font-medium text-fg">Pembeli</span>
+              <Segmented
+                label="Jenis pembeli"
+                options={CUSTOMER_OPTIONS}
+                value={customerType}
+                onChange={(v) => {
+                  setCustomerType(v);
+                  setPartnerError("");
+                }}
+                size="sm"
+                full
+              />
+              {customerType === "mitra" && (
+                <div className="flex flex-col gap-1 pt-1">
+                  <label htmlFor="kode-mitra" className="text-small font-medium text-fg-secondary">
+                    Kode mitra
+                  </label>
+                  <input
+                    id="kode-mitra"
+                    value={partnerCode}
+                    onChange={(e) => {
+                      setPartnerCode(e.target.value.toUpperCase());
+                      setPartnerError("");
+                    }}
+                    placeholder="PG-01 atau SEK-02"
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={partnerError ? "true" : undefined}
+                    aria-describedby={partnerError ? "kode-mitra-error" : undefined}
+                    className={cx("input tabular w-full text-body-sm text-fg", partnerError && "!border-danger")}
+                  />
+                  {partnerError && (
+                    <p id="kode-mitra-error" className="text-small font-medium text-danger">
+                      {partnerError}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <span className="text-body-sm font-medium text-fg">Metode pembayaran</span>
+              <Segmented
+                label="Metode pembayaran"
+                options={PAYMENT_METHODS}
+                value={paymentMethod}
+                onChange={setPaymentMethod}
+                size="sm"
+                full
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <label htmlFor="catatan-jual" className="text-body-sm font-medium text-fg">
+                  Catatan (opsional)
+                </label>
+                <span className="tabular text-caption text-fg-secondary">
+                  {note.length}/{MAX_NOTES_LENGTH}
+                </span>
+              </div>
+              <textarea
+                id="catatan-jual"
+                name="notes"
+                rows={2}
+                maxLength={MAX_NOTES_LENGTH}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Mis. Pesanan paket seragam SDN 02, diambil sore"
+                className="input min-h-[64px] w-full resize-y leading-[1.5] text-fg placeholder:text-fg-placeholder"
+              />
+            </div>
+
+            <div className="mt-auto flex flex-col gap-2.5 border-t border-line pt-4">
+              <p className="flex text-body-sm">
+                <span className="tabular flex-1 text-fg-secondary">
+                  Subtotal ({formatNumber(pcs)} pcs{wholesaleLines ? `, ${wholesaleLines} grosir` : ""})
+                </span>
+                <span className="tabular font-medium text-fg">{formatRupiah(subtotal)}</span>
+              </p>
+              <p className="flex items-baseline pb-1">
+                <span className="flex-1 text-title-sm font-semibold text-fg">Total</span>
+                <span className="tabular text-display-sm font-bold tracking-[-0.02em] text-fg">
+                  {formatRupiah(subtotal)}
+                </span>
+              </p>
+
+              {formError && (
+                <p className="flex items-center gap-1.5 text-small font-medium text-danger">
+                  <CircleAlert size={14} aria-hidden className="shrink-0" />
+                  <span>{formError}</span>
+                </p>
+              )}
+
+              <button
+                type="submit"
+                aria-busy={saving}
+                disabled={loading}
+                className="btn-primary min-h-[42px] w-full aria-busy:opacity-85"
+              >
+                {saving ? (
+                  <LoaderCircle size={16} aria-hidden className="animate-[spin_800ms_linear_infinite] motion-reduce:animate-none" />
+                ) : (
+                  <Check size={16} aria-hidden />
+                )}
+                {saving ? "Menyimpan…" : "Simpan & kurangi stok"}
+              </button>
+            </div>
+          </div>
         </div>
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => {
-            const chosen = catalog.find((x) => x.id === pick);
-            if (!chosen) {
-              selectRef.current?.focus();
-              return;
-            }
-            onAdd(chosen);
-            setPick("");
-            setQuery("");
-            setOpen(false);
-          }}
-        >
-          Tambahkan
-        </button>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => {
-            setOpen(false);
-            setQuery("");
-            setPick("");
-          }}
-        >
-          Batal
-        </button>
-      </div>
-    </div>
+      </form>
+    </dialog>
   );
 }
 
@@ -389,7 +596,7 @@ function TransactionDetailDialog({ transactionId, onClose }) {
   }, [transactionId]);
 
   useEffect(() => {
-    if (!transactionId) return;
+    if (!transactionId) return undefined;
     let alive = true;
     api
       .get(`/transactions/${encodeURIComponent(transactionId)}`)
@@ -420,15 +627,12 @@ function TransactionDetailDialog({ transactionId, onClose }) {
         onClose();
       }}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="modal m-auto w-[min(520px,calc(100%-2rem))] max-w-none rounded-xl border border-line bg-surface p-0 text-fg shadow-panel"
+      className="modal m-auto w-[min(560px,calc(100%-2rem))] max-w-none overflow-hidden rounded-xl border border-line bg-surface p-0 text-fg shadow-panel"
     >
       <div className="flex max-h-[82dvh] flex-col">
-        <header className="flex items-center gap-3 border-b border-line px-5 py-4">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
-            <ReceiptText size={17} />
-          </span>
+        <header className="flex items-start justify-between gap-3 border-b border-line px-6 py-4">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
-            <h2 id="detail-nota-title" className="tabular text-title-sm font-semibold text-fg">
+            <h2 id="detail-nota-title" className="tabular font-mono text-title font-bold text-fg">
               {detail?.transaction_code ?? "Rincian nota"}
             </h2>
             {detail && (
@@ -441,16 +645,16 @@ function TransactionDetailDialog({ transactionId, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Tutup rincian nota"
-            className="row-hover grid size-9 shrink-0 place-items-center rounded-md text-fg-secondary"
+            className="grid size-10 shrink-0 place-items-center rounded-md text-fg-secondary hover:bg-muted hover:text-fg"
           >
-            <X size={17} aria-hidden />
+            <X size={18} aria-hidden />
           </button>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-5 text-start">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-6 text-start">
           {isLoading ? (
             <p className="flex items-center gap-2 py-6 text-body-sm text-fg-secondary">
-              <LoaderCircle size={16} aria-hidden className="animate-[spin_800ms_linear_infinite] text-brand" />
+              <LoaderCircle size={16} aria-hidden className="animate-[spin_800ms_linear_infinite] text-brand motion-reduce:animate-none" />
               Memuat rincian nota…
             </p>
           ) : error ? (
@@ -513,7 +717,7 @@ function TransactionDetailDialog({ transactionId, onClose }) {
         </div>
 
         {detail && !isLoading && !error && (
-          <footer className="flex items-center justify-between border-t border-line bg-subtle px-5 py-3.5">
+          <footer className="flex items-center justify-between border-t border-line bg-subtle px-6 py-3.5">
             <span className="text-body-sm font-semibold text-fg-secondary">Total transaksi</span>
             <span className="tabular text-title font-bold text-fg">{formatRupiah(Number(detail.total_amount) || 0)}</span>
           </footer>
@@ -527,17 +731,9 @@ export default function Sales() {
   const [products, setProducts] = useState(null);
   const [transactions, setTransactions] = useState(null);
   const [meta, setMeta] = useState(null);
-  const [page, setPage] = useState(1);
   const [loadError, setLoadError] = useState(false);
 
-  const [paymentMethod, setPaymentMethod] = useState("Tunai");
-  const [customerType, setCustomerType] = useState("umum");
-  const [partnerCode, setPartnerCode] = useState("");
-  const [partnerError, setPartnerError] = useState("");
-  const [note, setNote] = useState("");
-  const [items, setItems] = useState([]);
-  const [formError, setFormError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [banner, setBanner] = useState(null);
   const [bannerKey, setBannerKey] = useState(0);
 
@@ -548,31 +744,24 @@ export default function Sales() {
   const [customerFilter, setCustomerFilter] = useState("Semua");
   const [selectedTrxId, setSelectedTrxId] = useState(null);
 
-  const listRef = useRef(null);
   const hasCustomRange = Boolean(startDate || endDate);
 
-  const buildFilterParams = useCallback(
-    (targetPage = 1) => {
-      const params = {
-        limit: PAGE_SIZE,
-        offset: (targetPage - 1) * PAGE_SIZE,
-      };
-      if (paymentFilter !== "Semua") params.paymentMethod = paymentFilter;
-      if (customerFilter !== "Semua") params.customerType = customerFilter;
-      if (startDate || endDate) {
-        if (startDate) params.startDate = startDate;
-        if (endDate) params.endDate = endDate;
-      } else if (period === "today") {
-        const today = localDateIso(0);
-        params.startDate = today;
-        params.endDate = today;
-      } else if (period === "30d") {
-        params.startDate = localDateIso(-30);
-      }
-      return params;
-    },
-    [paymentFilter, customerFilter, period, startDate, endDate],
-  );
+  const buildFilterParams = useCallback(() => {
+    const params = { limit: FETCH_LIMIT, offset: 0 };
+    if (paymentFilter !== "Semua") params.paymentMethod = paymentFilter;
+    if (customerFilter !== "Semua") params.customerType = customerFilter;
+    if (startDate || endDate) {
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
+    } else if (period === "today") {
+      const today = localDateIso(0);
+      params.startDate = today;
+      params.endDate = today;
+    } else if (period === "30d") {
+      params.startDate = localDateIso(-30);
+    }
+    return params;
+  }, [paymentFilter, customerFilter, period, startDate, endDate]);
 
   const loadProducts = useCallback(async () => {
     const rows = await fetchAllProducts();
@@ -580,24 +769,21 @@ export default function Sales() {
     return rows;
   }, []);
 
-  const loadTransactions = useCallback(
-    async (targetPage = page) => {
-      const { data } = await api.get("/transactions", { params: buildFilterParams(targetPage) });
-      setTransactions(data.data ?? []);
-      setMeta(data.meta ?? null);
-      return data;
-    },
-    [buildFilterParams, page],
-  );
+  const loadTransactions = useCallback(async () => {
+    const { data } = await api.get("/transactions", { params: buildFilterParams() });
+    setTransactions(data.data ?? []);
+    setMeta(data.meta ?? null);
+    return data;
+  }, [buildFilterParams]);
 
   const reloadAll = useCallback(async () => {
     setLoadError(false);
     try {
-      await Promise.all([loadProducts(), loadTransactions(page)]);
+      await Promise.all([loadProducts(), loadTransactions()]);
     } catch {
       setLoadError(true);
     }
-  }, [loadProducts, loadTransactions, page]);
+  }, [loadProducts, loadTransactions]);
 
   useEffect(() => {
     let alive = true;
@@ -616,7 +802,7 @@ export default function Sales() {
   useEffect(() => {
     let alive = true;
     api
-      .get("/transactions", { params: buildFilterParams(page) })
+      .get("/transactions", { params: buildFilterParams() })
       .then(({ data }) => {
         if (!alive) return;
         setTransactions(data.data ?? []);
@@ -629,91 +815,38 @@ export default function Sales() {
     return () => {
       alive = false;
     };
-  }, [buildFilterParams, page]);
+  }, [buildFilterParams]);
 
-  const catalog = useMemo(() => {
-    if (!products) return [];
-    return products.map((p) => ({
-      id: p.id,
-      sku: p.sku_code,
-      name: displayName(productBase(p.full_name)),
-      category: p.category,
-      level: p.school_level,
-      size: p.size,
-      unit: p.unit || "pcs",
-      stock: p.current_stock,
-      minStock: p.min_stock,
-      retailPrice: p.retail_price,
-      wholesalePrice: p.wholesale_price,
-      wholesaleQty: p.min_wholesale_qty,
-    }));
+  const groups = useMemo(() => (products ? groupProducts(products) : []), [products]);
+
+  const catalogMap = useMemo(() => {
+    const map = new Map();
+    for (const p of products ?? []) {
+      map.set(p.id, {
+        id: p.id,
+        sku: p.sku_code,
+        name: displayName(productBase(p.full_name)),
+        category: p.category,
+        level: p.school_level,
+        size: p.size,
+        unit: p.unit || "pcs",
+        stock: p.current_stock,
+        minStock: p.min_stock,
+        retailPrice: p.retail_price,
+        wholesalePrice: p.wholesale_price,
+        wholesaleQty: p.min_wholesale_qty,
+      });
+    }
+    return map;
   }, [products]);
 
-  const pcs = items.reduce((sum, i) => sum + i.qty, 0);
-  const subtotal = items.reduce((sum, i) => sum + i.qty * linePrice(i).unitPrice, 0);
-  const wholesaleLines = items.filter((i) => linePrice(i).wholesale).length;
-  const overCount = items.filter((i) => i.qty > i.stock).length;
-
-  async function save(e) {
-    e.preventDefault();
-    if (saving) return;
-
-    if (items.length === 0) {
-      setFormError("Tambahkan minimal satu barang ke nota sebelum menyimpan.");
-      return;
-    }
-    if (overCount > 0) {
-      setFormError(`Perbaiki ${overCount} barang yang melebihi stok sebelum menyimpan.`);
-      listRef.current?.querySelector('input[aria-invalid="true"]')?.focus();
-      return;
-    }
-    const code = partnerCode.trim().toUpperCase();
-    if (customerType === "mitra" && !PARTNER_CODE.test(code)) {
-      setPartnerError("Isi kode mitra, contoh PG-01 atau SEK-02.");
-      document.getElementById("kode-mitra")?.focus();
-      return;
-    }
-
-    setFormError("");
-    setSaving(true);
-    try {
-      // Harga tidak dikirim: server menentukan harga eceran/grosir per baris.
-      const { data } = await api.post("/transactions", {
-        customerCode: customerType === "mitra" ? code : "UMUM",
-        paymentMethod,
-        notes: note.trim() || null,
-        items: items.map((i) => ({ productId: i.id, quantity: i.qty })),
-      });
-
-      const saved = data.data;
-      const totalAmt = Number(saved.transaction.total_amount) || 0;
-      const alerts = saved.lowStockAlerts ?? [];
-
-      setBannerKey((k) => k + 1);
-      setBanner({
-        code: saved.transaction.transaction_code,
-        totalAmt,
-        pcs,
-        alerts,
-      });
-
-      setItems([]);
-      setNote("");
-      setPage(1);
-      announceStockChange();
-      await Promise.all([loadProducts(), loadTransactions(1)]);
-    } catch (err) {
-      const msg = err.response?.data?.message;
-      setFormError(msg ? `${msg}.` : "Penjualan belum tersimpan. Periksa koneksi lalu coba lagi.");
-    } finally {
-      setSaving(false);
-    }
+  async function handleSaved(result) {
+    setCreateOpen(false);
+    setBannerKey((k) => k + 1);
+    setBanner(result);
+    announceStockChange();
+    await Promise.all([loadProducts(), loadTransactions()]);
   }
-
-  const totalRows = meta?.total ?? transactions?.length ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalRows / PAGE_SIZE));
-  const rangeStart = totalRows === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(page * PAGE_SIZE, totalRows);
 
   const kpis = useMemo(() => {
     const total = meta?.total ?? 0;
@@ -740,15 +873,12 @@ export default function Sales() {
       >
         <button
           type="button"
-          className="btn-secondary"
-          disabled={!transactions?.length}
-          onClick={() => {
-            exportTransactionsCsv(transactions);
-            toast.success("File CSV halaman penjualan diunduh.");
-          }}
+          className="btn-primary"
+          disabled={!products}
+          onClick={() => setCreateOpen(true)}
         >
-          <Download size={16} aria-hidden />
-          Ekspor CSV
+          <Plus size={16} aria-hidden />
+          Catat Penjualan
         </button>
       </PageHeader>
 
@@ -788,7 +918,7 @@ export default function Sales() {
               type="button"
               aria-label="Tutup pemberitahuan"
               onClick={() => setBanner(null)}
-              className="row-hover -m-1.5 grid size-9 place-items-center rounded-md text-fg-secondary"
+              className="row-hover grid size-10 place-items-center rounded-md text-fg-secondary"
             >
               <X size={16} aria-hidden />
             </button>
@@ -808,426 +938,189 @@ export default function Sales() {
           </button>
         </Card>
       ) : (
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
-          <Card
-            as="form"
-            noValidate
-            onSubmit={save}
-            aria-labelledby="nota-baru"
-            className="flex flex-col xl:w-[460px] xl:shrink-0"
-          >
-            <CardHeader id="nota-baru" title="Catat penjualan baru">
-              <Badge tone="brand">Kode otomatis</Badge>
-            </CardHeader>
-
-            <div className="flex flex-1 flex-col gap-4 p-5">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-body-sm font-medium text-fg">Pembeli</span>
-                <Segmented
-                  label="Jenis pembeli"
-                  options={CUSTOMER_OPTIONS}
-                  value={customerType}
-                  onChange={(v) => {
-                    setCustomerType(v);
-                    setPartnerError("");
-                  }}
-                  size="sm"
-                  full
-                />
-                {customerType === "mitra" && (
-                  <div className="appear flex flex-col gap-1">
-                    <label htmlFor="kode-mitra" className="text-small font-medium text-fg-secondary">
-                      Kode mitra
-                    </label>
-                    <input
-                      id="kode-mitra"
-                      value={partnerCode}
-                      onChange={(e) => {
-                        setPartnerCode(e.target.value.toUpperCase());
-                        setPartnerError("");
-                      }}
-                      placeholder="PG-01 atau SEK-02"
-                      autoComplete="off"
-                      spellCheck={false}
-                      aria-invalid={partnerError ? "true" : undefined}
-                      aria-describedby={partnerError ? "kode-mitra-error" : undefined}
-                      className={cx("input tabular w-full text-base text-fg sm:text-body-sm", partnerError && "!border-danger")}
-                    />
-                    {partnerError && (
-                      <p id="kode-mitra-error" className="text-small font-medium text-danger">
-                        {partnerError}
-                      </p>
-                    )}
-                  </div>
+        <>
+          <Card as="dl" className="grid grid-cols-2 lg:grid-cols-4" aria-label="Ringkasan penjualan">
+            {kpis.map((k, i) => (
+              <div
+                key={k.label}
+                className={cx(
+                  "flex flex-col gap-1 border-line px-5 py-3.5 text-start",
+                  i % 2 === 1 && "border-s",
+                  i >= 2 && "border-t lg:border-t-0",
+                  i === 2 && "lg:border-s",
                 )}
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="text-body-sm font-medium text-fg">Metode pembayaran</span>
-                <Segmented
-                  label="Metode pembayaran"
-                  options={PAYMENT_METHODS}
-                  value={paymentMethod}
-                  onChange={setPaymentMethod}
-                  size="sm"
-                  full
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-body-sm font-medium text-fg">Barang</h3>
-                  {items.length > 0 && (
-                    <span className="tabular text-small text-fg-secondary">
-                      {items.length} jenis · {formatNumber(pcs)} pcs
-                    </span>
-                  )}
-                </div>
-
-                <ul ref={listRef} className="flex flex-col gap-2">
-                  {items.map((item) => (
-                    <ItemCard
-                      key={item.id}
-                      item={item}
-                      onQty={(q) => {
-                        setItems((list) => list.map((x) => (x.id === item.id ? { ...x, qty: q } : x)));
-                        if (formError) setFormError("");
-                      }}
-                      onRemove={() => {
-                        setItems((list) => list.filter((x) => x.id !== item.id));
-                        if (formError) setFormError("");
-                      }}
-                    />
-                  ))}
-                  {items.length === 0 && (
-                    <li className="rounded-md border border-line bg-subtle px-3 py-4 text-center text-body-sm text-fg-secondary">
-                      Belum ada barang di nota ini. Klik tombol di bawah untuk menambah barang.
-                    </li>
-                  )}
-                </ul>
-
-                <AddItem
-                  catalog={catalog}
-                  takenIds={items.map((i) => i.id)}
-                  loading={!products}
-                  onAdd={(c) => {
-                    setItems((list) => [...list, { ...c, qty: 1 }]);
-                    if (formError) setFormError("");
-                  }}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <label htmlFor="catatan-jual" className="text-body-sm font-medium text-fg">
-                    Catatan (opsional)
-                  </label>
-                  <span className="tabular text-caption text-fg-secondary">
-                    {note.length}/{MAX_NOTES_LENGTH}
-                  </span>
-                </div>
-                <textarea
-                  id="catatan-jual"
-                  name="notes"
-                  rows={2}
-                  maxLength={MAX_NOTES_LENGTH}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Mis. Pesanan paket seragam SDN 02, diambil sore"
-                  className="input min-h-[64px] w-full resize-y leading-[1.5] text-fg placeholder:text-fg-placeholder"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2.5 border-t border-line bg-surface p-5">
-              <p className="flex text-body-sm">
-                <span className="tabular flex-1 text-fg-secondary">
-                  Subtotal ({formatNumber(pcs)} pcs{wholesaleLines ? `, ${wholesaleLines} baris harga grosir` : ""})
-                </span>
-                <span className="tabular font-medium text-fg">{formatRupiah(subtotal)}</span>
-              </p>
-              <p className="flex items-end pb-1">
-                <span className="flex-1 text-title-sm font-semibold text-fg">Total</span>
-                <span className="tabular text-display-sm font-bold tracking-[-0.02em] text-fg">
-                  {formatRupiah(subtotal)}
-                </span>
-              </p>
-
-              {formError && (
-                <p className="flex items-center gap-1.5 text-small font-medium text-danger">
-                  <CircleAlert size={14} aria-hidden className="shrink-0" />
-                  <span>{formError}</span>
-                </p>
-              )}
-
-              <button
-                type="submit"
-                aria-busy={saving}
-                disabled={!products}
-                className="btn-primary w-full py-[11px] aria-busy:opacity-85"
               >
-                {saving ? (
-                  <LoaderCircle size={16} aria-hidden className="animate-[spin_800ms_linear_infinite]" />
-                ) : (
-                  <Check size={16} aria-hidden />
-                )}
-                {saving ? "Menyimpan…" : "Simpan & kurangi stok"}
-              </button>
-            </div>
+                <dt className="text-small text-fg-secondary">{k.label}</dt>
+                <dd className="tabular text-title font-bold tracking-[-0.017em] text-fg">
+                  {meta ? k.value : "—"}
+                </dd>
+              </div>
+            ))}
           </Card>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
-            <Card as="dl" className="grid grid-cols-2 lg:grid-cols-4" aria-label="Ringkasan penjualan">
-              {kpis.map((k, i) => (
-                <div
-                  key={k.label}
-                  className={cx(
-                    "flex flex-col gap-1 border-line px-[18px] py-3.5 text-start",
-                    i % 2 === 1 && "border-s",
-                    i >= 2 && "border-t lg:border-t-0",
-                    i === 2 && "lg:border-s",
-                  )}
-                >
-                  <dt className="text-small text-fg-secondary">{k.label}</dt>
-                  <dd className="tabular text-title font-bold tracking-[-0.017em] text-fg">
-                    {meta ? k.value : "—"}
-                  </dd>
-                </div>
-              ))}
-            </Card>
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented
+              label="Rentang waktu penjualan"
+              options={PERIOD_OPTIONS}
+              value={hasCustomRange ? "" : period}
+              onChange={(val) => {
+                setStartDate("");
+                setEndDate("");
+                setPeriod(val);
+              }}
+              size="sm"
+            />
 
-            <Card aria-labelledby="riwayat-jual" className="flex flex-1 flex-col overflow-hidden">
-              <CardHeader id="riwayat-jual" title="Riwayat penjualan" className="flex-wrap">
-                <Segmented
-                  label="Rentang waktu penjualan"
-                  options={PERIOD_OPTIONS}
-                  value={hasCustomRange ? "" : period}
-                  onChange={(val) => {
+            <div className="flex flex-wrap items-center gap-1.5">
+              <label htmlFor="filter-tgl-mulai" className="sr-only">
+                Tanggal mulai
+              </label>
+              <input
+                id="filter-tgl-mulai"
+                type="date"
+                value={startDate}
+                max={endDate || localDateIso(0)}
+                onChange={(e) => setStartDate(e.target.value)}
+                className={cx(
+                  "tabular min-h-[38px] rounded-md border bg-surface px-2.5 py-1.5 text-small font-medium text-fg",
+                  startDate ? "border-brand" : "border-line",
+                )}
+              />
+              <span aria-hidden className="text-small text-fg-secondary">
+                –
+              </span>
+              <label htmlFor="filter-tgl-akhir" className="sr-only">
+                Tanggal akhir
+              </label>
+              <input
+                id="filter-tgl-akhir"
+                type="date"
+                value={endDate}
+                min={startDate || undefined}
+                max={localDateIso(0)}
+                onChange={(e) => setEndDate(e.target.value)}
+                className={cx(
+                  "tabular min-h-[38px] rounded-md border bg-surface px-2.5 py-1.5 text-small font-medium text-fg",
+                  endDate ? "border-brand" : "border-line",
+                )}
+              />
+              {hasCustomRange && (
+                <button
+                  type="button"
+                  aria-label="Hapus rentang tanggal"
+                  onClick={() => {
                     setStartDate("");
                     setEndDate("");
-                    setPeriod(val);
-                    setPage(1);
                   }}
-                  size="sm"
-                />
+                  className="row-hover grid size-9 place-items-center rounded-md text-fg-secondary"
+                >
+                  <X size={15} aria-hidden />
+                </button>
+              )}
+            </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <label htmlFor="filter-tgl-mulai" className="sr-only">
-                    Tanggal mulai
-                  </label>
-                  <input
-                    id="filter-tgl-mulai"
-                    type="date"
-                    value={startDate}
-                    max={endDate || undefined}
-                    onChange={(e) => {
-                      setStartDate(e.target.value);
-                      setPage(1);
-                    }}
-                    className={cx(
-                      "tabular rounded-md border bg-surface px-2.5 py-1.5 text-base font-medium text-fg sm:text-small",
-                      startDate ? "border-brand" : "border-line",
-                    )}
-                  />
-                  <span aria-hidden className="text-small text-fg-secondary">
-                    –
-                  </span>
-                  <label htmlFor="filter-tgl-akhir" className="sr-only">
-                    Tanggal akhir
-                  </label>
-                  <input
-                    id="filter-tgl-akhir"
-                    type="date"
-                    value={endDate}
-                    min={startDate || undefined}
-                    onChange={(e) => {
-                      setEndDate(e.target.value);
-                      setPage(1);
-                    }}
-                    className={cx(
-                      "tabular rounded-md border bg-surface px-2.5 py-1.5 text-base font-medium text-fg sm:text-small",
-                      endDate ? "border-brand" : "border-line",
-                    )}
-                  />
-                  {hasCustomRange && (
+            <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+              <div className="relative">
+                <label htmlFor="filter-pembeli" className="sr-only">
+                  Filter jenis pembeli
+                </label>
+                <select
+                  id="filter-pembeli"
+                  value={customerFilter}
+                  onChange={(e) => setCustomerFilter(e.target.value)}
+                  className="min-h-[38px] appearance-none rounded-md border border-line bg-surface py-1.5 pe-8 ps-3 text-small font-medium text-fg"
+                >
+                  {CUSTOMER_FILTERS.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={14}
+                  aria-hidden
+                  className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-fg-secondary"
+                />
+              </div>
+
+              <div className="relative">
+                <label htmlFor="filter-bayar" className="sr-only">
+                  Filter metode pembayaran
+                </label>
+                <select
+                  id="filter-bayar"
+                  value={paymentFilter}
+                  onChange={(e) => setPaymentFilter(e.target.value)}
+                  className="min-h-[38px] appearance-none rounded-md border border-line bg-surface py-1.5 pe-8 ps-3 text-small font-medium text-fg"
+                >
+                  <option value="Semua">Semua bayar</option>
+                  {PAYMENT_METHODS.map((pm) => (
+                    <option key={pm} value={pm}>
+                      {pm}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={14}
+                  aria-hidden
+                  className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-fg-secondary"
+                />
+              </div>
+            </div>
+          </div>
+
+          <Card aria-label="Riwayat penjualan" className="overflow-hidden">
+            {!transactions ? (
+              <div className="divide-y divide-line">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <div key={i} aria-hidden className="flex items-center gap-3 px-5 py-3.5">
+                    <span className="h-3.5 w-32 rounded-xs bg-muted" />
+                    <span className="h-3.5 w-56 rounded-xs bg-muted" />
+                    <span className="ml-auto h-3.5 w-24 rounded-xs bg-muted" />
+                  </div>
+                ))}
+              </div>
+            ) : transactions.length === 0 ? (
+              <div className="px-5 py-10 text-center">
+                <p className="font-semibold text-fg">
+                  {period === "today" && !hasCustomRange
+                    ? "Belum ada penjualan hari ini"
+                    : "Tidak ada transaksi pada filter ini"}
+                </p>
+                <p className="mt-1 text-body-sm text-fg-secondary">
+                  Catat transaksi baru atau ubah rentang waktu untuk melihat nota sebelumnya.
+                </p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  <button type="button" className="btn-primary" onClick={() => setCreateOpen(true)}>
+                    <Plus size={15} aria-hidden />
+                    Catat Penjualan
+                  </button>
+                  {period === "today" && !hasCustomRange && (
                     <button
                       type="button"
-                      aria-label="Hapus rentang tanggal"
-                      onClick={() => {
-                        setStartDate("");
-                        setEndDate("");
-                        setPage(1);
-                      }}
-                      className="row-hover grid size-8 place-items-center rounded-md text-fg-secondary"
+                      className="btn-secondary"
+                      onClick={() => setPeriod("30d")}
                     >
-                      <X size={14} aria-hidden />
+                      Lihat 30 hari terakhir
                     </button>
                   )}
                 </div>
-
-                <div className="relative">
-                  <label htmlFor="filter-pembeli" className="sr-only">
-                    Filter jenis pembeli
-                  </label>
-                  <select
-                    id="filter-pembeli"
-                    value={customerFilter}
-                    onChange={(e) => {
-                      setCustomerFilter(e.target.value);
-                      setPage(1);
-                    }}
-                    className="appearance-none rounded-md border border-line bg-surface py-1.5 pe-7 ps-2.5 text-small font-medium text-fg"
-                  >
-                    {CUSTOMER_FILTERS.map((c) => (
-                      <option key={c.value} value={c.value}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    size={14}
-                    aria-hidden
-                    className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-fg-secondary"
-                  />
-                </div>
-
-                <div className="relative">
-                  <label htmlFor="filter-bayar" className="sr-only">
-                    Filter metode pembayaran
-                  </label>
-                  <select
-                    id="filter-bayar"
-                    value={paymentFilter}
-                    onChange={(e) => {
-                      setPaymentFilter(e.target.value);
-                      setPage(1);
-                    }}
-                    className="appearance-none rounded-md border border-line bg-surface py-1.5 pe-7 ps-2.5 text-small font-medium text-fg"
-                  >
-                    <option value="Semua">Semua bayar</option>
-                    {PAYMENT_METHODS.map((pm) => (
-                      <option key={pm} value={pm}>
-                        {pm}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    size={14}
-                    aria-hidden
-                    className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-fg-secondary"
-                  />
-                </div>
-              </CardHeader>
-
-              <div className="relative overflow-x-auto">
-                <table className="w-full min-w-[600px] border-collapse text-body-sm">
-                  <thead className="bg-subtle">
-                    <tr>
-                      <th scope="col" className={cx(th, "w-[132px]")}>
-                        No. nota
-                      </th>
-                      <th scope="col" className={cx(th, "w-[104px]")}>
-                        Tanggal
-                      </th>
-                      <th scope="col" className={th}>
-                        Barang / pembeli
-                      </th>
-                      <th scope="col" className={cx(th, "w-[88px]")}>
-                        Bayar
-                      </th>
-                      <th scope="col" className={cx(th, "w-[120px] text-end")}>
-                        Total
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {!transactions ? (
-                      <tr className="border-t border-line">
-                        <td colSpan={5} className="px-5 py-8 text-center text-fg-secondary">
-                          Memuat riwayat penjualan…
-                        </td>
-                      </tr>
-                    ) : transactions.length === 0 ? (
-                      <tr className="border-t border-line">
-                        <td colSpan={5} className="px-5 py-8 text-center text-fg-secondary">
-                          Belum ada transaksi pada filter ini. Ubah filter atau catat penjualan baru di formulir.
-                        </td>
-                      </tr>
-                    ) : (
-                      transactions.map((t) => {
-                        const titleText = t.items_summary || `${formatNumber(t.total_qty ?? 0)} pcs`;
-                        const subtitleText = `${customerLabel(t.customer_code)} · ${t.recorded_by}${t.notes ? ` · ${t.notes}` : ""}`;
-
-                        return (
-                          <tr key={t.id} className="row-hover border-t border-line">
-                            <td className={cx(td, "tabular whitespace-nowrap !py-[11px]")}>
-                              <button
-                                type="button"
-                                onClick={() => setSelectedTrxId(t.id)}
-                                className="link-hover font-mono text-small font-semibold text-brand"
-                              >
-                                {t.transaction_code}
-                              </button>
-                            </td>
-                            <td className={cx(td, "tabular whitespace-nowrap !py-[11px] text-fg-secondary")}>
-                              {formatDate(t.transaction_date)}
-                            </td>
-                            <td className={cx(td, "!py-[11px] text-start")}>
-                              <p className="line-clamp-2 font-medium text-fg">{titleText}</p>
-                              <p className="text-caption text-fg-secondary">{subtitleText}</p>
-                            </td>
-                            <td className={cx(td, "whitespace-nowrap !py-[11px] text-fg-secondary")}>
-                              {t.payment_method}
-                            </td>
-                            <td className={cx(td, "tabular whitespace-nowrap !py-[11px] text-end font-semibold text-fg")}>
-                              {t.has_wholesale && <span className="me-1.5 text-caption font-semibold text-brand">Grosir</span>}
-                              {formatRupiah(Number(t.total_amount) || 0)}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
               </div>
-
-              {totalRows > 0 && (
-                <nav
-                  aria-label="Navigasi halaman riwayat penjualan"
-                  className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-subtle px-5 py-3"
-                >
-                  <p className="tabular text-small text-fg-secondary">
-                    Menampilkan {formatNumber(rangeStart)}–{formatNumber(rangeEnd)} dari {formatNumber(totalRows)} nota
-                  </p>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={page <= 1}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="btn-secondary min-h-[34px] gap-1 px-2.5 py-1 text-small disabled:opacity-45"
-                    >
-                      <ChevronLeft size={15} aria-hidden />
-                      Sebelumnya
-                    </button>
-                    <span className="tabular px-2 text-small font-medium text-fg">
-                      Hal. {formatNumber(page)} / {formatNumber(totalPages)}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={page >= totalPages}
-                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      className="btn-secondary min-h-[34px] gap-1 px-2.5 py-1 text-small disabled:opacity-45"
-                    >
-                      Berikutnya
-                      <ChevronRight size={15} aria-hidden />
-                    </button>
-                  </div>
-                </nav>
-              )}
-            </Card>
-          </div>
-        </div>
+            ) : (
+              <SalesTable transactions={transactions} onSelectDetail={setSelectedTrxId} />
+            )}
+          </Card>
+        </>
       )}
+
+      <SaleCreateDialog
+        open={createOpen}
+        groups={groups}
+        catalogMap={catalogMap}
+        loading={!products}
+        onClose={() => setCreateOpen(false)}
+        onSaved={handleSaved}
+      />
 
       <TransactionDetailDialog transactionId={selectedTrxId} onClose={() => setSelectedTrxId(null)} />
     </>

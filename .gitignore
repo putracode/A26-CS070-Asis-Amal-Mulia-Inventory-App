@@ -26,4 +26,5 @@ Thumbs.db
 # Local AI agent configs
 .agents/
 .claude/
+.project/
 skills-lock.json

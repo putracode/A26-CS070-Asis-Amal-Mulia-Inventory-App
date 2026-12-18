@@ -21,6 +21,14 @@ export const create = async (req, res) => {
   return response(res, 201, "Akun pengguna berhasil dibuat", user);
 };
 
+export const update = async (req, res, next) => {
+  if (req.params.id === req.user.id && req.validated.role && req.validated.role !== "owner") {
+    return next(new InvariantError("Tidak dapat menurunkan peran akun yang sedang login"));
+  }
+  const user = await UserRepository.updateById(req.params.id, req.validated);
+  return response(res, 200, "Akun pengguna berhasil diperbarui", user);
+};
+
 export const destroy = async (req, res, next) => {
   if (req.params.id === req.user.id) {
     return next(new InvariantError("Tidak dapat menghapus akun yang sedang login"));

@@ -227,17 +227,20 @@ function Hero() {
       aria-labelledby="hero-title"
       className="relative w-full overflow-hidden bg-[#f6f9fe] bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,#ffffff_35%,#e8f0fb_70%,#d2e1f6_100%)] px-4 pt-36 md:pt-44"
     >
-      <div className="mx-auto max-w-5xl text-center">
-        <p className="enter mb-5 inline-flex items-center gap-2.5 rounded-full border border-asis-blue-line bg-white px-3.5 py-2">
-          <span aria-hidden className="relative flex size-3.5 items-center justify-center">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-asis-red/60 opacity-75 motion-reduce:animate-none" />
-            <span className="relative inline-flex size-2 rounded-full bg-asis-red" />
-          </span>
-          <span className="text-xs text-zinc-700">
-            <strong className="font-medium text-zinc-800">Siap untuk tahun ajaran baru</strong>
-            <span className="hidden sm:inline"> · SD · SMP · SMA/SMK · Pramuka</span>
-          </span>
-        </p>
+      <img
+        src="/images/ornaments/hero-stitch-ornament.webp"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute right-2 top-24 w-28 select-none opacity-65 sm:right-8 sm:top-28 sm:w-44 lg:right-16 lg:top-32 lg:w-52"
+      />
+      <img
+        src="/images/ornaments/hero-stitch-ornament.webp"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute left-10 top-52 hidden w-36 -scale-x-100 -rotate-12 select-none opacity-40 lg:block xl:left-20"
+      />
+
+      <div className="relative z-10 mx-auto max-w-5xl text-center">
         <h1 id="hero-title" className="enter mx-auto max-w-3xl text-4xl font-medium leading-tight tracking-tight text-zinc-800 [text-wrap:balance] md:text-5xl lg:text-[56px]">
           Seragam sekolah lengkap, <span className="bg-[linear-gradient(transparent_82%,theme(colors.asis.yellow)_82%)] text-asis-blue">dari SD sampai SMA.</span>
         </h1>
@@ -320,9 +323,9 @@ function Catalog({ level, setLevel }) {
                   on ? "border-asis-blue shadow-sm ring-4 ring-asis-blue-soft" : "border-zinc-100 hover:shadow-sm",
                 )}
               >
-                <span className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-asis-blue-soft">
+                <span className="relative block aspect-square overflow-hidden rounded-xl bg-asis-blue-soft">
                   <img
-                    src={photoSrc(x.photo, 440, 550)}
+                    src={photoSrc(x.photo, 440, 440)}
                     alt=""
                     loading="lazy"
                     className="size-full object-cover transition-[scale] duration-300 ease-out motion-safe:group-hover:scale-[1.03]"
@@ -394,9 +397,17 @@ function SizeGuide() {
       >
         Cari ukuran dari
       </SectionIntro>
-      <div className="mx-auto flex max-w-3xl min-w-0 flex-col items-center gap-6" data-reveal>
+      <div className="relative mx-auto flex max-w-3xl min-w-0 flex-col items-center gap-6" data-reveal>
         <Tabs items={sizeGuides} value={id} onChange={setId} label="Tabel ukuran" idPrefix="ukuran" />
-        <div id="ukuran-panel" role="tabpanel" aria-labelledby={`ukuran-tab-${g.id}`} className="w-full overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+        <div className="relative w-full">
+          <img
+            src="/images/ornaments/spot-measuring-tape.webp"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="pointer-events-none absolute -right-4 -top-12 z-10 hidden w-24 rotate-6 select-none sm:block md:-right-8 md:-top-14 md:w-28"
+          />
+          <div id="ukuran-panel" role="tabpanel" aria-labelledby={`ukuran-tab-${g.id}`} className="w-full overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
           <table className="w-full text-left">
             <caption className="sr-only">{g.caption}</caption>
             <thead className="bg-zinc-50">
@@ -426,6 +437,7 @@ function SizeGuide() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
         {g.columns.length > 3 && (
           <p className="inline-flex items-center gap-1.5 self-start text-xs text-zinc-400 sm:hidden">
@@ -452,8 +464,19 @@ function Wholesale() {
           className="aspect-[600/377] size-full object-cover lg:aspect-auto"
           data-reveal
         />
-        <div className="flex flex-col items-start gap-6 p-6 sm:p-10 lg:p-14" data-reveal>
-          <p className="inline-flex items-center rounded-full border border-white/30 px-4 py-1.5 text-sm uppercase tracking-wide text-white">Grosir sekolah</p>
+        <div className="relative flex flex-col items-start gap-6 p-6 sm:p-10 lg:p-14" data-reveal>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-5 right-5 hidden rotate-3 select-none rounded-2xl bg-white p-2.5 shadow-lg ring-1 ring-black/5 md:block lg:bottom-7 lg:right-8"
+          >
+            <img
+              src="/images/ornaments/spot-wholesale-stack.webp"
+              alt=""
+              loading="lazy"
+              className="w-24 lg:w-28"
+            />
+          </div>
+          <p className="inline-flex items-center rounded-full bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-asis-red-dark">Grosir sekolah</p>
           <h2 id="grosir-title" className="text-3xl font-medium leading-tight tracking-tight text-white [text-wrap:balance] md:text-4xl">
             Harga khusus untuk <span className="bg-[linear-gradient(transparent_86%,theme(colors.asis.yellow)_86%)]">pesanan sekolah.</span>
           </h2>
@@ -544,8 +567,17 @@ function AboutLocation() {
             <WaButton message="Halo, saya mau tanya lokasi toko.">Chat WhatsApp</WaButton>
           </div>
         </div>
-        <div className="relative min-h-[360px] overflow-hidden rounded-2xl border border-zinc-200 bg-asis-blue-soft lg:min-h-[480px]" data-reveal>
-          <iframe title="Peta lokasi toko Amal Mulia di ITC Kebon Kelapa, Bandung" src={MAPS_EMBED} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="absolute inset-0 size-full border-0" />
+        <div className="relative min-h-[360px] lg:min-h-[480px]" data-reveal>
+          <img
+            src="/images/ornaments/mascot-peeking.webp"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="pointer-events-none absolute bottom-[calc(100%-4px)] right-4 z-20 w-24 select-none sm:right-6 sm:w-28 md:right-8 md:w-32"
+          />
+          <div className="relative size-full overflow-hidden rounded-2xl border border-zinc-200 bg-asis-blue-soft">
+            <iframe title="Peta lokasi toko Amal Mulia di ITC Kebon Kelapa, Bandung" src={MAPS_EMBED} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="absolute inset-0 size-full border-0" />
+          </div>
         </div>
       </div>
     </section>
@@ -594,9 +626,23 @@ function Faq() {
 
 function Cta() {
   return (
-    <section aria-labelledby="cta-title" className="mt-28 w-full overflow-hidden px-4 sm:px-6 md:mt-36 lg:px-8">
-      <div className="mx-auto w-full max-w-6xl border-y border-dashed border-zinc-200 px-4 sm:px-14">
-        <div className="-my-8 flex w-full flex-col items-center justify-between gap-8 border-x border-dashed border-zinc-200 bg-slate-50/50 px-4 py-14 text-center sm:-my-10 sm:px-8 sm:py-20 md:flex-row md:px-12 md:text-left">
+    <section aria-labelledby="cta-title" className="mt-28 w-full overflow-x-clip px-4 sm:px-6 md:mt-36 lg:px-8">
+      <div className="relative mx-auto w-full max-w-6xl border-y border-dashed border-zinc-200 px-4 sm:px-14">
+        <img
+          src="/images/ornaments/spot-tailor-tools.webp"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          className="pointer-events-none absolute -top-12 right-8 z-20 hidden w-28 -rotate-6 select-none md:block lg:right-14 lg:w-32"
+        />
+        <img
+          src="/images/ornaments/hero-stitch-ornament.webp"
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          className="pointer-events-none absolute -bottom-6 left-2 z-0 hidden w-32 rotate-12 select-none opacity-35 lg:block"
+        />
+        <div className="relative z-10 -my-8 flex w-full flex-col items-center justify-between gap-8 border-x border-dashed border-zinc-200 bg-slate-50/50 px-4 py-14 text-center sm:-my-10 sm:px-8 sm:py-20 md:flex-row md:px-12 md:text-left">
           <div data-reveal className="flex flex-col items-center md:items-start">
             <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-zinc-100 bg-white px-3 py-1 text-xs font-medium text-zinc-500">
               <Clock size={14} aria-hidden className="text-asis-blue" />
