@@ -23,15 +23,17 @@ function wholeNumber(raw, { required, min = 0 }) {
   return null;
 }
 
-function validate(f) {
+function validate(f, isEdit = false) {
   const e = {};
   if (f.category.trim().length < 2) e.category = "Isi jenis produk, minimal 2 huruf.";
   if (!f.variant.trim()) e.variant = "Isi varian, contoh warna atau model.";
   if (f.level.trim().length < 2) e.level = "Isi jenjang, contoh SD atau Pramuka.";
   if (!f.size.trim()) e.size = "Isi ukuran, contoh 10, M atau All Size.";
   if (f.sku.trim().length < 2) e.sku = "Isi kode SKU, minimal 2 karakter.";
-  const stock = wholeNumber(f.stock, { required: true });
-  if (stock) e.stock = stock;
+  if (!isEdit) {
+    const stock = wholeNumber(f.stock, { required: true });
+    if (stock) e.stock = stock;
+  }
   const retail = wholeNumber(f.retail, { required: true, min: 1 });
   if (retail) e.retail = retail;
   const price = wholeNumber(f.price, { required: true, min: 1 });
@@ -84,11 +86,11 @@ function Field({ id, label, hint, error, className, children }) {
 }
 
 /**
- * "Tambah produk" dialog. Each size is its own SKU in the backend, so this adds
- * one size. With `preset` (a product group) it adds a size to that product and
- * locks its name fields.
+ * "Tambah / Edit produk" dialog. Each size is its own SKU in the backend.
+ * - `preset` (a product group): adds a new size to that product.
+ * - `editing` (a SKU item + group metadata): edits an existing size via PUT /products/:id.
  */
-export default function ProductDialog({ open, preset, nextSku, categories, levels, onClose, onSaved }) {
+export default function ProductDialog({ open, preset, editing, nextSku, categories, levels, onClose, onSaved }) {
   const ref = useRef(null);
   const formRef = useRef(null);
   const uid = useId();
@@ -96,6 +98,7 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const isEdit = Boolean(editing);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -113,18 +116,30 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
           price: preset.skus.at(-1)?.price != null ? String(preset.skus.at(-1).price) : "",
           wholesaleQty: String(preset.skus[0]?.wholesaleQty ?? 11),
         }),
+        ...(editing && {
+          category: editing.category ?? "",
+          variant: editing.variant ?? "",
+          level: editing.level ?? "",
+          size: editing.size ?? "",
+          sku: editing.sku ?? "",
+          unit: editing.unit ?? "pcs",
+          stock: String(editing.stock ?? 0),
+          retail: editing.retail != null ? String(editing.retail) : "",
+          price: editing.price != null ? String(editing.price) : "",
+          wholesaleQty: String(editing.wholesaleQty ?? 11),
+        }),
       });
       setErrors({});
       setFormError("");
       dialog.showModal();
     }
     if (!open && dialog.open) dialog.close();
-  }, [open, preset, nextSku]);
+  }, [open, preset, editing, nextSku]);
 
   // Focus the first editable field once the form has its values.
   useEffect(() => {
     if (open) formRef.current?.querySelector("input:not([readonly]), select")?.focus();
-  }, [open, preset]);
+  }, [open, preset, editing]);
 
   const set = (key) => (e) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -134,7 +149,7 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
 
   async function submit(e) {
     e.preventDefault();
-    const found = validate(form);
+    const found = validate(form, isEdit);
     setErrors(found);
     setFormError("");
     if (Object.keys(found).length) {
@@ -143,7 +158,7 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
     }
     setSaving(true);
     try {
-      const { data } = await api.post("/products", {
+      const payload = {
         sku_code: form.sku.trim(),
         category: form.category.trim(),
         // Existing variants are stored in capitals; matching keeps sizes grouped under one product.
@@ -151,19 +166,21 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
         school_level: form.level.trim(),
         size: form.size.trim(),
         unit: form.unit,
-        current_stock: Number(form.stock),
         retail_price: Number(form.retail),
         wholesale_price: Number(form.price),
         min_wholesale_qty: Number(form.wholesaleQty),
-      });
-      onSaved(data.data);
+      };
+      const res = isEdit
+        ? await api.put(`/products/${editing.id}`, payload)
+        : await api.post("/products", { ...payload, current_stock: Number(form.stock) });
+      onSaved(res.data.data, isEdit ? "edit" : "create");
     } catch (err) {
       const fieldErrors = err.response?.status === 400 ? serverFieldErrors(err.response.data?.message) : null;
       if (fieldErrors) {
         setErrors(fieldErrors);
         requestAnimationFrame(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus());
       } else {
-        setFormError("Produk belum tersimpan. Periksa koneksi ke server, lalu coba lagi.");
+        setFormError(err.response?.data?.message || "Produk belum tersimpan. Periksa koneksi ke server, lalu coba lagi.");
       }
     } finally {
       setSaving(false);
@@ -193,10 +210,14 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
         <div className="flex items-start gap-3 border-b border-line px-5 py-4">
           <div className="flex flex-1 flex-col gap-0.5">
             <h2 id={`${uid}-judul`} className="text-title font-semibold">
-              {preset ? "Tambah ukuran" : "Tambah produk"}
+              {isEdit ? `Edit ukuran ${editing.size}` : preset ? "Tambah ukuran" : "Tambah produk"}
             </h2>
             <p className="text-body-sm text-fg-secondary">
-              {preset ? preset.name : "Setiap ukuran punya kode SKU sendiri. Tambahkan ukuran lain lewat menu produk."}
+              {isEdit
+                ? `${editing.name ?? ""} · ${editing.sku}`
+                : preset
+                  ? preset.name
+                  : "Setiap ukuran punya kode SKU sendiri. Tambahkan ukuran lain lewat menu produk."}
             </p>
           </div>
           <button
@@ -233,7 +254,7 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
           <Field id={`${uid}-size`} label="Ukuran" error={errors.size}>
             <input {...input("size")} placeholder="10" autoComplete="off" />
           </Field>
-          <Field id={`${uid}-sku`} label="Kode SKU" hint="Diisi otomatis dengan kode berikutnya." error={errors.sku}>
+          <Field id={`${uid}-sku`} label="Kode SKU" hint={isEdit ? undefined : "Diisi otomatis dengan kode berikutnya."} error={errors.sku}>
             <input {...input("sku")} autoComplete="off" spellCheck={false} />
           </Field>
           <Field id={`${uid}-unit`} label="Satuan">
@@ -242,9 +263,11 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
               <option value="bks">bks (bungkus)</option>
             </select>
           </Field>
-          <Field id={`${uid}-stock`} label="Stok awal" error={errors.stock}>
-            <input {...input("stock")} type="number" inputMode="numeric" min="0" className={cx(input("stock").className, "tabular")} />
-          </Field>
+          {!isEdit && (
+            <Field id={`${uid}-stock`} label="Stok awal" error={errors.stock}>
+              <input {...input("stock")} type="number" inputMode="numeric" min="0" className={cx(input("stock").className, "tabular")} />
+            </Field>
+          )}
           <Field id={`${uid}-wholesaleQty`} label="Beli grosir mulai" hint="Jumlah per baris nota agar dapat harga grosir." error={errors.wholesaleQty}>
             <input {...input("wholesaleQty")} type="number" inputMode="numeric" min="1" className={cx(input("wholesaleQty").className, "tabular")} />
           </Field>
@@ -275,7 +298,7 @@ export default function ProductDialog({ open, preset, nextSku, categories, level
             ) : (
               <Check size={16} aria-hidden />
             )}
-            {saving ? "Menyimpan…" : preset ? "Simpan ukuran" : "Simpan produk"}
+            {saving ? "Menyimpan…" : isEdit ? "Simpan perubahan" : preset ? "Simpan ukuran" : "Simpan produk"}
           </button>
         </div>
       </form>

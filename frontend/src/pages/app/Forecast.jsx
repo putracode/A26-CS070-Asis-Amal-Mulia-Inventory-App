@@ -1,22 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  ChevronLeft,
-  ChevronRight,
-  CircleAlert,
   CalendarClock,
-  CircleCheck,
   Download,
   LoaderCircle,
-  PackagePlus,
   RefreshCw,
-  Sparkles,
+  RotateCcw,
+  TrendingUp,
   TriangleAlert,
 } from "lucide-react";
 import api from "../../services/api";
-import { Card, CardHeader, PageHeader, Segmented } from "../../components/ui";
-import { cx, td, th } from "../../lib/ui-helpers";
+import { Card, CardHeader, PageHeader } from "../../components/ui";
+import ForecastTable from "../../components/ForecastTable";
+import { cx } from "../../lib/ui-helpers";
 import {
   announceStockChange,
   compactRupiah,
@@ -26,26 +22,32 @@ import {
   productBase,
 } from "../../lib/inventory";
 
-const PAGE_SIZE = 10;
-
-// Ramalan selalu 4 minggu (±1 bulan), sama dengan cakupan stok minimum.
 const WEEKS_AHEAD = 4;
-
-const STATUS_FILTERS = [
-  { value: "ORDER", label: "Perlu dipesan" },
-  { value: "KRITIS", label: "Kritis" },
-  { value: "MENIPIS", label: "Menipis" },
-  { value: "ALL", label: "Semua" },
-];
 
 const shortDateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" });
 const fullDateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
-const dateTimeFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const dateTimeFmt = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 function formatDate(raw, fmt = shortDateFmt) {
   if (!raw) return "—";
   const d = new Date(raw);
   return Number.isNaN(d.getTime()) ? String(raw) : fmt.format(d);
+}
+
+function buildOrderMap(recs) {
+  const map = {};
+  for (const r of recs ?? []) {
+    map[r.sku_code] = {
+      checked: r.recommended_order_qty > 0,
+      orderQty: String(r.recommended_order_qty ?? 0),
+    };
+  }
+  return map;
 }
 
 function exportOrderCsv(rows) {
@@ -84,7 +86,7 @@ function exportOrderCsv(rows) {
         .join(",");
     }),
   ];
-  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement("a"), {
     href: url,
@@ -94,31 +96,6 @@ function exportOrderCsv(rows) {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-}
-
-function StatusBadge({ status }) {
-  if (status === "KRITIS") {
-    return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-danger/40 bg-surface px-2 py-0.5 text-small font-semibold text-danger">
-        <CircleAlert size={13} aria-hidden className="shrink-0" />
-        Kritis
-      </span>
-    );
-  }
-  if (status === "MENIPIS") {
-    return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm bg-warning-bg px-2 py-0.5 text-small font-semibold text-warning">
-        <TriangleAlert size={13} aria-hidden className="shrink-0" />
-        Menipis
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm bg-brand-soft px-2 py-0.5 text-small font-semibold text-brand">
-      <CircleCheck size={13} aria-hidden className="shrink-0" />
-      Aman
-    </span>
-  );
 }
 
 function MonthlyForecast({ forecasts, summary, periodLabel, busy, onGenerate }) {
@@ -151,7 +128,7 @@ function MonthlyForecast({ forecasts, summary, periodLabel, busy, onGenerate }) 
 
       {forecasts.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-5 py-12 text-center">
-          <Sparkles size={22} aria-hidden className="text-brand" />
+          <TrendingUp size={22} aria-hidden className="text-brand" />
           <div className="flex max-w-[46ch] flex-col gap-1">
             <p className="text-body font-semibold text-fg">Belum ada prediksi</p>
             <p className="text-pretty text-body-sm leading-[1.5] text-fg-secondary">
@@ -159,16 +136,23 @@ function MonthlyForecast({ forecasts, summary, periodLabel, busy, onGenerate }) 
             </p>
           </div>
           <button type="button" onClick={onGenerate} disabled={busy} className="btn-primary">
-            <RefreshCw size={15} aria-hidden className={busy ? "animate-[spin_800ms_linear_infinite]" : undefined} />
+            <RefreshCw
+              size={15}
+              aria-hidden
+              className={busy ? "animate-[spin_800ms_linear_infinite] motion-reduce:animate-none" : undefined}
+            />
             {busy ? "Menghitung…" : "Buat prediksi"}
           </button>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col gap-6 p-5">
+        <div className="flex flex-1 flex-col gap-5 p-5">
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {stats.map((s) => (
-              <div key={s.label} className="flex flex-col gap-1 rounded-md bg-subtle px-4 py-3.5 text-start">
-                <dt className="text-caption text-fg-secondary">{s.label}</dt>
+              <div
+                key={s.label}
+                className="flex flex-col gap-1.5 rounded-lg border border-line/70 bg-subtle px-4 py-3.5 text-start"
+              >
+                <dt className="text-caption font-medium text-fg-secondary">{s.label}</dt>
                 <dd className="flex flex-col gap-0.5">
                   <span className="tabular text-display-sm font-bold tracking-[-0.02em] text-fg">
                     {s.value}
@@ -181,10 +165,13 @@ function MonthlyForecast({ forecasts, summary, periodLabel, busy, onGenerate }) 
           </dl>
 
           {peak && (
-            <p className="flex items-start gap-2 rounded-md border border-line px-4 py-3 text-start text-body-sm text-fg">
+            <p className="flex items-start gap-2.5 rounded-lg border border-brand/25 bg-brand-soft/60 px-4 py-3 text-start text-body-sm text-fg">
               <CalendarClock size={17} aria-hidden className="mt-0.5 shrink-0 text-brand" />
               <span className="text-pretty">
-                Paling ramai sekitar <strong className="tabular">{formatDate(peak.week_start)} – {formatDate(peak.week_end)}</strong>
+                Paling ramai sekitar{" "}
+                <strong className="tabular">
+                  {formatDate(peak.week_start)} – {formatDate(peak.week_end)}
+                </strong>
                 {peak.phase ? ` (${peak.phase.toLowerCase()})` : ""}, kira-kira {formatNumber(peak.units)} dari{" "}
                 {formatNumber(summary?.totalPredictedUnits)} pcs. Pastikan barang sudah datang sebelum{" "}
                 {formatDate(peak.week_start)}.
@@ -201,29 +188,27 @@ function MonthlyForecast({ forecasts, summary, periodLabel, busy, onGenerate }) 
   );
 }
 
-const withOrderState = (recs) =>
-  (recs ?? []).map((r) => ({ ...r, checked: r.recommended_order_qty > 0, orderQty: String(r.recommended_order_qty ?? 0) }));
-
 export default function Forecast() {
   const [run, setRun] = useState(null);
   const [plan, setPlan] = useState([]);
+  const [orderMap, setOrderMap] = useState({});
   const [statusFilter, setStatusFilter] = useState("ORDER");
-  const [page, setPage] = useState(1);
+  const [levelFilter, setLevelFilter] = useState("ALL");
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [serviceError, setServiceError] = useState("");
 
-  // Hasil terakhir yang tersimpan; status & jumlah pesan dihitung ulang server dari stok terkini.
   useEffect(() => {
     let alive = true;
     api
       .get("/forecasts/latest")
       .then(({ data }) => {
         if (!alive) return;
+        const recs = data.data?.stockRecommendations ?? [];
         setRun(data.data);
-        setPlan(withOrderState(data.data?.stockRecommendations));
-        setPage(1);
+        setPlan(recs);
+        setOrderMap(buildOrderMap(recs));
       })
       .catch(() => alive && setServiceError("Hasil prediksi terakhir belum bisa dimuat. Periksa koneksi ke server."))
       .finally(() => alive && setLoading(false));
@@ -238,11 +223,13 @@ export default function Forecast() {
     setServiceError("");
     try {
       const { data } = await api.post("/forecasts/generate", { weeksAhead: WEEKS_AHEAD });
+      const recs = data.data?.stockRecommendations ?? [];
       setRun(data.data);
-      setPlan(withOrderState(data.data?.stockRecommendations));
+      setPlan(recs);
+      setOrderMap(buildOrderMap(recs));
       setStatusFilter("ORDER");
-      setPage(1);
-      announceStockChange(); // stok minimum semua produk ikut diperbarui
+      setLevelFilter("ALL");
+      announceStockChange();
       toast.success("Prediksi 1 bulan ke depan dan stok minimum diperbarui.");
     } catch (err) {
       const status = err.response?.status;
@@ -264,40 +251,109 @@ export default function Forecast() {
   const forecasts = run?.forecasts ?? [];
   const summary = run?.summary;
 
-  const filteredPlan = useMemo(() => {
-    if (statusFilter === "ALL") return plan;
-    if (statusFilter === "ORDER") return plan.filter((r) => r.recommended_order_qty > 0);
-    return plan.filter((r) => r.status === statusFilter);
-  }, [plan, statusFilter]);
+  const schoolLevels = useMemo(() => {
+    const set = new Set();
+    for (const r of plan) {
+      if (r.school_level) set.add(r.school_level);
+    }
+    return Array.from(set).sort();
+  }, [plan]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredPlan.length / PAGE_SIZE));
-  const pagedPlan = filteredPlan.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const rangeStart = filteredPlan.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(page * PAGE_SIZE, filteredPlan.length);
+  const statusCounts = useMemo(() => {
+    let order = 0;
+    let kritis = 0;
+    let menipis = 0;
+    for (const r of plan) {
+      if (r.recommended_order_qty > 0) order += 1;
+      if (r.status === "KRITIS") kritis += 1;
+      if (r.status === "MENIPIS") menipis += 1;
+    }
+    return { ORDER: order, KRITIS: kritis, MENIPIS: menipis, ALL: plan.length };
+  }, [plan]);
 
-  const selected = useMemo(() => plan.filter((r) => r.checked && Number(r.orderQty) > 0), [plan]);
+  const filteredPlan = useMemo(
+    () =>
+      plan.filter((r) => {
+        if (statusFilter === "ORDER" && !(r.recommended_order_qty > 0)) return false;
+        if ((statusFilter === "KRITIS" || statusFilter === "MENIPIS") && r.status !== statusFilter) return false;
+        if (levelFilter !== "ALL" && r.school_level !== levelFilter) return false;
+        return true;
+      }),
+    [plan, statusFilter, levelFilter],
+  );
+
+  const selected = useMemo(
+    () =>
+      plan
+        .map((r) => ({
+          ...r,
+          checked: Boolean(orderMap[r.sku_code]?.checked),
+          orderQty: orderMap[r.sku_code]?.orderQty ?? String(r.recommended_order_qty ?? 0),
+        }))
+        .filter((r) => r.checked && Number(r.orderQty) > 0),
+    [plan, orderMap],
+  );
+
   const selectedUnits = selected.reduce((s, r) => s + (Number(r.orderQty) || 0), 0);
-  const allFilteredChecked = filteredPlan.length > 0 && filteredPlan.every((r) => r.checked);
+  const allFilteredChecked =
+    filteredPlan.length > 0 && filteredPlan.every((r) => Boolean(orderMap[r.sku_code]?.checked));
+
+  const isEdited = useMemo(
+    () =>
+      plan.some((r) => {
+        const entry = orderMap[r.sku_code];
+        if (!entry) return false;
+        return (
+          entry.checked !== (r.recommended_order_qty > 0) ||
+          Number(entry.orderQty || 0) !== Number(r.recommended_order_qty ?? 0)
+        );
+      }),
+    [plan, orderMap],
+  );
+
+  const handleUpdateItem = useCallback((sku, patch) => {
+    setOrderMap((prev) => ({
+      ...prev,
+      [sku]: { ...prev[sku], ...patch },
+    }));
+  }, []);
 
   function toggleAllFiltered(checked) {
-    const ids = new Set(filteredPlan.map((r) => r.sku_code));
-    setPlan((list) => list.map((r) => (ids.has(r.sku_code) ? { ...r, checked } : r)));
+    setOrderMap((prev) => {
+      const next = { ...prev };
+      for (const r of filteredPlan) {
+        next[r.sku_code] = { ...next[r.sku_code], checked };
+      }
+      return next;
+    });
   }
 
-  function updateItem(sku, patch) {
-    setPlan((list) => list.map((r) => (r.sku_code === sku ? { ...r, ...patch } : r)));
+  function resetPlanToRecommended() {
+    setOrderMap(buildOrderMap(plan));
+    toast.success("Jumlah pesan dikembalikan ke saran sistem.");
   }
 
   const dateRangeLabel = forecasts.length
     ? `${formatDate(forecasts[0].week_start, fullDateFmt)} – ${formatDate(forecasts.at(-1).week_end, fullDateFmt)}`
     : "Belum dihitung";
 
+  const statusTabs = [
+    { value: "ORDER", label: "Perlu dipesan", count: statusCounts.ORDER },
+    { value: "KRITIS", label: "Kritis", count: statusCounts.KRITIS },
+    { value: "MENIPIS", label: "Menipis", count: statusCounts.MENIPIS },
+    { value: "ALL", label: "Semua", count: statusCounts.ALL },
+  ];
+
   return (
     <>
       <PageHeader pretitle="Dihitung dari histori penjualan pembeli umum" title="Prediksi & Stok Minimum 1 Bulan ke Depan">
         <div className="flex flex-wrap items-end gap-2.5">
-          <button type="button" onClick={runForecast} aria-busy={busy} className="btn-primary py-[9px]">
-            {busy ? <LoaderCircle size={15} aria-hidden className="animate-[spin_800ms_linear_infinite]" /> : <RefreshCw size={15} aria-hidden />}
+          <button type="button" onClick={runForecast} disabled={busy} aria-busy={busy} className="btn-primary">
+            {busy ? (
+              <LoaderCircle size={15} aria-hidden className="animate-[spin_800ms_linear_infinite] motion-reduce:animate-none" />
+            ) : (
+              <RefreshCw size={15} aria-hidden />
+            )}
             {busy ? "Menghitung…" : "Buat prediksi"}
           </button>
         </div>
@@ -305,7 +361,7 @@ export default function Forecast() {
 
       <div role="status" aria-live="polite">
         {serviceError && (
-          <div className="appear flex items-start gap-3 rounded-md border border-danger bg-surface px-4 py-3 text-start">
+          <div className="appear flex items-start gap-3 rounded-lg border border-danger/50 bg-danger-bg/40 px-4 py-3 text-start">
             <TriangleAlert size={18} aria-hidden className="mt-0.5 shrink-0 text-danger" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <p className="text-body-sm font-semibold text-danger">Prediksi belum dapat dijalankan</p>
@@ -317,45 +373,82 @@ export default function Forecast() {
 
       {loading ? (
         <Card className="flex items-center justify-center gap-2 px-5 py-12 text-body-sm text-fg-secondary">
-          <LoaderCircle size={16} aria-hidden className="animate-[spin_800ms_linear_infinite] text-brand" />
+          <LoaderCircle
+            size={16}
+            aria-hidden
+            className="animate-[spin_800ms_linear_infinite] text-brand motion-reduce:animate-none"
+          />
           Memuat hasil prediksi…
         </Card>
       ) : (
         <>
           <div className="flex flex-col gap-4 xl:flex-row">
-            <MonthlyForecast forecasts={forecasts} summary={summary} periodLabel={dateRangeLabel} busy={busy} onGenerate={runForecast} />
+            <MonthlyForecast
+              forecasts={forecasts}
+              summary={summary}
+              periodLabel={dateRangeLabel}
+              busy={busy}
+              onGenerate={runForecast}
+            />
 
             <section
               aria-labelledby="ringkasan-pesanan"
-              className="on-dark flex flex-col gap-4 rounded-md bg-brand-strong p-[22px] text-start text-fg-on-brand xl:w-[380px] xl:shrink-0"
+              className="on-dark flex flex-col gap-4 rounded-xl bg-brand-strong p-[22px] text-start text-fg-on-brand xl:w-[380px] xl:shrink-0"
             >
-              <h2 id="ringkasan-pesanan" className="text-caption font-semibold uppercase tracking-[0.064em] text-brand-accent">
-                Ringkasan &amp; draf pesanan
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2
+                  id="ringkasan-pesanan"
+                  className="text-caption font-semibold uppercase tracking-[0.064em] text-brand-accent"
+                >
+                  Ringkasan &amp; draf pesanan
+                </h2>
+                {isEdited && (
+                  <button
+                    type="button"
+                    onClick={resetPlanToRecommended}
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-micro font-medium text-brand-tint transition-colors duration-150 hover:bg-white/10 hover:text-fg-on-brand"
+                  >
+                    <RotateCcw size={12} aria-hidden />
+                    Reset saran
+                  </button>
+                )}
+              </div>
+
               <div className="flex flex-col gap-0.5">
-                <p className="tabular text-display font-bold tracking-[-0.028em]">{plan.length > 0 ? `+${formatNumber(selectedUnits)} pcs` : "—"}</p>
+                <p className="tabular text-display font-bold tracking-[-0.028em]">
+                  {plan.length > 0 ? `+${formatNumber(selectedUnits)} pcs` : "—"}
+                </p>
                 <p className="text-body-sm text-brand-tint">
                   {plan.length > 0
                     ? `${formatNumber(selected.length)} ukuran dipilih untuk dipesan`
                     : "Klik Buat prediksi untuk menghitung stok minimum"}
                 </p>
               </div>
+
               <dl className="flex flex-col">
                 {[
-                  ["Dibuat", run ? `${formatDate(run.generatedAt, dateTimeFmt)} · data s/d ${formatDate(run.dataUntil)}` : "—"],
-                  ["Kritis / menipis", summary ? `${formatNumber(summary.kritisCount)} / ${formatNumber(summary.menipisCount)} ukuran` : "—"],
+                  [
+                    "Dibuat",
+                    run ? `${formatDate(run.generatedAt, dateTimeFmt)} · data s/d ${formatDate(run.dataUntil)}` : "—",
+                  ],
+                  [
+                    "Kritis / menipis",
+                    summary ? `${formatNumber(summary.kritisCount)} / ${formatNumber(summary.menipisCount)} ukuran` : "—",
+                  ],
                 ].map(([dt, dd]) => (
-                  <div key={dt} className="flex gap-3 border-b border-white/15 py-[9px] text-body-sm">
+                  <div key={dt} className="flex gap-3 border-b border-white/15 py-[9px] text-body-sm last:border-b-0">
                     <dt className="flex-1 text-brand-tint">{dt}</dt>
                     <dd className="tabular text-end font-semibold">{dd}</dd>
                   </div>
                 ))}
               </dl>
+
               <div className="flex-1" />
+
               <button
                 type="button"
                 disabled={selected.length === 0}
-                className="btn on-dark w-full bg-surface py-2.5 text-brand-strong disabled:opacity-50"
+                className="btn on-dark w-full bg-surface py-2.5 text-brand-strong transition-colors duration-150 hover:bg-subtle disabled:opacity-50"
                 onClick={() => {
                   exportOrderCsv(selected);
                   toast.success(`Draf pesanan (${formatNumber(selected.length)} ukuran) diunduh.`);
@@ -368,18 +461,76 @@ export default function Forecast() {
           </div>
 
           <Card aria-labelledby="rencana-pesan" className="flex flex-col overflow-hidden">
-            <CardHeader id="rencana-pesan" title="Stok minimum & saran pesan per ukuran" className="flex-wrap">
-              <Segmented
-                label="Filter status stok"
-                options={STATUS_FILTERS}
-                value={statusFilter}
-                onChange={(val) => {
-                  setStatusFilter(val);
-                  setPage(1);
-                }}
-                size="sm"
-              />
-            </CardHeader>
+            <div className="flex flex-col gap-3 border-b border-line px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="rencana-pesan" className="card-title">
+                  Stok minimum &amp; saran pesan per ukuran
+                </h2>
+                {plan.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {filteredPlan.length > 0 && (
+                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-small font-medium text-fg transition-colors duration-150 hover:bg-subtle">
+                        <input
+                          type="checkbox"
+                          checked={allFilteredChecked}
+                          onChange={(e) => toggleAllFiltered(e.target.checked)}
+                          className="size-4 cursor-pointer rounded-sm accent-[var(--brand)]"
+                        />
+                        <span>Pilih semua ({formatNumber(filteredPlan.length)})</span>
+                      </label>
+                    )}
+
+                    {schoolLevels.length > 1 && (
+                      <select
+                        value={levelFilter}
+                        onChange={(e) => setLevelFilter(e.target.value)}
+                        aria-label="Filter jenjang"
+                        className="input h-[34px] py-1 text-small text-fg"
+                      >
+                        <option value="ALL">Semua jenjang</option>
+                        {schoolLevels.map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            {lvl}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {plan.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status stok">
+                  {statusTabs.map((tab) => {
+                    const active = statusFilter === tab.value;
+                    return (
+                      <button
+                        key={tab.value}
+                        type="button"
+                        onClick={() => setStatusFilter(tab.value)}
+                        aria-pressed={active}
+                        className={cx(
+                          "inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-small font-medium transition-colors duration-150",
+                          active
+                            ? "bg-brand text-fg-on-brand"
+                            : "bg-subtle text-fg-secondary hover:bg-muted hover:text-fg",
+                        )}
+                      >
+                        <span>{tab.label}</span>
+                        <span
+                          className={cx(
+                            "tabular rounded-md px-1.5 py-0.5 text-micro font-semibold",
+                            active ? "bg-surface/20 text-fg-on-brand" : "bg-surface text-fg-secondary",
+                          )}
+                        >
+                          {formatNumber(tab.count)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             {plan.length === 0 ? (
               <div className="flex flex-col items-start gap-1 px-5 py-8 text-start">
@@ -389,139 +540,7 @@ export default function Forecast() {
                 </p>
               </div>
             ) : (
-              <>
-                <div className="relative overflow-x-auto">
-                  <table className="w-full min-w-[600px] border-collapse text-body-sm">
-                    <thead className="bg-subtle">
-                      <tr>
-                        <th scope="col" className={cx(th, "w-10")}>
-                          <input
-                            type="checkbox"
-                            checked={allFilteredChecked}
-                            aria-label="Pilih semua ukuran pada filter ini"
-                            onChange={(e) => toggleAllFiltered(e.target.checked)}
-                            className="size-[18px] rounded-sm accent-[var(--brand)]"
-                          />
-                        </th>
-                        <th scope="col" className={th}>
-                          Produk &amp; ukuran
-                        </th>
-                        <th scope="col" className={cx(th, "w-[110px]")}>
-                          Status
-                        </th>
-                        <th scope="col" className={cx(th, "w-[110px]")} title="Stok sekarang / stok minimum">
-                          Stok / min
-                        </th>
-                        <th scope="col" className={cx(th, "w-[110px]")}>
-                          Jumlah pesan
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pagedPlan.length === 0 ? (
-                        <tr className="border-t border-line">
-                          <td colSpan={5} className="px-5 py-8 text-center text-fg-secondary">
-                            {statusFilter === "ORDER" ? "Tidak ada ukuran yang perlu dipesan saat ini." : "Tidak ada ukuran dengan status ini."}
-                          </td>
-                        </tr>
-                      ) : (
-                        pagedPlan.map((item) => {
-                          const label = displayName(productBase(item.full_name));
-                          return (
-                            <tr key={item.sku_code} className="row-hover border-t border-line">
-                              <td className={cx(td, "!py-2.5")}>
-                                <input
-                                  type="checkbox"
-                                  checked={item.checked}
-                                  aria-label={`Sertakan ${label} ukuran ${item.size}`}
-                                  onChange={(e) => updateItem(item.sku_code, { checked: e.target.checked })}
-                                  className="size-[18px] rounded-sm accent-[var(--brand)]"
-                                />
-                              </td>
-                              <td className={cx(td, "!py-2.5 text-start")}>
-                                <div className="flex items-start gap-1.5">
-                                  <div className="min-w-0 flex-1">
-                                    <p className="break-words font-semibold text-fg">
-                                      {label} · Uk. {item.size}
-                                    </p>
-                                    <p className="tabular text-caption text-fg-secondary">
-                                      {item.sku_code} · {item.school_level}
-                                    </p>
-                                  </div>
-                                  <Link
-                                    to={`/stok-masuk?produk=${encodeURIComponent(item.sku_code)}`}
-                                    aria-label={`Catat stok masuk untuk ${label} ukuran ${item.size}`}
-                                    title="Buka Stok Masuk untuk ukuran ini"
-                                    className="link-hover inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-2 py-1 text-small font-semibold text-brand"
-                                  >
-                                    <PackagePlus size={14} aria-hidden />
-                                    Catat masuk
-                                  </Link>
-                                </div>
-                              </td>
-                              <td className={cx(td, "!py-2.5")}>
-                                <StatusBadge status={item.status} />
-                              </td>
-                              <td className={cx(td, "tabular whitespace-nowrap !py-2.5 text-fg")}>
-                                <span className={item.status === "KRITIS" ? "font-semibold text-danger" : ""}>{formatNumber(item.current_stock)}</span>
-                                <span className="text-fg-secondary"> / {formatNumber(item.min_stock)}</span>
-                              </td>
-                              <td className={cx(td, "!py-2.5")}>
-                                <input
-                                  type="number"
-                                  inputMode="numeric"
-                                  min="0"
-                                  value={item.orderQty}
-                                  aria-label={`Jumlah pesan ${label} ukuran ${item.size}`}
-                                  onChange={(e) => {
-                                    const v = e.target.value.replace(/\D/g, "");
-                                    updateItem(item.sku_code, { orderQty: v, checked: Number(v) > 0 });
-                                  }}
-                                  className="tabular w-20 rounded-sm border border-line bg-surface px-2 py-1 text-base font-bold text-brand sm:text-body-sm"
-                                />
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {filteredPlan.length > PAGE_SIZE && (
-                  <nav
-                    aria-label="Navigasi halaman saran pesan"
-                    className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-subtle px-5 py-3"
-                  >
-                    <p className="tabular text-small text-fg-secondary">
-                      Menampilkan {formatNumber(rangeStart)}–{formatNumber(rangeEnd)} dari {formatNumber(filteredPlan.length)} ukuran
-                    </p>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="btn-secondary min-h-[34px] gap-1 px-2.5 py-1 text-small disabled:opacity-45"
-                      >
-                        <ChevronLeft size={15} aria-hidden />
-                        Sebelumnya
-                      </button>
-                      <span className="tabular px-2 text-small font-medium text-fg">
-                        Hal. {formatNumber(page)} / {formatNumber(totalPages)}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        className="btn-secondary min-h-[34px] gap-1 px-2.5 py-1 text-small disabled:opacity-45"
-                      >
-                        Berikutnya
-                        <ChevronRight size={15} aria-hidden />
-                      </button>
-                    </div>
-                  </nav>
-                )}
-              </>
+              <ForecastTable items={filteredPlan} orderMap={orderMap} onUpdateItem={handleUpdateItem} />
             )}
           </Card>
         </>

@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { ChevronDown, ExternalLink, Info, RefreshCw, TriangleAlert } from "lucide-react";
+import { ChevronDown, ExternalLink, RefreshCw, TriangleAlert } from "lucide-react";
 import api from "../services/api";
-import { Card, CardHeader, LegendItem, Segmented } from "./ui";
+import { Badge, Card, CardHeader, LegendItem, Segmented } from "./ui";
 import { InsightCaption, SmartInsightPanel } from "./SmartInsight";
 import { cx } from "../lib/ui-helpers";
-import { compactRupiah, formatNumber, isoDate, monthLabel } from "../lib/inventory";
-
-/**
- * Bagian "Analisis" di Dasbor: filter, ringkasan Smart Insight, dan grafik yang masing-masing
- * diberi caption (headline section dari AI). Data: GET /insights?withSmartInsight=true.
- */
+import { compactRupiah, formatNumber, formatRupiah, isoDate, monthLabel } from "../lib/inventory";
 
 const levels = ["Semua jenjang", "SD", "SMP", "SMA", "Pramuka"];
 const streamlitUrl = import.meta.env.VITE_STREAMLIT_URL;
 const dayFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
+
+const RANGE_PRESETS = [
+  { key: "30d", label: "30 hari", days: -29 },
+  { key: "90d", label: "3 bulan", days: -89 },
+  { key: "365d", label: "12 bulan", days: -365 },
+];
 
 function filterParams(range, level) {
   const params = { startDate: range.start, endDate: range.end, withSmartInsight: "true" };
@@ -24,84 +25,182 @@ function filterParams(range, level) {
 
 const validRange = (r) => Boolean(r.start && r.end && r.start <= r.end);
 
-/** "1 Des 2025 – 9 Des 2026" untuk judul grafik. */
 function rangeLabel({ start, end }) {
   const day = (iso) => dayFmt.format(new Date(`${iso}T00:00:00`));
   return start === end ? day(start) : `${day(start)} – ${day(end)}`;
 }
 
-const dateInput = "tabular rounded-md border border-line bg-surface px-2.5 py-1.5 text-base font-medium text-fg sm:text-small";
+const dateInput = "tabular min-h-[38px] rounded-md border border-line bg-surface px-2.5 py-1.5 text-body-sm font-medium text-fg sm:min-h-0 sm:text-small";
 
-function DateRange({ value, onChange }) {
+function AnalysisSkeleton() {
   return (
-    <fieldset className="flex flex-wrap items-center gap-1.5">
-      <legend className="sr-only">Rentang tanggal</legend>
-      <label htmlFor="analisis-mulai" className="sr-only">
-        Tanggal mulai
-      </label>
-      <input
-        id="analisis-mulai"
-        type="date"
-        value={value.start}
-        max={value.end || undefined}
-        onChange={(e) => onChange({ ...value, start: e.target.value })}
-        className={dateInput}
-      />
-      <span aria-hidden className="text-small text-fg-secondary">
-        –
-      </span>
-      <label htmlFor="analisis-akhir" className="sr-only">
-        Tanggal akhir
-      </label>
-      <input
-        id="analisis-akhir"
-        type="date"
-        value={value.end}
-        min={value.start || undefined}
-        max={isoDate(0)}
-        onChange={(e) => onChange({ ...value, end: e.target.value })}
-        className={dateInput}
-      />
-    </fieldset>
+    <div role="status" aria-label="Memuat analisis dan insight" className="flex flex-col gap-4">
+      <span className="sr-only">Memuat analisis dan Smart Insight…</span>
+      <Card className="flex flex-col gap-3 p-5">
+        <div className="h-4 w-36 rounded bg-muted motion-safe:animate-pulse" />
+        <div className="h-4 w-4/5 rounded bg-subtle motion-safe:animate-pulse" />
+        <div className="h-3.5 w-2/3 rounded bg-subtle motion-safe:animate-pulse" />
+      </Card>
+      <div className="flex flex-col gap-4 xl:flex-row">
+        <Card className="h-[300px] flex-1 p-5">
+          <div className="h-4 w-40 rounded bg-muted motion-safe:animate-pulse" />
+          <div className="mt-8 flex h-[170px] items-end gap-3">
+            {[45, 70, 55, 90, 62, 78, 50, 84].map((h, i) => (
+              <div key={i} className="flex-1 rounded-t bg-subtle motion-safe:animate-pulse" style={{ height: `${h}%` }} />
+            ))}
+          </div>
+        </Card>
+        <Card className="h-[300px] p-5 xl:w-[400px] xl:shrink-0">
+          <div className="h-4 w-40 rounded bg-muted motion-safe:animate-pulse" />
+          <div className="mt-8 flex items-center gap-6">
+            <div className="size-[140px] shrink-0 rounded-full bg-subtle motion-safe:animate-pulse" />
+            <div className="flex flex-1 flex-col gap-3">
+              <div className="h-4 w-28 rounded bg-subtle motion-safe:animate-pulse" />
+              <div className="h-4 w-24 rounded bg-subtle motion-safe:animate-pulse" />
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
   );
 }
 
-function TrendChart({ months, periodLabel, insight }) {
+function DateRange({ value, onChange, activePreset, onPreset }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5" role="group" aria-label="Preset rentang waktu">
+        {RANGE_PRESETS.map((p) => {
+          const active = activePreset === p.key;
+          return (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => onPreset(p)}
+              aria-pressed={active}
+              className={cx(
+                "min-h-[32px] rounded-md px-2.5 py-1 text-small font-medium transition-colors duration-150",
+                active ? "bg-brand text-fg-on-brand" : "text-fg-secondary hover:bg-subtle hover:text-fg",
+              )}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <fieldset className="flex flex-wrap items-center gap-1.5">
+        <legend className="sr-only">Rentang tanggal kustom</legend>
+        <label htmlFor="analisis-mulai" className="sr-only">
+          Tanggal mulai
+        </label>
+        <input
+          id="analisis-mulai"
+          type="date"
+          value={value.start}
+          max={value.end || undefined}
+          onChange={(e) => onChange({ ...value, start: e.target.value })}
+          className={dateInput}
+        />
+        <span aria-hidden className="text-small text-fg-secondary">
+          –
+        </span>
+        <label htmlFor="analisis-akhir" className="sr-only">
+          Tanggal akhir
+        </label>
+        <input
+          id="analisis-akhir"
+          type="date"
+          value={value.end}
+          min={value.start || undefined}
+          max={isoDate(0)}
+          onChange={(e) => onChange({ ...value, end: e.target.value })}
+          className={dateInput}
+        />
+      </fieldset>
+    </div>
+  );
+}
+
+function TrendChart({ months, periodLabel, insight, isLevelFiltered }) {
   const [metric, setMetric] = useState("Unit");
+  const [hoveredIdx, setHoveredIdx] = useState(null);
   const key = metric === "Unit" ? "total_units" : metric === "Omzet" ? "total_revenue" : "total_transactions";
   const values = months.map((m) => Number(m[key]) || 0);
   const max = Math.max(1, ...values);
   const fmt = (v) => (metric === "Omzet" ? compactRupiah(v).replace("Rp ", "") : formatNumber(v));
+  const activeMonth = hoveredIdx != null ? months[hoveredIdx] : null;
 
   return (
     <Card aria-labelledby="chart-tren" className="flex min-w-0 flex-1 flex-col">
       <CardHeader id="chart-tren" title="Penjualan per bulan">
-        <span className="flex flex-wrap items-center gap-3">
+        <span className="flex flex-wrap items-center gap-2.5">
+          {isLevelFiltered && <Badge tone="neutral">Semua jenjang</Badge>}
           <span className="text-small text-fg-secondary">{periodLabel}</span>
           <Segmented label="Ukuran" size="sm" options={["Unit", "Nota", "Omzet"]} value={metric} onChange={setMetric} />
         </span>
       </CardHeader>
+
       {months.length === 0 ? (
         <p className="p-5 text-body-sm text-fg-secondary">Belum ada transaksi pada rentang ini.</p>
       ) : (
-        <ol aria-label={`${metric} per bulan`} className="flex h-[230px] items-end gap-1.5 p-5 sm:gap-2.5">
-          {months.map((m, i) => (
-            <li key={m.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-              <span className="tabular text-caption font-semibold text-fg-secondary">
-                <span className="sr-only">{monthLabel(m.month, true)}: </span>
-                {fmt(values[i])}
+        <div className="flex flex-col px-5 pb-4 pt-3">
+          <div className="mb-2 flex min-h-[22px] items-center justify-between text-caption text-fg-secondary">
+            {activeMonth ? (
+              <span className="tabular font-medium text-fg">
+                {monthLabel(activeMonth.month, true)} · {formatNumber(activeMonth.total_units)} pcs ·{" "}
+                {formatNumber(activeMonth.total_transactions)} nota · {formatRupiah(Number(activeMonth.total_revenue) || 0)}
               </span>
-              <span
-                aria-hidden
-                className={cx("w-full rounded-t-[3px]", values[i] >= max * 0.6 ? "bg-brand-strong" : "bg-brand-accent")}
-                style={{ height: `${(values[i] / max) * 160}px` }}
-              />
-              <span aria-hidden className="text-caption text-fg-secondary">
-                {monthLabel(m.month)}
-              </span>
-            </li>
-          ))}
-        </ol>
+            ) : (
+              <span>Arahkan kursor atau ketuk batang untuk melihat detail bulan.</span>
+            )}
+          </div>
+
+          <ol aria-label={`${metric} per bulan`} className="flex h-[208px] items-end gap-1.5 sm:gap-2.5">
+            {months.map((m, i) => {
+              const isSelected = hoveredIdx === i;
+              return (
+                <li key={m.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onMouseEnter={() => setHoveredIdx(i)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                    onFocus={() => setHoveredIdx(i)}
+                    onBlur={() => setHoveredIdx(null)}
+                    onClick={() => setHoveredIdx((prev) => (prev === i ? null : i))}
+                    aria-label={`${monthLabel(m.month, true)}: ${formatNumber(m.total_units)} pcs, ${formatNumber(m.total_transactions)} nota, ${formatRupiah(Number(m.total_revenue) || 0)}`}
+                    className="group flex h-full w-full flex-col items-center justify-end gap-1.5 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                  >
+                    <span className={cx("tabular text-caption font-semibold transition-colors", isSelected ? "text-brand" : "text-fg-secondary")}>
+                      {fmt(values[i])}
+                    </span>
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "w-full rounded-t-[4px] transition-colors duration-150",
+                        isSelected
+                          ? "bg-brand"
+                          : values[i] >= max * 0.6
+                            ? "bg-brand-strong group-hover:bg-brand"
+                            : "bg-brand-accent group-hover:bg-brand-mid",
+                      )}
+                      style={{ height: `${Math.max(4, (values[i] / max) * 146)}px` }}
+                    />
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "text-caption text-fg-secondary",
+                        months.length > 6 && i % 2 === 1 && !isSelected && "hidden sm:inline",
+                        isSelected && "font-semibold text-fg",
+                      )}
+                    >
+                      {monthLabel(m.month)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       )}
       <InsightCaption insight={insight} section="tren-bulanan" />
     </Card>
@@ -111,15 +210,19 @@ function TrendChart({ months, periodLabel, insight }) {
 const customerColors = { UMUM: "var(--brand)", MITRA: "var(--brand-accent)" };
 const customerNames = { UMUM: "Pembeli umum", MITRA: "Mitra / sekolah" };
 
-function CustomerDonut({ rows, periodLabel, insight }) {
+function CustomerDonut({ rows, periodLabel, insight, isLevelFiltered }) {
   const total = rows.reduce((s, r) => s + (Number(r.total_units) || 0), 0);
   const r = 64.5;
   const c = 2 * Math.PI * r;
   let offset = 0;
+
   return (
     <Card aria-labelledby="chart-pembeli" className="flex flex-col xl:w-[400px] xl:shrink-0">
       <CardHeader id="chart-pembeli" title="Unit terjual per pembeli">
-        <span className="text-small text-fg-secondary">{periodLabel}</span>
+        <span className="flex items-center gap-2">
+          {isLevelFiltered && <Badge tone="neutral">Semua jenjang</Badge>}
+          <span className="text-small text-fg-secondary">{periodLabel}</span>
+        </span>
       </CardHeader>
       <div className="flex flex-1 flex-wrap items-center gap-6 p-5">
         <div className="relative size-[150px] shrink-0">
@@ -166,33 +269,38 @@ function CustomerDonut({ rows, periodLabel, insight }) {
           ))}
         </ul>
       </div>
-      <p className="px-5 pb-4 text-caption text-fg-secondary">
-        Stok minimum hanya menghitung pembeli umum; pesanan mitra dipesan khusus.
-      </p>
       <InsightCaption insight={insight} section="komposisi-pembeli" />
     </Card>
   );
 }
 
-function TopProducts({ rows, insight }) {
+function TopProducts({ rows, insight, level }) {
   const max = Math.max(1, ...rows.map((r) => r.total_sold));
   return (
     <Card aria-labelledby="produk-terlaris" className="flex min-w-0 flex-1 flex-col">
       <CardHeader id="produk-terlaris" title="Produk terlaris">
-        <span className="text-small text-fg-secondary">per ukuran · pcs</span>
+        <span className="flex items-center gap-2">
+          {level !== levels[0] && <Badge tone="brand">{level}</Badge>}
+          <span className="text-small text-fg-secondary">per ukuran · pcs</span>
+        </span>
       </CardHeader>
       {rows.length === 0 ? (
-        <p className="p-5 text-body-sm text-fg-secondary">Belum ada data.</p>
+        <p className="p-5 text-body-sm text-fg-secondary">Belum ada data pada filter ini.</p>
       ) : (
         <ol className="flex flex-col gap-3 p-5">
           {rows.map((r, i) => (
             <li key={r.sku_code} className="flex items-center gap-3">
-              <span className="tabular w-4 text-small font-semibold text-fg-secondary">{i + 1}</span>
-              <span className="w-[140px] shrink-0 text-body-sm text-fg sm:w-[240px]">{r.item_name}</span>
+              <span className="tabular w-4 shrink-0 text-small font-semibold text-fg-secondary">{i + 1}</span>
+              <span
+                title={r.item_name}
+                className="w-[140px] shrink-0 truncate text-body-sm text-fg sm:w-[230px]"
+              >
+                {r.item_name}
+              </span>
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <span
                   aria-hidden
-                  className={cx("h-3.5 rounded-sm", i < 3 ? "bg-brand" : "bg-brand-accent")}
+                  className={cx("h-3 rounded-sm", i < 3 ? "bg-brand" : "bg-brand-accent")}
                   style={{ width: `${(r.total_sold / max) * 100}%`, maxWidth: "calc(100% - 3rem)" }}
                 />
                 <span className="tabular text-small font-semibold text-fg">{formatNumber(r.total_sold)}</span>
@@ -206,12 +314,15 @@ function TopProducts({ rows, insight }) {
   );
 }
 
-function PaymentMethods({ rows, insight }) {
+function PaymentMethods({ rows, insight, isLevelFiltered }) {
   const total = rows.reduce((s, r) => s + Number(r.total_transactions || 0), 0);
   return (
     <Card aria-labelledby="metode-pembayaran" className="flex flex-col xl:w-[400px] xl:shrink-0">
       <CardHeader id="metode-pembayaran" title="Metode pembayaran">
-        <span className="text-small text-fg-secondary">% nota</span>
+        <span className="flex items-center gap-2">
+          {isLevelFiltered && <Badge tone="neutral">Semua jenjang</Badge>}
+          <span className="text-small text-fg-secondary">% nota</span>
+        </span>
       </CardHeader>
       {rows.length === 0 ? (
         <p className="p-5 text-body-sm text-fg-secondary">Belum ada data.</p>
@@ -237,7 +348,7 @@ function PaymentMethods({ rows, insight }) {
 }
 
 export default function AnalysisSection({ onInsight }) {
-  // Default 12 bulan terakhir; tanggal bebas dipilih lewat kalender.
+  const [preset, setPreset] = useState("365d");
   const [range, setRange] = useState(() => ({ start: isoDate(-365), end: isoDate(0) }));
   const [shown, setShown] = useState(range);
   const [level, setLevel] = useState(levels[0]);
@@ -247,7 +358,6 @@ export default function AnalysisSection({ onInsight }) {
   const [rewriting, setRewriting] = useState(false);
 
   useEffect(() => {
-    // Saat tanggal sedang diketik/dihapus, rentangnya bisa belum lengkap: tunggu sampai valid.
     if (!validRange(range)) return undefined;
     let alive = true;
     const requested = range;
@@ -265,7 +375,6 @@ export default function AnalysisSection({ onInsight }) {
     };
   }, [range, level, reload]);
 
-  // Narasi Gemini hanya dibuat saat diminta: lebih lambat (±2 detik) dan memakai kuota API.
   const rewriteWithAi = async () => {
     setRewriting(true);
     try {
@@ -283,27 +392,45 @@ export default function AnalysisSection({ onInsight }) {
 
   const periodLabel = rangeLabel(shown);
   const insight = data?.smartInsight;
+  const isLevelFiltered = level !== levels[0];
 
-  // Dasbor memakai insight stok untuk kartu "Perlu dipesan" di bagian Hari ini.
   useEffect(() => {
     onInsight?.(insight ?? null);
   }, [insight, onInsight]);
 
   return (
     <section id="analisis" aria-labelledby="judul-analisis" className="flex scroll-mt-24 flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3 pt-2">
+      <div className="flex flex-wrap items-end gap-3">
         <div className="me-auto flex flex-col gap-0.5">
           <p className="eyebrow">Analisis · data transaksi toko</p>
           <h2 id="judul-analisis" className="text-heading font-bold tracking-[-0.018em] text-fg">
             Insight bisnis
           </h2>
         </div>
-        <DateRange value={range} onChange={setRange} />
+
+        <DateRange
+          value={range}
+          activePreset={preset}
+          onPreset={(p) => {
+            setPreset(p.key);
+            setRange({ start: isoDate(p.days), end: isoDate(0) });
+          }}
+          onChange={(next) => {
+            setPreset("custom");
+            setRange(next);
+          }}
+        />
+
         <div className="relative">
           <label htmlFor="jenjang" className="sr-only">
             Jenjang
           </label>
-          <select id="jenjang" value={level} onChange={(e) => setLevel(e.target.value)} className="input appearance-none py-2 pr-9 text-fg">
+          <select
+            id="jenjang"
+            value={level}
+            onChange={(e) => setLevel(e.target.value)}
+            className="input min-h-[38px] appearance-none py-1.5 pr-9 text-body-sm text-fg sm:min-h-0"
+          >
             {levels.map((l) => (
               <option key={l} value={l}>
                 Jenjang: {l}
@@ -312,21 +439,13 @@ export default function AnalysisSection({ onInsight }) {
           </select>
           <ChevronDown size={15} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-secondary" />
         </div>
-        {streamlitUrl ? (
+
+        {streamlitUrl && (
           <a href={streamlitUrl} target="_blank" rel="noreferrer" className="btn-secondary">
             Dasbor lengkap (Streamlit)
             <ExternalLink size={15} aria-hidden />
             <span className="sr-only">, buka di tab baru</span>
           </a>
-        ) : (
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => toast("Alamat dasbor Streamlit belum diatur. Isi VITE_STREAMLIT_URL di file .env.")}
-          >
-            Dasbor lengkap (Streamlit)
-            <ExternalLink size={15} aria-hidden />
-          </button>
         )}
       </div>
 
@@ -340,25 +459,20 @@ export default function AnalysisSection({ onInsight }) {
           </button>
         </Card>
       ) : !data ? (
-        <SmartInsightPanel loading />
+        <AnalysisSkeleton />
       ) : (
         <>
           <SmartInsightPanel insight={insight} error={data.smartInsightError} onRewrite={rewriteWithAi} rewriting={rewriting} />
 
           <div className="flex flex-col gap-4 xl:flex-row">
-            <TrendChart months={data.monthlyTrend ?? []} periodLabel={periodLabel} insight={insight} />
-            <CustomerDonut rows={data.customerTypes ?? []} periodLabel={periodLabel} insight={insight} />
+            <TrendChart months={data.monthlyTrend ?? []} periodLabel={periodLabel} insight={insight} isLevelFiltered={isLevelFiltered} />
+            <CustomerDonut rows={data.customerTypes ?? []} periodLabel={periodLabel} insight={insight} isLevelFiltered={isLevelFiltered} />
           </div>
 
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
-            <TopProducts rows={data.topProducts ?? []} insight={insight} />
-            <PaymentMethods rows={data.paymentMethods ?? []} insight={insight} />
+            <TopProducts rows={data.topProducts ?? []} insight={insight} level={level} />
+            <PaymentMethods rows={data.paymentMethods ?? []} insight={insight} isLevelFiltered={isLevelFiltered} />
           </div>
-
-          <p className="flex items-center gap-1.5 text-small text-fg-secondary">
-            <Info size={14} aria-hidden className="shrink-0" />
-            Filter jenjang berlaku untuk ringkasan insight dan produk terlaris; grafik tren, pembeli, dan metode pembayaran menghitung semua jenjang.
-          </p>
         </>
       )}
     </section>

@@ -1,23 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import {
-  ArrowDownToLine,
-  Check,
-  ChevronDown,
-  CircleCheck,
-  LoaderCircle,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-  Sparkles,
-  TriangleAlert,
-  Undo2,
-  X,
-} from "lucide-react";
+import { ArrowDownToLine, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, LoaderCircle, RefreshCw, Search, SlidersHorizontal, TriangleAlert, Undo2, X } from "lucide-react";
 import api from "../../services/api";
 import { Badge, Card, CardHeader, PageHeader, Segmented } from "../../components/ui";
-import { cx } from "../../lib/ui-helpers";
+import { cx, statusTone, td, th } from "../../lib/ui-helpers";
 import {
   alertLabel,
   announceStockChange,
@@ -25,12 +12,14 @@ import {
   fetchAllProducts,
   formatNumber,
   groupProducts,
+  isoDate,
   productBase,
 } from "../../lib/inventory";
 
-// The backend has no DELETE for stock_movements, so undo records an OUT with this note.
 const UNDO_NOTE = "Pembatalan stok masuk";
+const ADJUST_DOWN_PREFIX = "[Penyesuaian stok]";
 const MAX_NOTES_LENGTH = 500;
+const HISTORY_PAGE_SIZE = 5;
 
 const timeFmt = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" });
 const dayFmt = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long" });
@@ -41,12 +30,18 @@ const MOVEMENT_OPTIONS = [
   { value: "ADJUSTMENT", label: "Penyesuaian", icon: SlidersHorizontal },
 ];
 
+const HISTORY_FILTERS = [
+  { value: "ALL", label: "Semua" },
+  { value: "IN", label: "Masuk" },
+  { value: "ADJUSTMENT", label: "Penyesuaian" },
+];
+
 const levelBuckets = [
   { label: "SD", color: "bg-brand-strong" },
   { label: "SMP", color: "bg-brand-mid" },
   { label: "SMA", color: "bg-brand-accent" },
   { label: "Pramuka", color: "bg-brand-tint" },
-  { label: "Lainnya", color: "bg-fg-placeholder" },
+  { label: "Lainnya", color: "bg-line" },
 ];
 
 function bucketOf(level = "") {
@@ -54,54 +49,57 @@ function bucketOf(level = "") {
   return levelBuckets.find((b) => parts.includes(b.label))?.label ?? "Lainnya";
 }
 
-function sizeError(raw) {
+function sizeError(raw, isAdjust) {
   if (raw === "") return null;
   const n = Number(raw);
   if (!Number.isInteger(n)) return "Isi angka bulat";
-  if (n <= 0) return "Harus lebih dari 0";
+  if (isAdjust ? n < 0 : n <= 0) return isAdjust ? "Minimal 0" : "Harus > 0";
   return null;
 }
 
-const isUndo = (m) => m.movement_type === "OUT" && m.notes === UNDO_NOTE;
-const isAddition = (m) => m.movement_type === "IN" || m.movement_type === "ADJUSTMENT";
+const isUndo = (m) => m.notes === UNDO_NOTE;
+const isDownwardAdjust = (m) => m.movement_type === "OUT" && String(m.notes ?? "").startsWith(ADJUST_DOWN_PREFIX);
+const isAdjustmentRow = (m) => m.movement_type === "ADJUSTMENT" || isDownwardAdjust(m);
+const isStockInRow = (m) => m.movement_type === "IN";
+const stripAdjustPrefix = (notes = "") => notes.replace(ADJUST_DOWN_PREFIX, "").trim();
 
-/**
- * One form submit writes one movement per size. Fold movements back into those
- * submissions: same person, type, product and note, recorded within a minute.
- */
 function batchMovements(list) {
   const batches = [];
   for (const m of list) {
     const base = productBase(m.product_name);
     const t = new Date(m.created_at).getTime();
+    const kind = isUndo(m) ? "UNDO" : isAdjustmentRow(m) ? "ADJUSTMENT" : "IN";
+    const cleanNote = stripAdjustPrefix(m.notes ?? "");
+    const signedQty = m.movement_type === "OUT" ? -m.quantity : m.quantity;
     const last = batches.at(-1);
-    if (
-      last &&
-      last.userId === m.user_id &&
-      last.type === m.movement_type &&
-      last.base === base &&
-      last.notes === (m.notes ?? "") &&
-      Math.abs(last.time - t) < 60_000
-    ) {
+    if (last && last.userId === m.user_id && last.kind === kind && last.base === base && last.notes === cleanNote && Math.abs(last.time - t) < 60_000) {
       last.items.push(m);
-      last.qty += m.quantity;
+      last.signedQty += signedQty;
     } else {
       batches.push({
         id: m.id,
         userId: m.user_id,
         by: m.recorded_by,
-        type: m.movement_type,
+        kind,
         base,
         unit: m.unit || "pcs",
-        notes: m.notes ?? "",
+        notes: cleanNote,
         level: m.school_level,
         time: t,
-        qty: m.quantity,
+        signedQty,
         items: [m],
       });
     }
   }
   return batches;
+}
+
+function localDateKey(time) {
+  const d = new Date(time);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 function dayLabel(time) {
@@ -120,17 +118,161 @@ async function fetchStockInData() {
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
 
-  const [products, recent, thisMonth] = await Promise.all([
-    fetchAllProducts(),
-    api.get("/stock-movements", { params: { limit: 120 } }),
-    api.get("/stock-movements", { params: { startDate: monthStart.toISOString(), limit: 500 } }),
-  ]);
+  const [products, recent, thisMonth] = await Promise.all([fetchAllProducts(), api.get("/stock-movements", { params: { limit: 200 } }), api.get("/stock-movements", { params: { startDate: monthStart.toISOString(), limit: 500 } })]);
 
   return {
     products,
     history: recent.data.data ?? [],
     month: thisMonth.data.data ?? [],
   };
+}
+
+/**
+ * Searchable combobox for selecting among 60+ uniform products, with optional
+ * low-stock quick filter and keyboard navigation.
+ */
+function ProductPicker({ groups, selected, disabled, onSelect }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [onlyLow, setOnlyLow] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const containerRef = useRef(null);
+  const inputRef = useRef(null);
+  const listId = useId();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDoc = (e) => {
+      if (!containerRef.current?.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDoc);
+    return () => document.removeEventListener("pointerdown", onDoc);
+  }, [open]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return groups.filter((g) => !onlyLow || g.status !== "ok").filter((g) => !q || g.name.toLowerCase().includes(q) || g.level.toLowerCase().includes(q) || g.category.toLowerCase().includes(q) || g.skus.some((s) => s.sku.toLowerCase().includes(q) || s.size.toLowerCase() === q));
+  }, [groups, query, onlyLow]);
+
+  const safeIndex = Math.min(activeIndex, Math.max(0, filtered.length - 1));
+
+  function openPicker() {
+    if (disabled) return;
+    setOpen(true);
+    setActiveIndex(0);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  function pick(group) {
+    onSelect(group.key);
+    setOpen(false);
+    setQuery("");
+  }
+
+  function onKeyDown(e) {
+    if (e.key === "Escape") {
+      setOpen(false);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (filtered.length) setActiveIndex((i) => (i + 1) % filtered.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (filtered.length) setActiveIndex((i) => (i - 1 + filtered.length) % filtered.length);
+    } else if (e.key === "Enter" && open && filtered[safeIndex]) {
+      e.preventDefault();
+      pick(filtered[safeIndex]);
+    }
+  }
+
+  return (
+    <div ref={containerRef} className="relative flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-body-sm font-medium text-fg">Produk</span>
+        {selected && (
+          <span className="tabular text-small text-fg-secondary">
+            {selected.level} · {selected.skus.length} ukuran · total {formatNumber(selected.total)} {selected.unit}
+          </span>
+        )}
+      </div>
+
+      <button type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-controls={listId} onClick={() => (open ? setOpen(false) : openPicker())} className="input flex min-h-[42px] w-full items-center justify-between gap-2 text-left text-fg disabled:opacity-60">
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <Search size={15} aria-hidden className="shrink-0 text-fg-secondary" />
+          <span className="truncate font-medium">{selected ? `${selected.name} (${selected.level})` : "Memuat produk…"}</span>
+          {selected && selected.status !== "ok" && (
+            <Badge tone={statusTone[selected.status]} className="shrink-0">
+              {alertLabel[selected.status]}
+            </Badge>
+          )}
+        </span>
+        <ChevronDown size={16} aria-hidden className={cx("shrink-0 text-fg-secondary motion-safe:transition-transform motion-safe:duration-150", open && "rotate-180")} />
+      </button>
+
+      {open && (
+        <div onKeyDown={onKeyDown} className="absolute left-0 right-0 top-full z-30 mt-1.5 flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-panel">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-subtle px-3 py-2.5">
+            <div className="flex min-w-[10rem] flex-1 items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5">
+              <Search size={15} aria-hidden className="shrink-0 text-fg-secondary" />
+              <label htmlFor={`${listId}-search`} className="sr-only">
+                Cari nama, SKU, atau jenjang produk
+              </label>
+              <input
+                id={`${listId}-search`}
+                ref={inputRef}
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActiveIndex(0);
+                }}
+                placeholder="Ketik nama, jenjang, atau SKU…"
+                autoComplete="off"
+                className="min-w-0 flex-1 bg-transparent text-body-sm text-fg outline-none placeholder:text-fg-placeholder"
+              />
+            </div>
+            <button
+              type="button"
+              aria-pressed={onlyLow}
+              onClick={() => {
+                setOnlyLow((v) => !v);
+                setActiveIndex(0);
+              }}
+              className={cx("min-h-[34px] rounded-md border px-2.5 py-1 text-small font-medium", onlyLow ? "border-brand bg-brand-soft text-brand" : "border-line bg-surface text-fg-secondary hover:text-fg")}
+            >
+              Stok menipis saja
+            </button>
+          </div>
+
+          <ul id={listId} role="listbox" aria-label="Daftar produk" className="max-h-[280px] overflow-y-auto overscroll-contain py-1">
+            {filtered.length === 0 ? (
+              <li className="px-4 py-6 text-center text-body-sm text-fg-secondary">Tidak ada produk yang cocok.</li>
+            ) : (
+              filtered.map((g, idx) => {
+                const isSelected = g.key === selected?.key;
+                const isActive = idx === safeIndex;
+                return (
+                  <li key={g.key} role="option" aria-selected={isSelected}>
+                    <button type="button" onMouseEnter={() => setActiveIndex(idx)} onClick={() => pick(g)} className={cx("flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-body-sm", isActive ? "bg-subtle" : "bg-surface", isSelected && "font-semibold text-brand")}>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate text-fg">{g.name}</span>
+                        <span className="tabular text-caption text-fg-secondary">
+                          {g.level} · {g.skus.length} ukuran · stok {formatNumber(g.total)} {g.unit}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        {g.status !== "ok" && <Badge tone={statusTone[g.status]}>{alertLabel[g.status]}</Badge>}
+                        {isSelected && <Check size={15} aria-hidden className="text-brand" />}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function StockIn() {
@@ -147,11 +289,15 @@ export default function StockIn() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [undoing, setUndoing] = useState(false);
-  // { tone, title, desc, undo?: [{ productId, quantity }] }
   const [banner, setBanner] = useState(null);
-  // Bumped on each save: remounts the banner so its enter plays.
   const [bannerKey, setBannerKey] = useState(0);
+
+  const [historyFilter, setHistoryFilter] = useState("ALL");
+  const [historyDate, setHistoryDate] = useState(() => isoDate(0));
+  const [historyPage, setHistoryPage] = useState(1);
+
   const formRef = useRef(null);
+  const isAdjust = movementType === "ADJUSTMENT";
 
   const reloadAll = useCallback(async () => {
     setLoadError(false);
@@ -183,23 +329,11 @@ export default function StockIn() {
   }, []);
 
   const groups = useMemo(() => (rows ? groupProducts(rows) : []), [rows]);
-  const byCategory = useMemo(() => {
-    const m = new Map();
-    for (const g of groups) m.set(g.category, [...(m.get(g.category) ?? []), g]);
-    return [...m];
-  }, [groups]);
 
-  // Supports deep-linking by product base key, SKU code, or product ID.
   const product = useMemo(() => {
     if (!groups.length) return null;
     if (!productParam) return groups[0];
-    return (
-      groups.find(
-        (g) =>
-          g.key === productParam ||
-          g.skus.some((s) => s.sku === productParam || s.id === productParam),
-      ) ?? groups[0]
-    );
+    return groups.find((g) => g.key === productParam || g.skus.some((s) => s.sku === productParam || s.id === productParam)) ?? groups[0];
   }, [groups, productParam]);
 
   function chooseProduct(key) {
@@ -211,11 +345,29 @@ export default function StockIn() {
     setParams(next, { replace: true });
   }
 
+  function changeMode(nextType) {
+    setMovementType(nextType);
+    setQty({});
+    setFormError("");
+  }
+
   const skus = product?.skus ?? [];
-  const errors = Object.fromEntries(skus.map((s) => [s.id, sizeError(qty[s.id] ?? "")]));
+  const errors = Object.fromEntries(skus.map((s) => [s.id, sizeError(qty[s.id] ?? "", isAdjust)]));
   const errorCount = Object.values(errors).filter(Boolean).length;
-  const filled = skus.filter((s) => !errors[s.id] && Number(qty[s.id]) > 0);
-  const total = filled.reduce((sum, s) => sum + Number(qty[s.id]), 0);
+
+  // In "IN" mode, delta = +entered. In "ADJUSTMENT" mode, entered is target physical stock, so delta = entered - current.
+  const pendingChanges = skus
+    .map((s) => {
+      const raw = qty[s.id] ?? "";
+      if (raw === "" || errors[s.id]) return null;
+      const num = Number(raw);
+      const delta = isAdjust ? num - s.stock : num;
+      if (delta === 0) return null;
+      return { sku: s, delta, target: isAdjust ? num : s.stock + num };
+    })
+    .filter(Boolean);
+
+  const netTotal = pendingChanges.reduce((sum, item) => sum + item.delta, 0);
   const restockSkus = skus.filter((s) => s.restock > 0);
 
   function fillRecommendedRestock() {
@@ -251,33 +403,34 @@ export default function StockIn() {
       return;
     }
 
-    if (total === 0) {
-      setFormError("Isi jumlah untuk minimal satu ukuran sebelum menyimpan.");
+    if (pendingChanges.length === 0) {
+      setFormError(isAdjust ? "Isi stok fisik baru yang berbeda dari stok sistem pada minimal satu ukuran." : "Isi jumlah untuk minimal satu ukuran sebelum menyimpan.");
       formRef.current?.querySelector('[id^="qty-"]')?.focus();
       return;
     }
 
     setFormError("");
     setSaving(true);
-    const trimmedNotes = note.trim() || null;
+    const trimmedNotes = note.trim();
     const done = [];
     const failed = [];
 
-    // One request per size, in order, so a partial failure still reports what saved.
-    for (const s of filled) {
+    for (const { sku: s, delta } of pendingChanges) {
+      const reqType = delta > 0 ? (isAdjust ? "ADJUSTMENT" : "IN") : "OUT";
+      const reqNotes = delta < 0 ? (trimmedNotes ? `${ADJUST_DOWN_PREFIX} ${trimmedNotes}` : ADJUST_DOWN_PREFIX) : trimmedNotes || null;
       try {
         const { data } = await api.post("/stock-movements", {
           productId: s.id,
-          movementType,
-          quantity: Number(qty[s.id]),
-          notes: trimmedNotes,
+          movementType: reqType,
+          quantity: Math.abs(delta),
+          notes: reqNotes,
         });
         const mv = data.data.movement;
         const updated = data.data.product;
         done.push({
           size: s.size,
           productId: s.id,
-          quantity: Number(qty[s.id]),
+          delta,
           before: mv.stock_before,
           after: updated.current_stock,
         });
@@ -287,30 +440,29 @@ export default function StockIn() {
     }
 
     const name = product.name;
-    const added = done.reduce((n, d) => n + d.quantity, 0);
-    const actionTitle = movementType === "ADJUSTMENT" ? "Penyesuaian stok disimpan" : "Stok ditambahkan";
+    const netDone = done.reduce((n, d) => n + d.delta, 0);
+    const actionTitle = isAdjust ? "Penyesuaian stok disimpan" : "Stok ditambahkan";
 
     setBannerKey((k) => k + 1);
     if (failed.length === 0) {
       setBanner({
         tone: "ok",
         title: actionTitle,
-        desc: `+${formatNumber(added)} ${product.unit} ${name}. Perubahan: ${done
-          .map((d) => `Uk. ${d.size} (${d.before} → ${d.after} ${product.unit})`)
-          .join(", ")}.`,
-        undo: done.map(({ productId, quantity }) => ({ productId, quantity })),
+        desc: `${netDone >= 0 ? "+" : "−"}${formatNumber(Math.abs(netDone))} ${product.unit} ${name}. Perubahan: ${done.map((d) => `Uk. ${d.size} (${d.before} → ${d.after} ${product.unit})`).join(", ")}.`,
+        undo: done.map(({ productId, delta }) => ({ productId, delta })),
       });
       setQty({});
       setNote("");
+      setHistoryPage(1);
     } else {
       const firstReason = failed.find((f) => f.message)?.message;
       setBanner({
         tone: "warning",
         title: done.length ? "Sebagian stok tersimpan" : "Stok belum tersimpan",
-        desc: `${done.length ? `Tersimpan: ${done.map((d) => `Uk. ${d.size} +${d.quantity}`).join(", ")}. ` : ""}Belum tersimpan: ukuran ${failed
+        desc: `${done.length ? `Tersimpan: ${done.map((d) => `Uk. ${d.size} (${d.before} → ${d.after})`).join(", ")}. ` : ""}Belum tersimpan: ukuran ${failed
           .map((f) => f.size)
           .join(", ")}.${firstReason ? ` ${firstReason}.` : " Periksa koneksi lalu simpan lagi; angka yang belum tersimpan tetap ada di form."}`,
-        undo: done.length ? done.map(({ productId, quantity }) => ({ productId, quantity })) : undefined,
+        undo: done.length ? done.map(({ productId, delta }) => ({ productId, delta })) : undefined,
       });
       setQty((q) => Object.fromEntries(Object.entries(q).filter(([id]) => !done.some((d) => d.productId === id))));
     }
@@ -330,8 +482,8 @@ export default function StockIn() {
       try {
         await api.post("/stock-movements", {
           productId: u.productId,
-          movementType: "OUT",
-          quantity: u.quantity,
+          movementType: u.delta > 0 ? "OUT" : "ADJUSTMENT",
+          quantity: Math.abs(u.delta),
           notes: UNDO_NOTE,
         });
       } catch (err) {
@@ -352,11 +504,10 @@ export default function StockIn() {
     await refreshQuietly();
   }
 
-  // ---- Right column: month summary and recent history ----
   const monthSummary = useMemo(() => {
     if (!month) return null;
-    const additions = month.filter(isAddition);
-    const undone = month.filter(isUndo);
+    const additions = month.filter((m) => (isStockInRow(m) || m.movement_type === "ADJUSTMENT") && !isUndo(m));
+    const undone = month.filter((m) => m.movement_type === "OUT" && isUndo(m));
     const byLevel = Object.fromEntries(levelBuckets.map((b) => [b.label, 0]));
     for (const m of additions) byLevel[bucketOf(m.school_level)] += m.quantity;
     for (const m of undone) byLevel[bucketOf(m.school_level)] = Math.max(0, byLevel[bucketOf(m.school_level)] - m.quantity);
@@ -367,17 +518,31 @@ export default function StockIn() {
     };
   }, [month]);
 
-  const historyGroups = useMemo(() => {
+  const allBatches = useMemo(() => {
     if (!history) return [];
-    const batches = batchMovements(history.filter((m) => isAddition(m) || isUndo(m))).slice(0, 8);
+    const relevant = history.filter((m) => isStockInRow(m) || isAdjustmentRow(m) || isUndo(m));
+    return batchMovements(relevant);
+  }, [history]);
+
+  const filteredBatches = useMemo(() => {
+    return allBatches
+      .filter((b) => historyFilter === "ALL" || b.kind === historyFilter)
+      .filter((b) => !historyDate || localDateKey(b.time) === historyDate);
+  }, [allBatches, historyFilter, historyDate]);
+
+  const historyPages = Math.max(1, Math.ceil(filteredBatches.length / HISTORY_PAGE_SIZE));
+  const safeHistoryPage = Math.min(historyPage, historyPages);
+  const pagedBatches = filteredBatches.slice((safeHistoryPage - 1) * HISTORY_PAGE_SIZE, safeHistoryPage * HISTORY_PAGE_SIZE);
+
+  const historyGroups = useMemo(() => {
     const out = [];
-    for (const b of batches) {
+    for (const b of pagedBatches) {
       const label = dayLabel(b.time);
       if (out.at(-1)?.label !== label) out.push({ label, entries: [] });
       out.at(-1).entries.push(b);
     }
     return out;
-  }, [history]);
+  }, [pagedBatches]);
 
   const monthName = monthFmt.format(new Date());
 
@@ -387,46 +552,19 @@ export default function StockIn() {
 
       <div role="status" aria-live="polite">
         {banner && (
-          <div
-            key={bannerKey}
-            className={cx(
-              "appear flex flex-wrap items-center gap-3 rounded-md border px-4 py-3",
-              banner.tone === "ok" ? "border-brand-accent bg-brand-soft" : "border-warning bg-warning-bg",
-            )}
-          >
-            {banner.tone === "ok" ? (
-              <CircleCheck size={18} aria-hidden className="shrink-0 text-brand" />
-            ) : (
-              <TriangleAlert size={18} aria-hidden className="shrink-0 text-warning" />
-            )}
+          <div key={bannerKey} className={cx("appear flex flex-wrap items-center gap-3 rounded-md border px-4 py-3", banner.tone === "ok" ? "border-brand-accent bg-brand-soft" : "border-warning bg-warning-bg")}>
+            {banner.tone === "ok" ? <CircleCheck size={18} aria-hidden className="shrink-0 text-brand" /> : <TriangleAlert size={18} aria-hidden className="shrink-0 text-warning" />}
             <div className="flex min-w-[12rem] flex-1 flex-col gap-0.5 text-start">
-              <p className={cx("text-body-sm font-semibold", banner.tone === "ok" ? "text-brand" : "text-warning")}>
-                {banner.title}
-              </p>
+              <p className={cx("text-body-sm font-semibold", banner.tone === "ok" ? "text-brand" : "text-warning")}>{banner.title}</p>
               <p className="text-pretty text-body-sm leading-[1.45] text-fg">{banner.desc}</p>
             </div>
             {banner.undo && (
-              <button
-                type="button"
-                aria-busy={undoing}
-                disabled={undoing}
-                className="link-hover inline-flex min-h-[36px] items-center gap-1.5 rounded-sm px-2 text-body-sm font-semibold text-brand disabled:opacity-60"
-                onClick={undo}
-              >
-                {undoing ? (
-                  <LoaderCircle size={15} aria-hidden className="animate-[spin_800ms_linear_infinite]" />
-                ) : (
-                  <Undo2 size={15} aria-hidden />
-                )}
+              <button type="button" aria-busy={undoing} disabled={undoing} className="link-hover inline-flex min-h-[40px] items-center gap-1.5 rounded-sm px-2.5 text-body-sm font-semibold text-brand disabled:opacity-60" onClick={undo}>
+                {undoing ? <LoaderCircle size={15} aria-hidden className="animate-[spin_800ms_linear_infinite] motion-reduce:animate-none" /> : <Undo2 size={15} aria-hidden />}
                 {undoing ? "Membatalkan…" : "Batalkan"}
               </button>
             )}
-            <button
-              type="button"
-              aria-label="Tutup pemberitahuan"
-              onClick={() => setBanner(null)}
-              className="row-hover -m-1.5 grid size-9 place-items-center rounded-md text-fg-secondary"
-            >
+            <button type="button" aria-label="Tutup pemberitahuan" onClick={() => setBanner(null)} className="row-hover grid size-10 place-items-center rounded-md text-fg-secondary">
               <X size={16} aria-hidden />
             </button>
           </div>
@@ -436,191 +574,153 @@ export default function StockIn() {
       {loadError ? (
         <Card className="flex flex-col items-center gap-3 px-5 py-12 text-center">
           <TriangleAlert size={22} aria-hidden className="text-warning" />
-          <p className="max-w-[46ch] text-pretty text-body leading-[1.5] text-fg">
-            Data produk dan stok belum bisa dimuat. Periksa koneksi ke server, lalu coba lagi.
-          </p>
+          <p className="max-w-[46ch] text-pretty text-body leading-[1.5] text-fg">Data produk dan stok belum bisa dimuat. Periksa koneksi ke server, lalu coba lagi.</p>
           <button type="button" className="btn-secondary" onClick={reloadAll}>
             <RefreshCw size={15} aria-hidden />
             Coba lagi
           </button>
         </Card>
       ) : (
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-stretch">
-          <Card
-            as="form"
-            ref={formRef}
-            noValidate
-            onSubmit={submit}
-            aria-labelledby="form-stok-masuk"
-            className="flex min-w-0 flex-1 flex-col"
-          >
-            <CardHeader id="form-stok-masuk" title="Catat pergerakan stok">
-              <Segmented
-                label="Jenis pencatatan stok"
-                options={MOVEMENT_OPTIONS}
-                value={movementType}
-                onChange={setMovementType}
-                size="sm"
-              />
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+          <Card as="form" ref={formRef} noValidate onSubmit={submit} aria-labelledby="form-stok-masuk" className="flex min-w-0 flex-1 flex-col">
+            <CardHeader id="form-stok-masuk" title={isAdjust ? "Penyesuaian stok (opname)" : "Catat stok masuk"}>
+              <Segmented label="Jenis pencatatan stok" options={MOVEMENT_OPTIONS} value={movementType} onChange={changeMode} size="sm" />
             </CardHeader>
 
             <div className="flex flex-1 flex-col gap-5 p-5">
-              <div className="flex flex-col gap-1.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <label htmlFor="produk" className="text-body-sm font-medium text-fg">
-                    Produk
-                  </label>
-                  {product && (
-                    <span className="tabular text-small text-fg-secondary">
-                      {product.level} · {skus.length} ukuran
-                      {restockSkus.length > 0 ? ` · ${restockSkus.length} perlu restock` : ""}
-                    </span>
-                  )}
-                </div>
-                <div className="relative">
-                  <Search
-                    size={16}
-                    aria-hidden
-                    className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-secondary"
-                  />
-                  <select
-                    id="produk"
-                    name="productId"
-                    value={product?.key ?? ""}
-                    disabled={!rows}
-                    onChange={(e) => chooseProduct(e.target.value)}
-                    className="input w-full appearance-none pe-9 ps-9 text-fg"
-                  >
-                    {!rows && <option value="">Memuat produk…</option>}
-                    {byCategory.map(([category, list]) => (
-                      <optgroup key={category} label={category}>
-                        {list.map((g) => (
-                          <option key={g.key} value={g.key}>
-                            {g.name} · {g.level}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    size={16}
-                    aria-hidden
-                    className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-fg-secondary"
-                  />
-                </div>
-              </div>
+              <ProductPicker groups={groups} selected={product} disabled={!rows} onSelect={chooseProduct} />
 
               <fieldset className="flex flex-col gap-2.5" aria-describedby={formError ? "qty-summary-error" : undefined}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-col gap-0.5 text-start">
-                    <legend className="text-body-sm font-medium text-fg">Jumlah per ukuran</legend>
-                    <p className="text-small text-fg-secondary">Kosongkan ukuran yang tidak masuk.</p>
+                    <legend className="text-body-sm font-medium text-fg">{isAdjust ? "Stok fisik per ukuran" : "Jumlah masuk per ukuran"}</legend>
+                    <p className="text-small text-fg-secondary">{isAdjust ? "Isi angka stok fisik hasil cek gudang (boleh lebih kecil, lebih besar, atau 0). Selisih dihitung otomatis." : "Isi hanya ukuran yang bertambah; biarkan kosong jika tidak masuk."}</p>
                   </div>
-                  {restockSkus.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={fillRecommendedRestock}
-                      disabled={saving}
-                      className="btn-secondary min-h-[34px] gap-1.5 px-3 py-1.5 text-small"
-                    >
-                      <Sparkles size={14} aria-hidden className="text-brand" />
-                      Isi saran restock ({restockSkus.length})
+                  {!isAdjust && restockSkus.length > 0 && (
+                    <button type="button" onClick={fillRecommendedRestock} disabled={saving} className="btn-secondary min-h-[36px] gap-1.5 px-3 py-1.5 text-small">
+                      <ArrowDownToLine size={14} aria-hidden className="text-brand" />
+                      Isi semua saran ({restockSkus.length})
                     </button>
                   )}
                 </div>
 
                 {!rows ? (
-                  <p className="rounded-md border border-line bg-subtle px-3 py-6 text-center text-body-sm text-fg-secondary">
-                    Memuat ukuran…
-                  </p>
+                  <p className="rounded-md border border-line bg-subtle px-4 py-8 text-center text-body-sm text-fg-secondary">Memuat daftar ukuran…</p>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-                    {skus.map((s) => {
-                      const err = errors[s.id];
-                      const n = !err && Number(qty[s.id]) > 0 ? Number(qty[s.id]) : 0;
-                      const isLow = s.status !== "ok";
-                      return (
-                        <div
-                          key={s.id}
-                          className={cx(
-                            "flex min-w-0 flex-col gap-2 rounded-lg border p-3 transition-[border-color,background-color] duration-150 ease-out",
-                            err
-                              ? "border-danger bg-surface"
-                              : n > 0
-                                ? "border-brand-accent bg-brand-soft"
-                                : s.status === "danger"
-                                  ? "border-danger/40 bg-surface"
-                                  : "border-line bg-subtle",
-                          )}
-                        >
-                          <div className="flex items-baseline justify-between gap-1">
-                            <label htmlFor={`qty-${s.id}`} className="text-small font-semibold text-fg">
-                              Ukuran {s.size}
-                            </label>
-                            <span className="tabular font-mono text-caption text-fg-secondary">
-                              Min {s.min}
-                            </span>
-                          </div>
-                          <input
-                            id={`qty-${s.id}`}
-                            name={`qty-${s.sku}`}
-                            type="number"
-                            inputMode="numeric"
-                            min="1"
-                            step="1"
-                            placeholder="0"
-                            value={qty[s.id] ?? ""}
-                            onChange={(e) => {
-                              setQty((q) => ({ ...q, [s.id]: e.target.value }));
-                              if (formError) setFormError("");
-                            }}
-                            aria-invalid={err ? "true" : undefined}
-                            aria-describedby={`hasil-${s.id}`}
-                            className={cx(
-                              "tabular w-full rounded-sm border bg-surface px-2.5 py-[7px] text-base font-semibold placeholder:text-fg-placeholder",
-                              err ? "border-danger text-danger" : "border-line text-fg",
-                            )}
-                          />
-                          <p
-                            id={`hasil-${s.id}`}
-                            className={cx(
-                              "tabular flex items-center gap-1 text-small leading-[1.35]",
-                              err
-                                ? "font-medium text-danger"
-                                : n > 0
-                                  ? "font-semibold text-brand"
-                                  : s.status === "danger"
-                                    ? "font-medium text-danger"
-                                    : s.status === "warning"
-                                      ? "font-medium text-warning"
-                                      : "text-fg-secondary",
-                            )}
-                          >
-                            {err ? (
-                              <>
-                                <TriangleAlert size={13} aria-hidden className="shrink-0" />
-                                <span>{err}</span>
-                              </>
-                            ) : n > 0 ? (
-                              <span>
-                                {s.stock} → {s.stock + n} {product.unit}
-                              </span>
-                            ) : isLow ? (
-                              <>
-                                <TriangleAlert size={13} aria-hidden className="shrink-0" />
-                                <span>
-                                  {alertLabel[s.status]} · {s.stock} {product.unit}
+                  <div className="overflow-x-auto rounded-lg border border-line">
+                    <table className="w-full min-w-[460px] border-collapse text-body-sm">
+                      <thead className="bg-subtle">
+                        <tr>
+                          <th scope="col" className={cx(th, "pl-4")}>
+                            Ukuran
+                          </th>
+                          <th scope="col" className={th}>
+                            Status
+                          </th>
+                          <th scope="col" className={th}>
+                            Stok sistem
+                          </th>
+                          <th scope="col" className={cx(th, "w-[136px] text-right")}>
+                            {isAdjust ? "Stok fisik baru" : "Jumlah masuk"}
+                          </th>
+                          <th scope="col" className={cx(th, "pr-4 text-right")}>
+                            {isAdjust ? "Selisih" : "Sesudah"}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {skus.map((s) => {
+                          const raw = qty[s.id] ?? "";
+                          const err = errors[s.id];
+                          const valid = raw !== "" && !err;
+                          const num = valid ? Number(raw) : 0;
+                          const delta = valid ? (isAdjust ? num - s.stock : num) : 0;
+                          return (
+                            <tr key={s.id} className={cx("border-t border-line transition-colors duration-150 ease-out", err ? "bg-danger-bg-subtle" : delta > 0 ? "bg-brand-soft/60" : delta < 0 ? "bg-warning-bg/50" : "bg-surface")}>
+                              <td className={cx(td, "pl-4")}>
+                                <label htmlFor={`qty-${s.id}`} className="font-semibold text-fg">
+                                  Uk. {s.size}
+                                </label>
+                                <span className="block font-mono text-caption text-fg-secondary">{s.sku}</span>
+                              </td>
+                              <td className={td}>
+                                <Badge tone={statusTone[s.status]}>{alertLabel[s.status]}</Badge>
+                              </td>
+                              <td className={cx(td, "tabular whitespace-nowrap")}>
+                                <span className="font-medium text-fg">
+                                  {formatNumber(s.stock)} {product.unit}
                                 </span>
-                              </>
-                            ) : (
-                              <span>
-                                Stok {s.stock} {product.unit}
-                              </span>
-                            )}
-                          </p>
-                        </div>
-                      );
-                    })}
+                                <span className="block text-caption text-fg-secondary">
+                                  min {formatNumber(s.min)}
+                                  {!isAdjust && s.restock > 0 && (
+                                    <>
+                                      {" · "}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setQty((q) => ({ ...q, [s.id]: String(s.restock) }));
+                                          if (formError) setFormError("");
+                                        }}
+                                        className="font-semibold text-brand hover:underline"
+                                      >
+                                        saran +{formatNumber(s.restock)}
+                                      </button>
+                                    </>
+                                  )}
+                                </span>
+                              </td>
+                              <td className={cx(td, "text-right")}>
+                                <input
+                                  id={`qty-${s.id}`}
+                                  name={`qty-${s.sku}`}
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={isAdjust ? "0" : "1"}
+                                  step="1"
+                                  placeholder={isAdjust ? String(s.stock) : "0"}
+                                  value={raw}
+                                  onChange={(e) => {
+                                    setQty((q) => ({ ...q, [s.id]: e.target.value }));
+                                    if (formError) setFormError("");
+                                  }}
+                                  aria-invalid={err ? "true" : undefined}
+                                  aria-describedby={`hasil-${s.id}`}
+                                  className={cx(
+                                    "tabular min-h-[38px] w-24 rounded-md border bg-surface px-2.5 py-1.5 text-right text-body font-semibold placeholder:text-fg-placeholder",
+                                    err ? "border-danger text-danger" : delta > 0 ? "border-brand text-fg" : delta < 0 ? "border-warning text-fg" : "border-line text-fg",
+                                  )}
+                                />
+                              </td>
+                              <td id={`hasil-${s.id}`} className={cx(td, "tabular whitespace-nowrap pr-4 text-right")}>
+                                {err ? (
+                                  <span className="inline-flex items-center justify-end gap-1 text-small font-medium text-danger">
+                                    <TriangleAlert size={13} aria-hidden className="shrink-0" />
+                                    {err}
+                                  </span>
+                                ) : isAdjust ? (
+                                  delta !== 0 ? (
+                                    <span className={cx("font-semibold", delta > 0 ? "text-brand" : "text-danger")}>
+                                      {delta > 0 ? "+" : "−"}
+                                      {formatNumber(Math.abs(delta))} {product.unit}
+                                    </span>
+                                  ) : valid ? (
+                                    <span className="text-caption text-fg-secondary">Sama</span>
+                                  ) : (
+                                    <span className="text-fg-secondary">—</span>
+                                  )
+                                ) : delta > 0 ? (
+                                  <span className="font-semibold text-brand">
+                                    {formatNumber(s.stock + delta)} {product.unit}
+                                  </span>
+                                ) : (
+                                  <span className="text-fg-secondary">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 )}
 
@@ -635,7 +735,7 @@ export default function StockIn() {
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-baseline justify-between gap-2">
                   <label htmlFor="catatan" className="text-body-sm font-medium text-fg">
-                    Catatan (opsional)
+                    Catatan {isAdjust ? "(disarankan isi alasan selisih)" : "(opsional)"}
                   </label>
                   <span className="tabular text-caption text-fg-secondary">
                     {note.length}/{MAX_NOTES_LENGTH}
@@ -644,32 +744,32 @@ export default function StockIn() {
                 <textarea
                   id="catatan"
                   name="notes"
-                  rows={3}
+                  rows={2}
                   maxLength={MAX_NOTES_LENGTH}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Mis. Kiriman Konveksi Bu Sari, gelombang 1 tahun ajaran baru"
-                  className="input min-h-[80px] w-full resize-y leading-[1.5] text-fg placeholder:text-fg-placeholder"
+                  placeholder={isAdjust ? "Mis. Hasil opname rak gudang: 2 pcs rusak / terselip" : "Mis. Kiriman konveksi gelombang 1 tahun ajaran baru"}
+                  className="input min-h-[68px] w-full resize-y leading-[1.5] text-fg placeholder:text-fg-placeholder"
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 border-t border-line bg-surface px-5 py-3.5">
+            <div className="flex flex-wrap items-center gap-2.5 border-t border-line bg-subtle px-5 py-3.5">
               <div className="flex min-w-[12rem] flex-1 flex-col gap-0.5 text-start">
                 <p className="tabular text-body font-semibold text-fg">
-                  Total {movementType === "ADJUSTMENT" ? "penyesuaian" : "masuk"}: {formatNumber(total)}{" "}
-                  {product?.unit ?? "pcs"}
+                  {isAdjust ? "Selisih bersih" : "Total masuk"}:{" "}
+                  <span className={cx(netTotal < 0 && "text-danger")}>
+                    {isAdjust && netTotal > 0 ? "+" : netTotal < 0 ? "−" : ""}
+                    {formatNumber(Math.abs(netTotal))} {product?.unit ?? "pcs"}
+                  </span>
+                  {pendingChanges.length > 0 && <span className="ms-1.5 text-small font-normal text-fg-secondary">({pendingChanges.length} ukuran)</span>}
                 </p>
-                {errorCount > 0 && (
-                  <p className="text-small font-medium text-danger">
-                    {errorCount} ukuran perlu diperbaiki sebelum disimpan.
-                  </p>
-                )}
+                {errorCount > 0 && <p className="text-small font-medium text-danger">{errorCount} ukuran perlu diperbaiki sebelum disimpan.</p>}
               </div>
               <button
                 type="button"
-                className="btn-secondary disabled:opacity-45"
-                disabled={saving}
+                className="btn-secondary min-h-[40px] disabled:opacity-45"
+                disabled={saving || (pendingChanges.length === 0 && !note && Object.values(qty).every((v) => !v))}
                 onClick={() => {
                   setQty({});
                   setNote("");
@@ -678,27 +778,14 @@ export default function StockIn() {
               >
                 Kosongkan
               </button>
-              <button
-                type="submit"
-                aria-busy={saving}
-                disabled={!rows}
-                className="btn-primary px-4 aria-busy:opacity-85"
-              >
-                {saving ? (
-                  <LoaderCircle size={16} aria-hidden className="animate-[spin_800ms_linear_infinite]" />
-                ) : (
-                  <Check size={16} aria-hidden />
-                )}
-                {saving
-                  ? "Menyimpan…"
-                  : movementType === "ADJUSTMENT"
-                    ? "Simpan penyesuaian"
-                    : "Simpan stok masuk"}
+              <button type="submit" aria-busy={saving} disabled={!rows} className="btn-primary min-h-[40px] px-4 aria-busy:opacity-85">
+                {saving ? <LoaderCircle size={16} aria-hidden className="animate-[spin_800ms_linear_infinite] motion-reduce:animate-none" /> : <Check size={16} aria-hidden />}
+                {saving ? "Menyimpan…" : isAdjust ? "Simpan penyesuaian" : "Simpan stok masuk"}
               </button>
             </div>
           </Card>
 
-          <div className="flex flex-col gap-4 xl:w-[420px] xl:shrink-0">
+          <div className="flex flex-col gap-4 xl:w-[400px] xl:shrink-0">
             <Card className="flex flex-col gap-3 p-5" aria-labelledby="ringkasan-bulan">
               <h2 id="ringkasan-bulan" className="eyebrow">
                 Stok masuk {monthName}
@@ -707,15 +794,9 @@ export default function StockIn() {
                 <p className="text-body-sm text-fg-secondary">Memuat ringkasan…</p>
               ) : (
                 <>
-                  <p className="flex flex-wrap items-end gap-2.5">
-                    <span className="tabular text-display-sm font-bold tracking-[-0.02em] text-fg">
-                      {formatNumber(monthSummary.qty)} pcs
-                    </span>
-                    <span className="pb-1 text-body-sm text-fg-secondary">
-                      {monthSummary.batches
-                        ? `dari ${monthSummary.batches} pencatatan`
-                        : "belum ada pencatatan bulan ini"}
-                    </span>
+                  <p className="flex flex-wrap items-baseline gap-2.5">
+                    <span className="tabular text-display-sm font-bold tracking-[-0.02em] text-fg">{formatNumber(monthSummary.qty)} pcs</span>
+                    <span className="text-body-sm text-fg-secondary">{monthSummary.batches ? `dari ${monthSummary.batches} pencatatan` : "belum ada pencatatan bulan ini"}</span>
                   </p>
                   {monthSummary.qty > 0 && (
                     <>
@@ -723,21 +804,14 @@ export default function StockIn() {
                         {levelBuckets
                           .filter((b) => monthSummary.byLevel[b.label] > 0)
                           .map((b) => (
-                            <span
-                              key={b.label}
-                              className={cx("rounded-xs", b.color)}
-                              style={{ flexGrow: monthSummary.byLevel[b.label] }}
-                            />
+                            <span key={b.label} className={cx("rounded-xs", b.color)} style={{ flexGrow: monthSummary.byLevel[b.label] }} />
                           ))}
                       </div>
-                      <ul className="flex flex-wrap gap-3">
+                      <ul className="flex flex-wrap gap-x-3.5 gap-y-1">
                         {levelBuckets
                           .filter((b) => monthSummary.byLevel[b.label] > 0)
                           .map((b) => (
-                            <li
-                              key={b.label}
-                              className="tabular inline-flex items-center gap-[5px] text-small text-fg-secondary"
-                            >
+                            <li key={b.label} className="tabular inline-flex items-center gap-1.5 text-small text-fg-secondary">
                               <span aria-hidden className={cx("size-2 rounded-xs", b.color)} />
                               {b.label} {formatNumber(monthSummary.byLevel[b.label])}
                             </li>
@@ -749,84 +823,153 @@ export default function StockIn() {
               )}
             </Card>
 
-            <Card aria-labelledby="riwayat-masuk" className="flex flex-1 flex-col pb-2">
-              <CardHeader id="riwayat-masuk" title="Riwayat terbaru" />
+            <Card aria-labelledby="riwayat-masuk" className="flex flex-col overflow-hidden">
+              <CardHeader id="riwayat-masuk" title="Riwayat pencatatan">
+                <Segmented
+                  label="Filter riwayat"
+                  size="sm"
+                  options={HISTORY_FILTERS}
+                  value={historyFilter}
+                  onChange={(v) => {
+                    setHistoryFilter(v);
+                    setHistoryPage(1);
+                  }}
+                />
+              </CardHeader>
+
+              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-subtle px-5 py-2.5">
+                <label htmlFor="riwayat-tanggal" className="text-small font-medium text-fg-secondary">
+                  Tanggal
+                </label>
+                <input
+                  id="riwayat-tanggal"
+                  type="date"
+                  value={historyDate}
+                  max={isoDate(0)}
+                  onChange={(e) => {
+                    setHistoryDate(e.target.value);
+                    setHistoryPage(1);
+                  }}
+                  className="tabular min-h-[34px] flex-1 rounded-md border border-line bg-surface px-2.5 py-1 text-small font-medium text-fg"
+                />
+                {historyDate ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHistoryDate("");
+                      setHistoryPage(1);
+                    }}
+                    className="min-h-[34px] rounded-md border border-line bg-surface px-2.5 py-1 text-small font-medium text-fg-secondary hover:text-fg"
+                  >
+                    Semua tanggal
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHistoryDate(isoDate(0));
+                      setHistoryPage(1);
+                    }}
+                    className="min-h-[34px] rounded-md border border-line bg-surface px-2.5 py-1 text-small font-medium text-brand hover:bg-brand-soft"
+                  >
+                    Hari ini
+                  </button>
+                )}
+              </div>
+
               {!history ? (
                 <p className="px-5 py-6 text-body-sm text-fg-secondary">Memuat riwayat…</p>
               ) : historyGroups.length === 0 ? (
-                <div className="flex flex-col gap-1 px-5 py-6 text-start">
-                  <p className="text-body-sm font-semibold text-fg">Belum ada pencatatan stok</p>
-                  <p className="text-pretty text-body-sm leading-[1.5] text-fg-secondary">
-                    Pilih produk di formulir lalu isi jumlah ukuran untuk mencatat stok masuk pertama.
+                <div className="flex flex-col items-start gap-2 px-5 py-8 text-start">
+                  <p className="text-body-sm font-semibold text-fg">
+                    {historyDate === isoDate(0)
+                      ? "Belum ada pencatatan hari ini"
+                      : historyDate
+                        ? `Tidak ada pencatatan pada ${dayLabel(`${historyDate}T00:00:00`)}`
+                        : historyFilter === "ALL"
+                          ? "Belum ada pencatatan stok"
+                          : "Tidak ada riwayat untuk filter ini"}
                   </p>
+                  <p className="text-pretty text-body-sm leading-[1.5] text-fg-secondary">
+                    {historyDate
+                      ? "Catat stok masuk di formulir sebelah kiri, atau lihat riwayat dari semua tanggal."
+                      : historyFilter === "ALL"
+                        ? "Pilih produk di formulir lalu isi jumlah ukuran untuk mencatat stok masuk pertama."
+                        : "Ubah filter ke Semua untuk melihat seluruh riwayat."}
+                  </p>
+                  {historyDate && allBatches.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHistoryDate("");
+                        setHistoryPage(1);
+                      }}
+                      className="btn-secondary mt-1 min-h-[36px] py-1.5 text-small"
+                    >
+                      Lihat semua tanggal ({allBatches.length})
+                    </button>
+                  )}
                 </div>
               ) : (
-                historyGroups.map((g) => (
-                  <section key={g.label} aria-label={g.label}>
-                    <h3 className="eyebrow px-5 pb-1 pt-3">{g.label}</h3>
-                    <ul>
-                      {g.entries.map((b) => {
-                        const undoEntry = b.type === "OUT";
-                        const adjustEntry = b.type === "ADJUSTMENT";
-                        const orderedItems = [...b.items].reverse();
-                        return (
-                          <li key={b.id} className="appear flex items-start gap-3 px-5 py-2.5">
-                            <span
-                              aria-hidden
-                              className={cx(
-                                "mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg",
-                                undoEntry
-                                  ? "bg-danger-bg text-danger"
-                                  : adjustEntry
-                                    ? "bg-warning-bg text-warning"
-                                    : "bg-brand-soft text-brand",
-                              )}
-                            >
-                              {undoEntry ? (
-                                <Undo2 size={15} />
-                              ) : adjustEntry ? (
-                                <SlidersHorizontal size={15} />
-                              ) : (
-                                <ArrowDownToLine size={15} />
-                              )}
-                            </span>
-                            <div className="flex min-w-0 flex-1 flex-col gap-1 text-start">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="break-words text-body-sm font-semibold leading-[1.35] text-fg">
-                                  {displayName(b.base)}
+                <>
+                  <div className="pb-1">
+                    {historyGroups.map((g) => (
+                      <section key={g.label} aria-label={g.label}>
+                        <h3 className="eyebrow bg-subtle/70 px-5 py-2">{g.label}</h3>
+                        <ul className="divide-y divide-line">
+                          {g.entries.map((b) => {
+                            const undoEntry = b.kind === "UNDO";
+                            const adjustEntry = b.kind === "ADJUSTMENT";
+                            const orderedItems = [...b.items].reverse();
+                            const negative = b.signedQty < 0;
+                            return (
+                              <li key={b.id} className="flex items-start justify-between gap-3 px-5 py-3">
+                                <div className="flex min-w-0 flex-1 flex-col gap-1 text-start">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="break-words text-body-sm font-semibold leading-[1.35] text-fg">{displayName(b.base)}</span>
+                                    {undoEntry && <Badge tone="danger">Dibatalkan</Badge>}
+                                    {adjustEntry && <Badge tone="warning">Penyesuaian</Badge>}
+                                  </div>
+                                  <p className="tabular text-small leading-[1.4] text-fg-secondary">{orderedItems.map((m) => `Uk. ${m.size}: ${m.stock_before} → ${m.stock_after}`).join(" · ")}</p>
+                                  <p className="tabular text-caption text-fg-secondary">
+                                    {b.by} · {timeFmt.format(b.time)}
+                                    {b.notes && !undoEntry ? ` · ${b.notes}` : ""}
+                                  </p>
+                                </div>
+                                <span className={cx("tabular shrink-0 whitespace-nowrap pt-0.5 text-body font-bold", negative ? "text-danger" : "text-brand")}>
+                                  {negative ? "−" : "+"}
+                                  {formatNumber(Math.abs(b.signedQty))}
                                 </span>
-                                {undoEntry && (
-                                  <span className="inline-flex items-center whitespace-nowrap rounded-sm border border-danger/40 bg-surface px-2 py-0.5 text-small font-semibold text-danger">
-                                    Dibatalkan
-                                  </span>
-                                )}
-                                {adjustEntry && <Badge tone="warning">Penyesuaian</Badge>}
-                              </div>
-                              <p className="tabular text-small leading-[1.4] text-fg-secondary">
-                                {orderedItems
-                                  .map((m) => `Uk. ${m.size}: ${m.stock_before} → ${m.stock_after}`)
-                                  .join(" · ")}
-                              </p>
-                              <p className="tabular text-caption text-fg-secondary">
-                                {b.by} · {timeFmt.format(b.time)}
-                                {b.notes && !undoEntry ? ` · ${b.notes}` : ""}
-                              </p>
-                            </div>
-                            <span
-                              className={cx(
-                                "tabular shrink-0 whitespace-nowrap pt-0.5 text-body font-bold",
-                                undoEntry ? "text-danger" : "text-brand",
-                              )}
-                            >
-                              {undoEntry ? "−" : "+"}
-                              {formatNumber(b.qty)}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                ))
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </section>
+                    ))}
+                  </div>
+
+                  {historyPages > 1 && (
+                    <div className="flex items-center justify-between gap-2 border-t border-line bg-subtle px-5 py-2.5 text-small text-fg-secondary">
+                      <span className="tabular">
+                        Hal. <strong className="text-fg">{safeHistoryPage}</strong> / {historyPages} · {filteredBatches.length} catatan
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button type="button" aria-label="Halaman riwayat sebelumnya" disabled={safeHistoryPage <= 1} onClick={() => setHistoryPage((p) => Math.max(1, p - 1))} className="grid size-8 place-items-center rounded-md border border-line bg-surface text-fg disabled:text-fg-disabled">
+                          <ChevronLeft size={15} aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Halaman riwayat berikutnya"
+                          disabled={safeHistoryPage >= historyPages}
+                          onClick={() => setHistoryPage((p) => Math.min(historyPages, p + 1))}
+                          className="grid size-8 place-items-center rounded-md border border-line bg-surface text-fg disabled:text-fg-disabled"
+                        >
+                          <ChevronRight size={15} aria-hidden />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </Card>
           </div>

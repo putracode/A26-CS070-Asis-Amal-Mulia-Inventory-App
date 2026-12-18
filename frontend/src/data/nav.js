@@ -23,7 +23,6 @@ export const appNav = [
     icon: TrendingUp,
     title: "Prediksi & Restock",
     group: "Analisis",
-    badge: { text: "Baru", tone: "brand", srText: "fitur baru" },
   },
   { to: "/pengguna", label: "Pengguna", icon: Users, title: "Kelola Pengguna", group: "Pengaturan", ownerOnly: true },
 ];

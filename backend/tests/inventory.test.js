@@ -207,4 +207,27 @@ describe("Asis Amal Mulia Inventory API", () => {
     expect(typeof healthRes.body.data.online).toBe("boolean");
     expect(invalidRes.status).toBe(400);
   });
+
+  it("POST /users, PUT /users/:id, and DELETE /users/:id manage user accounts", async () => {
+    const email = `staff-test-${Date.now()}@amalmulia.id`;
+    const created = await auth(request(app).post("/users")).send({
+      fullname: "Staf Uji",
+      email,
+      password: "password123",
+      role: "staff",
+    });
+    expect(created.status).toBe(201);
+    const userId = created.body.data.id;
+
+    const updated = await auth(request(app).put(`/users/${userId}`)).send({
+      fullname: "Staf Uji Diperbarui",
+      role: "owner",
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.body.data.fullname).toBe("Staf Uji Diperbarui");
+    expect(updated.body.data.role).toBe("owner");
+
+    const deleted = await auth(request(app).delete(`/users/${userId}`));
+    expect(deleted.status).toBe(200);
+  });
 });

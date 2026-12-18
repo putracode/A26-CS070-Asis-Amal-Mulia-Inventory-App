@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { EllipsisVertical, Shirt } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import DataTable from "datatables.net-react";
 import DT from "datatables.net-dt";
 import "datatables.net-responsive-dt";
@@ -32,10 +30,15 @@ const chipTone = {
   ok: "border border-line bg-subtle text-fg-secondary",
 };
 
-function SizeChips({ product }) {
+function SizeChips({ product, onOpenDetail }) {
+  // Prioritaskan ukuran kritis/menipis di depan, tampilkan maksimal 3 agar tabel tidak melebar.
+  const ordered = [...product.skus].sort((a, b) => severity[b.status] - severity[a.status]);
+  const visible = ordered.slice(0, 3);
+  const rest = ordered.length - visible.length;
+
   return (
-    <ul className="flex flex-wrap gap-1.5" aria-label={`Stok ${product.name} per ukuran`}>
-      {product.skus.map((s) => (
+    <ul className="flex flex-wrap items-center gap-1.5" aria-label={`Stok ${product.name} per ukuran`}>
+      {visible.map((s) => (
         <li
           key={s.id}
           title={`Stok minimum ${s.min} ${product.unit} (dari prediksi)`}
@@ -55,94 +58,18 @@ function SizeChips({ product }) {
           </span>
         </li>
       ))}
+      {rest > 0 && (
+        <li>
+          <button
+            type="button"
+            onClick={() => onOpenDetail?.(product)}
+            className="rounded-sm border border-line bg-surface px-2 py-[3px] text-caption font-semibold text-brand hover:bg-brand-soft"
+          >
+            +{rest}
+          </button>
+        </li>
+      )}
     </ul>
-  );
-}
-
-function RowMenu({ product, onAddSize }) {
-  const [open, setOpen] = useState(false);
-  const btnRef = useRef(null);
-  const menuRef = useRef(null);
-  const menuId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    menuRef.current?.querySelector("a,button")?.focus();
-    function onDoc(e) {
-      if (!menuRef.current?.contains(e.target) && !btnRef.current?.contains(e.target)) setOpen(false);
-    }
-    document.addEventListener("pointerdown", onDoc);
-    return () => document.removeEventListener("pointerdown", onDoc);
-  }, [open]);
-
-  function close() {
-    setOpen(false);
-    btnRef.current?.focus();
-  }
-
-  function onMenuKey(e) {
-    const items = [...menuRef.current.querySelectorAll("a,button")];
-    const i = items.indexOf(document.activeElement);
-    if (e.key === "Escape") close();
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      items[(i + 1) % items.length].focus();
-    }
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      items[(i - 1 + items.length) % items.length].focus();
-    }
-    if (e.key === "Tab") setOpen(false);
-  }
-
-  return (
-    <div className="relative inline-block">
-      <button
-        ref={btnRef}
-        type="button"
-        aria-label={`Aksi untuk ${product.name}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => setOpen((o) => !o)}
-        className="grid size-8 place-items-center rounded-md text-fg-secondary"
-      >
-        <EllipsisVertical size={16} aria-hidden />
-      </button>
-      <div
-        id={menuId}
-        ref={menuRef}
-        role="menu"
-        aria-label={`Aksi untuk ${product.name}`}
-        onKeyDown={onMenuKey}
-        inert={!open}
-        className={cx(
-          "absolute right-0 top-9 z-20 flex w-44 origin-top-right flex-col rounded-md border border-line bg-surface p-1 text-left text-body-sm shadow-panel ease-out",
-          // visibility flips at once on open (so focus can land) and waits for the fade on close.
-          open
-            ? "visible scale-100 opacity-100 transition-[opacity,transform] duration-150"
-            : "invisible opacity-0 transition-[opacity,transform,visibility] duration-100 motion-safe:scale-[0.97]",
-        )}
-      >
-        <Link role="menuitem" to={`/stok-masuk?produk=${encodeURIComponent(product.key)}`} className="row-hover rounded-sm px-2.5 py-2 text-fg">
-          Catat stok masuk
-        </Link>
-        <button
-          role="menuitem"
-          type="button"
-          onClick={() => {
-            close();
-            onAddSize(product);
-          }}
-          className="row-hover rounded-sm px-2.5 py-2 text-left text-fg"
-        >
-          Tambah ukuran
-        </button>
-        <Link role="menuitem" to="/prediksi" className="row-hover rounded-sm px-2.5 py-2 text-fg">
-          Lihat prediksi
-        </Link>
-      </div>
-    </div>
   );
 }
 
@@ -185,7 +112,7 @@ const language = {
  * Filtering by level, type and low stock happens before the rows arrive; the
  * free-text search, sorting and paging are DataTables'.
  */
-export default function ProductTable({ products, search, onAddSize }) {
+export default function ProductTable({ products, search, onOpenDetail }) {
   const tableRef = useRef(null);
 
   const data = useMemo(
@@ -200,22 +127,23 @@ export default function ProductTable({ products, search, onAddSize }) {
       name: (value, type, row) => {
         if (type === "display")
           return (
-            <div className="flex items-center gap-3">
-              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-brand-mid">
-                <Shirt size={18} />
+            <button
+              type="button"
+              onClick={() => onOpenDetail(row)}
+              className="group flex min-w-0 flex-col gap-0.5 text-left"
+            >
+              <span className="font-semibold text-fg group-hover:text-brand">{row.name}</span>
+              <span className="tabular text-small text-fg-secondary">
+                {row.skus.length} ukuran · {row.range}
               </span>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-semibold text-fg">{row.name}</span>
-                <span className="tabular text-small text-fg-secondary">{row.range}</span>
-              </span>
-            </div>
+            </button>
           );
         if (type === "filter") return `${row.name} ${row.skus.map((s) => s.sku).join(" ")}`;
         return value;
       },
       level: (value, type) => (type === "display" ? <Badge>{value}</Badge> : value),
       sizes: (value, type, row) => {
-        if (type === "display") return <SizeChips product={row} />;
+        if (type === "display") return <SizeChips product={row} onOpenDetail={onOpenDetail} />;
         // "ukuran 10" and bare "10" both find a size.
         if (type === "filter") return row.skus.map((s) => `${s.size} ukuran ${s.size}`).join(" ");
         return value;
@@ -240,9 +168,20 @@ export default function ProductTable({ products, search, onAddSize }) {
         ) : (
           value
         ),
-      actions: (value, type, row) => (type === "display" ? <RowMenu product={row} onAddSize={onAddSize} /> : ""),
+      actions: (value, type, row) =>
+        type === "display" ? (
+          <button
+            type="button"
+            onClick={() => onOpenDetail(row)}
+            className="min-h-[34px] rounded-md border border-line bg-surface px-3 py-1 text-small font-medium text-fg hover:bg-subtle"
+          >
+            Detail
+          </button>
+        ) : (
+          ""
+        ),
     }),
-    [onAddSize],
+    [onOpenDetail],
   );
 
   const exportOptions = { columns: ":visible:not(.no-export)", orthogonal: "export" };
@@ -254,8 +193,8 @@ export default function ProductTable({ products, search, onAddSize }) {
         { name: "name", data: "name", title: "Produk", className: "all", responsivePriority: 1 },
         { name: "level", data: "level", title: "Jenjang", responsivePriority: 4 },
         { name: "sizes", data: "sizes", title: "Stok per ukuran", orderable: false, responsivePriority: 3, className: "dt-sizes" },
-        { name: "total", data: "total", title: "Total", type: "num", className: "dt-body-nowrap tabular", responsivePriority: 5 },
-        { name: "price", data: "retailMin", title: "Harga", type: "num", className: "dt-body-nowrap tabular", responsivePriority: 6 },
+        { name: "total", data: "total", title: "Total", type: "num", className: "tabular whitespace-nowrap", responsivePriority: 5 },
+        { name: "price", data: "retailMin", title: "Harga", type: "num", className: "tabular", responsivePriority: 6 },
         { name: "status", data: "rank", title: "Status", type: "num", responsivePriority: 2 },
         {
           name: "actions",
@@ -264,7 +203,7 @@ export default function ProductTable({ products, search, onAddSize }) {
           orderable: false,
           searchable: false,
           className: "all no-export no-colvis no-reorder dt-actions",
-          width: "40px",
+          width: "76px",
         },
       ],
       order: [], // keep the catalogue's own order (by SKU) until someone sorts
@@ -287,7 +226,6 @@ export default function ProductTable({ products, search, onAddSize }) {
       layout: {
         topStart: {
           buttons: [
-            { extend: "copy", text: "Salin", exportOptions },
             { extend: "csv", text: "CSV", filename: fileBase, fieldSeparator: ";", bom: true, exportOptions },
             { extend: "excel", text: "Excel", filename: fileBase, title: "Produk & Stok · Amal Mulia", exportOptions },
             { extend: "print", text: "Cetak", title: "Produk & Stok · Amal Mulia", exportOptions },
