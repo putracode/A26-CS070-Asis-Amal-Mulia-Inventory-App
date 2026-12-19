@@ -111,8 +111,10 @@ jobs:
           from main import app
           response = TestClient(app).get('/health')
           assert response.status_code == 200
-          assert response.json()['modules'] == ['chatbot', 'forecasting', 'smart_insight']
+          assert response.json()['modules'] == ['chatbot', 'public_chatbot', 'forecasting', 'smart_insight']
           PY
+      - name: Public Chatbot RAG tests
+        run: python -m pytest public_chatbot/tests -q
       - name: Smart Insight tests
         run: python -m pytest smart_insight/tests -q
 
