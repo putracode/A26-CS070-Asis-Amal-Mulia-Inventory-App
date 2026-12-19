@@ -645,7 +645,7 @@ const openapi = {
         tags: ["Products"],
         summary: "Pencarian stok cepat (Elasticsearch)",
         description:
-          "Pencarian prefix/frasa pada nama produk, SKU, varian, kategori, jenjang, dan ukuran. Hasil diurutkan berdasarkan relevansi. `meta.engine` bernilai `elasticsearch` atau `postgresql` saat fallback.",
+          "Pencarian prefix/frasa pada nama produk, SKU, varian, kategori, jenjang, dan ukuran. Hasil diurutkan berdasarkan relevansi. `meta.engine` bernilai `elasticsearch` atau `postgresql` saat fallback, dan `meta.tookMs` adalah waktu respons pencarian.",
         parameters: [
           {
             name: "q",

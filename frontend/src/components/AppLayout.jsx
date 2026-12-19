@@ -75,7 +75,7 @@ function QuickSearch() {
       } finally {
         if (!cancelled) setLoading(false);
       }
-    }, 160);
+    }, 120);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -294,7 +294,9 @@ function QuickSearch() {
           {results.length > 0 && (
             <div className="flex items-center justify-between gap-2 border-t border-line bg-subtle px-3.5 py-2 text-caption text-fg-secondary">
               <span>↑↓ pilih · Enter buka</span>
-              <span>{results.length} hasil tercepat</span>
+              <span>
+                {results.length} hasil{meta?.tookMs != null ? ` · ${meta.tookMs} ms` : ""}
+              </span>
             </div>
           )}
         </div>

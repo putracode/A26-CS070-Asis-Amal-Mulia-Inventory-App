@@ -26,11 +26,14 @@ export const findAll = async (req, res) => {
 export const search = async (req, res) => {
   const q = String(req.query.q ?? req.query.search ?? "").trim();
   if (!q) throw new InvariantError("Kata kunci pencarian wajib diisi");
+  const startedAt = performance.now();
   const { products, engine } = await ProductRepository.search(q, { limit: req.query.limit });
+  const tookMs = Math.max(0, Math.round(performance.now() - startedAt));
   return response(res, 200, "Hasil pencarian produk berhasil diambil", products, {
     engine,
     count: products.length,
     query: q,
+    tookMs,
   });
 };
 

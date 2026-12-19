@@ -34,25 +34,13 @@ const skuRange = (p) => {
   return prefix && last.startsWith(prefix) ? `${first}–${last.slice(prefix.length)}` : `${first} – ${last}`;
 };
 
-const chipTone = {
-  danger: "border-danger/30 bg-danger-bg text-danger",
-  warning: "border-warning/30 bg-warning-bg text-warning",
-  ok: "border-line bg-subtle text-fg-secondary",
-};
-
 const chipDot = {
   danger: "bg-danger",
   warning: "bg-warning",
-  ok: "bg-brand-accent",
+  ok: "bg-brand",
 };
 
-const sizeStatusText = {
-  danger: "text-danger",
-  warning: "text-warning",
-  ok: "text-fg-secondary",
-};
-
-const sizeStockText = {
+const stockText = {
   danger: "text-danger",
   warning: "text-warning",
   ok: "text-fg",
@@ -66,40 +54,47 @@ function sizeChipsHtml(row) {
   const items = ordered
     .map((s) => {
       const title = `Ukuran ${s.size}: stok ${s.stock} ${row.unit || "pcs"} · minimum ${s.min} ${row.unit || "pcs"} · ${alertLabel[s.status]}`;
-      return `<li title="${escapeHtml(title)}" class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-caption font-medium ${chipTone[s.status]}"><span class="size-1.5 shrink-0 rounded-full ${chipDot[s.status]}"></span><span class="whitespace-nowrap">Uk. ${escapeHtml(s.size)}</span><strong class="tabular whitespace-nowrap">${formatNumber(s.stock)} ${unit}</strong></li>`;
+      return `<li title="${escapeHtml(title)}" class="flex items-center justify-between gap-2 text-small"><span class="flex min-w-0 items-center gap-1.5"><span class="size-2 shrink-0 rounded-full ${chipDot[s.status]}"></span><span class="whitespace-nowrap font-medium text-fg">Uk. ${escapeHtml(s.size)}</span></span><strong class="tabular shrink-0 whitespace-nowrap font-semibold ${stockText[s.status]}">${formatNumber(s.stock)} <span class="text-caption font-medium text-fg-secondary">${unit}</span></strong></li>`;
     })
     .join("");
-  return `<ul class="flex flex-wrap gap-1.5" aria-label="Stok per ukuran">${items}</ul>`;
+  return `<ul class="grid grid-cols-2 gap-x-4 gap-y-1.5" aria-label="Stok per ukuran">${items}</ul>`;
 }
 
 function SizeChips({ product, onOpenDetail }) {
-  // Prioritaskan ukuran kritis/menipis di depan, tampilkan maksimal 3 agar tabel terbaca.
+  // Prioritaskan ukuran kritis/menipis di depan, tampilkan maksimal 3 agar tabel tetap ringkas.
   const ordered = [...product.skus].sort((a, b) => severity[b.status] - severity[a.status]);
   const visible = ordered.slice(0, 3);
   const rest = ordered.length - visible.length;
   const unit = product.unit || "pcs";
 
   return (
-    <div className="w-full max-w-[260px] overflow-hidden rounded-lg border border-line bg-surface">
-      <ul className="divide-y divide-line" aria-label={`Stok ${product.name} per ukuran`}>
+    <div className="flex w-full max-w-[260px] flex-col gap-1.5">
+      <ul className="flex flex-col gap-1" aria-label={`Stok ${product.name} per ukuran`}>
         {visible.map((s) => (
           <li
             key={s.id}
             title={`Ukuran ${s.size}: stok ${s.stock} ${unit} · minimum ${s.min} ${unit} (dari prediksi) · ${alertLabel[s.status]}`}
-            className="flex min-h-[30px] items-center gap-2 px-2.5 py-1.5"
+            className="flex items-center justify-between gap-2 text-small"
           >
             <span className="sr-only">
               Ukuran {s.size}: stok {formatNumber(s.stock)} {unit}, minimum {formatNumber(s.min)} {unit}, status {alertLabel[s.status]}
             </span>
-            <span aria-hidden className={cx("size-2 shrink-0 rounded-full", chipDot[s.status])} />
-            <span aria-hidden className="w-[64px] shrink-0 truncate whitespace-nowrap text-caption font-semibold text-fg">
-              Uk. {s.size}
+            <span aria-hidden className="flex min-w-0 items-center gap-1.5">
+              <span className={cx("size-2 shrink-0 rounded-full", chipDot[s.status])} />
+              <span className="whitespace-nowrap font-medium text-fg">Uk. {s.size}</span>
+              {s.status !== "ok" && (
+                <span
+                  className={cx(
+                    "inline-flex items-center rounded-md px-1.5 py-px text-caption font-semibold leading-none",
+                    s.status === "danger" ? "bg-danger-bg text-danger" : "bg-warning-bg text-warning",
+                  )}
+                >
+                  {alertLabel[s.status]}
+                </span>
+              )}
             </span>
-            <span aria-hidden className={cx("min-w-0 flex-1 truncate text-caption font-medium", sizeStatusText[s.status])}>
-              {alertLabel[s.status]}
-            </span>
-            <span aria-hidden className={cx("tabular shrink-0 whitespace-nowrap text-caption font-semibold", sizeStockText[s.status])}>
-              {formatNumber(s.stock)} <span className="font-medium text-fg-secondary">{unit}</span>
+            <span aria-hidden className={cx("tabular shrink-0 whitespace-nowrap font-semibold", stockText[s.status])}>
+              {formatNumber(s.stock)} <span className="text-caption font-medium text-fg-secondary">{unit}</span>
             </span>
           </li>
         ))}
@@ -110,10 +105,10 @@ function SizeChips({ product, onOpenDetail }) {
           onClick={() => onOpenDetail?.(product)}
           title={`Lihat semua ${ordered.length} ukuran ${product.name}`}
           aria-label={`Lihat ${rest} ukuran lainnya untuk ${product.name}`}
-          className="flex min-h-[36px] w-full items-center justify-between gap-2 border-t border-line bg-subtle px-2.5 py-1.5 text-caption font-semibold text-brand transition-colors duration-150 hover:bg-brand-soft"
+          className="inline-flex w-fit items-center gap-0.5 rounded-sm text-caption font-semibold text-brand transition-colors duration-150 hover:text-brand-strong hover:underline"
         >
-          <span>+{rest} ukuran lainnya</span>
-          <ChevronRight size={14} aria-hidden />
+          +{rest} ukuran lainnya
+          <ChevronRight size={12} aria-hidden />
         </button>
       )}
     </div>
