@@ -415,7 +415,7 @@ export default function AppLayout() {
 
       <SignOutDialog open={signOutOpen} busy={signingOut} onCancel={() => setSignOutOpen(false)} onConfirm={confirmSignOut} />
 
-      <AiAssistant />
+      <AiAssistant key={pathname} />
     </div>
   );
 }
