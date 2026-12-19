@@ -239,6 +239,19 @@ function Header() {
                 </li>
               ))}
             </ul>
+            <div className="mt-2 border-t border-zinc-100 pt-2">
+              <a
+                href={stockInquiryUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setOpen(false)}
+                aria-label="Tanya stok dan ukuran lewat WhatsApp"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-asis-blue px-4 text-base font-semibold text-white transition-colors hover:bg-asis-blue-dark"
+              >
+                <MessageCircle size={18} aria-hidden />
+                Chat WhatsApp
+              </a>
+            </div>
           </div>
         )}
       </nav>
@@ -829,20 +842,7 @@ export default function Landing() {
 
       <Footer onPick={setLevel} />
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex items-center justify-between gap-2 md:inset-x-auto md:bottom-6 md:right-6">
-        <a
-          href={stockInquiryUrl}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="Tanya stok dan ukuran lewat WhatsApp"
-          className="pointer-events-auto ml-[max(1rem,env(safe-area-inset-left))] flex h-12 items-center gap-2 rounded-full bg-emerald-800 px-4 text-white shadow-fab transition-colors hover:bg-emerald-900 md:hidden"
-        >
-          <MessageCircle size={18} aria-hidden />
-          <span className="flex flex-col">
-            <span className="text-sm font-semibold leading-tight">WhatsApp</span>
-            <span className="text-xs leading-tight">Stok &amp; ukuran</span>
-          </span>
-        </a>
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex items-center justify-end md:inset-x-auto md:bottom-6 md:right-6">
         <PublicChatbot />
       </div>
     </div>
