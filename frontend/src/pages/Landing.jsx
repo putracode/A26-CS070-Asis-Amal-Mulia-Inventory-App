@@ -42,7 +42,8 @@ const navLinks = [
   ["FAQ", "#faq"],
 ];
 
-const section = "mt-28 px-4 sm:px-6 md:mt-36 lg:px-8";
+const section = "mt-16 px-4 sm:mt-20 sm:px-6 lg:mt-28 lg:px-8";
+const stockInquiryUrl = waLink("Halo, saya mau tanya stok seragam sekolah. Ukuran apa saja yang tersedia?");
 
 // Every WhatsApp action: wa.me link with a message that fits where it was clicked.
 // `arrow` is the template's pill with a white circle on the right.
@@ -53,7 +54,7 @@ function WaButton({ message, children, tone = "dark", arrow, className }) {
       href={href}
       {...external(href)}
       className={cx(
-        "group inline-flex w-fit items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
+        "group inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full text-center text-sm font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
         arrow ? "py-2.5 pl-5 pr-2.5" : "px-6 py-3",
         tone === "dark" && "bg-asis-blue text-white hover:bg-asis-blue-dark",
         tone === "light" && "bg-white text-asis-blue hover:bg-asis-blue-soft",
@@ -80,7 +81,7 @@ function OutlineLink({ href, children, className }) {
       href={href}
       {...external(href)}
       className={cx(
-        "group inline-flex w-fit items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200/90 bg-white/90 px-6 py-3 text-sm text-zinc-800 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-asis-blue-line hover:bg-white active:scale-[0.97]",
+        "group inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-zinc-200/90 bg-white/90 px-6 py-3 text-sm text-zinc-800 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-asis-blue-line hover:bg-white active:scale-[0.97]",
         className,
       )}
     >
@@ -89,18 +90,17 @@ function OutlineLink({ href, children, className }) {
   );
 }
 
-// Centered section intro: outlined pill label, heading with a green accent, short lead.
 function SectionIntro({ label, id, children, accent, lead, className }) {
   return (
-    <div className={cx("mx-auto mb-12 flex max-w-2xl flex-col items-center text-center md:mb-16", className)}>
-      <p data-reveal className="mb-5 inline-flex items-center rounded-full border border-asis-blue-line px-4 py-1.5 text-sm uppercase tracking-wide text-zinc-700">
+    <div className={cx("mx-auto mb-8 flex max-w-2xl flex-col items-start sm:mb-10 sm:items-center sm:text-center lg:mb-16", className)}>
+      <p data-reveal className="mb-3 text-xs font-semibold uppercase tracking-wide text-asis-blue sm:mb-5">
         {label}
       </p>
-      <h2 id={id} data-reveal className="text-4xl font-medium leading-tight tracking-tight text-zinc-800 [text-wrap:balance] md:text-5xl">
+      <h2 id={id} data-reveal className="text-3xl font-medium leading-tight tracking-tight text-zinc-800 [text-wrap:balance] sm:text-4xl lg:text-5xl">
         {children} {accent && <span className="text-asis-blue">{accent}</span>}
       </h2>
       {lead && (
-        <p data-reveal className="mt-3 max-w-md text-sm leading-relaxed text-zinc-500 [text-wrap:pretty]">
+        <p data-reveal className="mt-3 max-w-md text-base leading-relaxed text-zinc-600 [text-wrap:pretty]">
           {lead}
         </p>
       )}
@@ -125,7 +125,7 @@ function Tabs({ items, value, onChange, label, idPrefix }) {
     move(keys[e.key]);
   };
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="inline-flex max-w-full flex-wrap gap-1 rounded-3xl border border-zinc-200 bg-white p-1 sm:rounded-full">
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex max-w-full flex-wrap justify-center gap-1 rounded-3xl border border-zinc-200 bg-white p-1 sm:rounded-full">
       {items.map((t, i) => {
         const on = t.id === value;
         return (
@@ -140,7 +140,7 @@ function Tabs({ items, value, onChange, label, idPrefix }) {
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.id)}
             className={cx(
-              "rounded-full px-4 py-2 text-sm font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
+              "min-h-11 rounded-full px-3 py-2 text-sm font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] sm:px-4",
               on ? "bg-gradient-to-r from-asis-blue-deep to-asis-blue text-white" : "text-zinc-500 hover:text-zinc-900",
             )}
           >
@@ -167,13 +167,35 @@ function Logo({ className }) {
 
 function Header() {
   const [open, setOpen] = useState(false);
+  const navRef = useRef(null);
+  const toggleRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const dismissOutside = (event) => {
+      if (!navRef.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+    };
+  }, [open]);
+
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-4">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] sm:px-4 sm:pt-4">
       <nav
-        aria-label="Menu"
-        className="pointer-events-auto relative mx-auto flex max-w-5xl items-center justify-between gap-4 rounded-full border border-black/5 bg-white/90 py-2.5 pl-5 pr-3 backdrop-blur-md md:pl-6"
+        ref={navRef}
+        aria-label="Navigasi utama"
+        onKeyDown={(event) => {
+          if (!open || event.key !== "Escape") return;
+          setOpen(false);
+          toggleRef.current?.focus();
+        }}
+        className="pointer-events-auto relative mx-auto flex max-w-5xl items-center justify-between gap-1 border-b border-zinc-200 bg-white px-2 py-2 min-[400px]:px-4 sm:gap-4 sm:rounded-full sm:border sm:border-black/5 sm:bg-white/95 sm:py-2.5 sm:pl-5 sm:pr-3 sm:backdrop-blur-md md:pl-6"
       >
-        <Link to="/" aria-label="Asis Amal Mulia Family, beranda" className="shrink-0">
+        <Link to="/" aria-label="Asis Amal Mulia Family, beranda" className="inline-flex min-h-11 shrink-0 items-center">
           <Logo />
         </Link>
         <ul className="hidden items-center gap-6 text-sm font-medium text-zinc-700 lg:flex">
@@ -185,30 +207,41 @@ function Header() {
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-2">
-          <WaButton arrow message="Halo, saya mau tanya seragam sekolah." className="hidden md:inline-flex">
-            Chat WhatsApp
-          </WaButton>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <a
+            href={stockInquiryUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 py-1.5 text-white hover:bg-emerald-900 md:inline-flex"
+          >
+            <MessageCircle size={18} aria-hidden />
+            <span className="flex flex-col items-start">
+              <span className="text-xs leading-tight">WhatsApp</span>
+              <span className="whitespace-nowrap text-sm font-semibold leading-tight">Tanya stok &amp; ukuran</span>
+            </span>
+          </a>
           <button
+            ref={toggleRef}
             type="button"
             aria-expanded={open}
-            aria-controls="menu-mobile"
+            aria-controls={open ? "menu-mobile" : undefined}
             aria-label={open ? "Tutup menu" : "Buka menu"}
             onClick={() => setOpen((v) => !v)}
-            className="rounded-full bg-zinc-800 p-2 text-white hover:bg-zinc-950 lg:hidden"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-zinc-200 px-2 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 lg:hidden"
           >
             {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
+            Menu
           </button>
         </div>
         {open && (
-          <div id="menu-mobile" className="appear absolute inset-x-0 top-[calc(100%+0.5rem)] rounded-2xl border border-black/5 bg-white p-4 shadow-xl lg:hidden">
+          <div id="menu-mobile" className="appear absolute inset-x-0 top-[calc(100%+0.5rem)] max-h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain rounded-2xl border border-black/5 bg-white p-3 shadow-xl lg:hidden">
             <ul className="flex flex-col gap-1">
               {navLinks.map(([label, href]) => (
                 <li key={href}>
                   <a
                     href={href}
                     onClick={() => setOpen(false)}
-                    className="block rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-800"
+                    className="flex min-h-11 items-center rounded-lg px-3 text-base font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
                   >
                     {label}
                   </a>
@@ -226,13 +259,13 @@ function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative w-full overflow-hidden bg-[#f6f9fe] bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,#ffffff_35%,#e8f0fb_70%,#d2e1f6_100%)] px-4 pt-36 md:pt-44"
+      className="relative w-full overflow-hidden bg-[#f6f9fe] bg-[radial-gradient(ellipse_120%_80%_at_50%_-20%,#ffffff_35%,#e8f0fb_70%,#d2e1f6_100%)] px-4 pt-28 sm:px-6 sm:pt-36 lg:px-8 lg:pt-44"
     >
       <img
         src="/images/ornaments/hero-stitch-ornament.webp"
         alt=""
         aria-hidden="true"
-        className="ornament-float pointer-events-none absolute right-2 top-24 w-28 select-none opacity-65 sm:right-8 sm:top-28 sm:w-44 lg:right-16 lg:top-32 lg:w-52"
+        className="ornament-float pointer-events-none absolute right-0 top-20 hidden w-28 select-none opacity-40 md:block lg:right-8 lg:top-28 lg:w-44"
       />
       <img
         src="/images/ornaments/hero-stitch-ornament.webp"
@@ -241,24 +274,25 @@ function Hero() {
         className="ornament-float-delayed pointer-events-none absolute left-10 top-52 hidden w-36 -scale-x-100 -rotate-12 select-none opacity-40 lg:block xl:left-20"
       />
 
-      <div className="relative z-10 mx-auto max-w-5xl text-center">
-        <h1 id="hero-title" className="enter mx-auto max-w-3xl text-4xl font-medium leading-tight tracking-tight text-zinc-800 [text-wrap:balance] md:text-5xl lg:text-[56px]">
+      <div className="relative z-10 mx-auto max-w-5xl sm:text-center">
+        <h1 id="hero-title" className="enter mx-auto max-w-3xl text-[clamp(2rem,8vw,2.5rem)] font-semibold leading-tight tracking-tight text-zinc-900 [text-wrap:balance] md:text-5xl lg:text-[56px]">
           Seragam sekolah lengkap, <span className="bg-[linear-gradient(transparent_82%,theme(colors.asis.yellow)_82%)] text-asis-blue">dari SD sampai SMA.</span>
         </h1>
-        <p className="enter enter-2 mx-auto mt-3 max-w-xl text-sm text-zinc-500 [text-wrap:pretty] md:text-base">
+        <p className="enter enter-2 mx-auto mt-3 max-w-xl text-base leading-relaxed text-zinc-700 [text-wrap:pretty]">
           Eceran dan grosir, termasuk pramuka dan atribut. Datang ke toko di ITC Kebon Kelapa atau pesan lewat WhatsApp.
         </p>
-        <div className="enter enter-3 mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row md:gap-4">
-          <WaButton message="Halo, saya mau tanya stok seragam sekolah." className="w-full sm:w-fit">
-            Pesan lewat WhatsApp
-          </WaButton>
-          <OutlineLink href={MAPS_URL} className="w-full sm:w-fit">
+        <div className="enter enter-3 mt-6 flex flex-col items-center justify-center gap-2 sm:mt-8 sm:flex-row sm:gap-4">
+          <a href="#katalog" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-asis-blue px-6 text-sm font-semibold text-white hover:bg-asis-blue-dark sm:w-fit sm:rounded-full">
+            Lihat katalog dan harga
+            <ArrowRight size={16} aria-hidden />
+          </a>
+          <OutlineLink href={MAPS_URL} className="w-full max-sm:min-h-12 max-sm:rounded-lg sm:w-fit">
             Lihat lokasi toko
             <ArrowUpRight size={16} aria-hidden />
           </OutlineLink>
         </div>
       </div>
-      <div className="enter enter-3 relative mx-auto mt-12 max-w-6xl md:mt-16">
+      <div className="enter enter-3 relative mx-auto mt-8 max-w-6xl sm:mt-12 md:mt-16">
         <div className="relative aspect-[4/3] overflow-hidden rounded-t-3xl border-x border-t border-zinc-200 bg-zinc-50 sm:aspect-[16/9] lg:aspect-[2/1]">
           {/* The group stands from ~29% to ~85% of the square photo; keep headroom above the tallest heads. */}
           <img
@@ -294,7 +328,7 @@ function Catalog({ level, setLevel }) {
   };
 
   return (
-    <section id="katalog" aria-labelledby="katalog-title" className={cx(section, "mt-16 md:mt-24")}>
+    <section id="katalog" aria-labelledby="katalog-title" className={section}>
       <SectionIntro label="Katalog" id="katalog-title" accent="dan harga" lead="Pilih jenjang untuk melihat isi paket dan harganya.">
         Isi paket
       </SectionIntro>
@@ -304,7 +338,7 @@ function Catalog({ level, setLevel }) {
           role="tablist"
           aria-label="Jenjang seragam"
           onKeyDown={onKeyDown}
-          className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:px-0"
+          className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0 lg:gap-5"
         >
           {levels.map((x, i) => {
             const on = x.id === level;
@@ -322,7 +356,7 @@ function Catalog({ level, setLevel }) {
                 data-reveal
                 style={{ "--reveal-delay": `${i * 45}ms` }}
                 className={cx(
-                  "group flex w-[44vw] max-w-[220px] shrink-0 snap-start flex-col gap-3 rounded-2xl border bg-white p-2 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.98] sm:w-[200px] lg:w-auto lg:max-w-none",
+                  "group flex w-[44vw] max-w-[200px] shrink-0 snap-start flex-col gap-3 rounded-2xl border bg-white p-2 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.98] md:w-auto md:max-w-none",
                   on ? "border-asis-blue shadow-sm ring-4 ring-asis-blue-soft" : "border-zinc-100 hover:shadow-sm",
                 )}
               >
@@ -348,22 +382,22 @@ function Catalog({ level, setLevel }) {
           id="katalog-panel"
           role="tabpanel"
           aria-labelledby={`katalog-tab-${l.id}`}
-          className="appear grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+          className="appear grid gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
         >
-          <div className="flex flex-col gap-6 rounded-2xl border border-asis-blue-deep bg-gradient-to-br from-asis-blue-deep to-asis-blue p-6 text-white sm:p-8">
+          <div className="flex flex-col gap-6 rounded-2xl border border-asis-blue-deep bg-gradient-to-br from-asis-blue-deep to-asis-blue p-6 text-white lg:p-8">
             <h3 className="text-sm font-medium text-white/80">{l.title}</h3>
             <p className="flex flex-col gap-1">
               <span className="text-xs text-white/70">Mulai</span>
-              <span className="tabular text-[2.5rem] font-semibold leading-none tracking-tight sm:text-5xl">
-                {amount}
-                {unit && <span className="ml-2 text-sm font-normal tracking-normal text-white/80">/ {unit}</span>}
+              <span className="tabular flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="whitespace-nowrap text-3xl font-semibold leading-none tracking-tight lg:text-5xl">{amount}</span>
+                {unit && <span className="text-sm text-white/80">/ {unit}</span>}
               </span>
             </p>
             <p className="flex items-center gap-2 text-sm text-white/80">
               <Check size={16} aria-hidden className="shrink-0 text-asis-yellow" />
               {l.wholesale ?? wholesaleNote}
             </p>
-            <WaButton arrow tone="light" message={`Halo, saya mau tanya ${l.title}. Ukuran: `} className="mt-auto">
+            <WaButton arrow tone="light" message={`Halo, saya mau tanya ${l.title}. Ukuran: `} className="mt-auto self-start">
               Pesan {l.title.charAt(0).toLowerCase() + l.title.slice(1)}
             </WaButton>
           </div>
@@ -410,7 +444,7 @@ function SizeGuide() {
             loading="lazy"
             data-reveal="spot"
             style={{ "--reveal-delay": "140ms" }}
-            className="pointer-events-none absolute -right-4 -top-12 z-10 hidden w-24 rotate-6 select-none sm:block md:-right-8 md:-top-14 md:w-28"
+            className="pointer-events-none absolute -right-8 -top-16 z-10 hidden w-24 rotate-6 select-none lg:block"
           />
           <div id="ukuran-panel" role="tabpanel" aria-labelledby={`ukuran-tab-${g.id}`} className="w-full overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
           <table className="w-full text-left">
@@ -418,7 +452,7 @@ function SizeGuide() {
             <thead className="bg-zinc-50">
               <tr>
                 {g.columns.map((c) => (
-                  <th key={c} scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-medium uppercase tracking-wide text-zinc-500 sm:px-6">
+                  <th key={c} scope="col" className="px-2 py-3 text-xs font-medium uppercase tracking-wide text-zinc-500 sm:px-6">
                     {c}
                   </th>
                 ))}
@@ -429,11 +463,11 @@ function SizeGuide() {
                 <tr key={row[0]} className="border-t border-zinc-100 transition-colors hover:bg-asis-blue-soft/60">
                   {row.map((cell, j) =>
                     j === 0 ? (
-                      <th key={j} scope="row" className="whitespace-nowrap px-4 py-3.5 text-sm font-semibold text-zinc-800 sm:px-6">
+                      <th key={j} scope="row" className="px-2 py-3.5 text-sm font-semibold text-zinc-800 sm:px-6">
                         {cell}
                       </th>
                     ) : (
-                      <td key={j} className="whitespace-nowrap px-4 py-3.5 text-sm text-zinc-600 sm:px-6">
+                      <td key={j} className="px-2 py-3.5 text-sm text-zinc-600 sm:px-6">
                         {cell}
                       </td>
                     ),
@@ -444,12 +478,6 @@ function SizeGuide() {
           </table>
           </div>
         </div>
-        {g.columns.length > 3 && (
-          <p className="inline-flex items-center gap-1.5 self-start text-xs text-zinc-400 sm:hidden">
-            Geser tabel ke samping untuk melihat semua kolom
-            <ArrowRight size={14} aria-hidden />
-          </p>
-        )}
         <WaButton arrow message={`Halo, saya mau tanya ukuran ${g.title.toLowerCase()}. Tinggi badan anak:  cm`}>
           Tanya ukuran
         </WaButton>
@@ -548,7 +576,7 @@ function AboutLocation() {
       >
         Satu toko untuk
       </SectionIntro>
-      <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[380px_1fr]">
+      <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[380px_1fr]">
         <div className="flex flex-col gap-6 rounded-2xl border border-zinc-100 bg-white p-6 sm:p-8" data-reveal>
           <dl className="flex flex-col gap-5">
             {[
@@ -560,7 +588,7 @@ function AboutLocation() {
                   <Icon size={18} />
                 </span>
                 <div className="flex flex-col gap-0.5">
-                  <dt className="text-xs text-zinc-400">{k}</dt>
+                  <dt className="text-sm font-medium text-zinc-600">{k}</dt>
                   <dd className="text-sm text-zinc-800">{v}</dd>
                 </div>
               </div>
@@ -574,7 +602,7 @@ function AboutLocation() {
             <WaButton message="Halo, saya mau tanya lokasi toko.">Chat WhatsApp</WaButton>
           </div>
         </div>
-        <div className="relative min-h-[360px] lg:min-h-[480px]" data-reveal>
+        <div className="relative min-h-64 sm:min-h-80 lg:min-h-[480px]" data-reveal>
           <img
             src="/images/ornaments/mascot-peeking.webp"
             alt=""
@@ -582,7 +610,7 @@ function AboutLocation() {
             loading="lazy"
             data-reveal="peek"
             style={{ "--reveal-delay": "180ms" }}
-            className="pointer-events-none absolute bottom-[calc(100%-4px)] right-4 z-20 w-24 select-none sm:right-6 sm:w-28 md:right-8 md:w-32"
+            className="pointer-events-none absolute bottom-[calc(100%-4px)] right-8 z-20 hidden w-28 select-none md:block"
           />
           <div className="relative size-full overflow-hidden rounded-2xl border border-zinc-200 bg-asis-blue-soft">
             <iframe title="Peta lokasi toko Amal Mulia di ITC Kebon Kelapa, Bandung" src={MAPS_EMBED} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="absolute inset-0 size-full border-0" />
@@ -635,7 +663,7 @@ function Faq() {
 
 function Cta() {
   return (
-    <section aria-labelledby="cta-title" className="mt-28 w-full overflow-x-clip px-4 sm:px-6 md:mt-36 lg:px-8">
+    <section aria-labelledby="cta-title" className={cx(section, "overflow-x-clip")}>
       <div className="relative mx-auto w-full max-w-6xl border-y border-dashed border-zinc-200 px-4 sm:px-14">
         <img
           src="/images/ornaments/spot-tailor-tools.webp"
@@ -667,7 +695,7 @@ function Cta() {
             <WaButton arrow message="Halo, saya mau pesan seragam untuk tahun ajaran baru.">
               Pesan lewat WhatsApp
             </WaButton>
-            <span className="text-xs text-zinc-400">Dibalas di jam buka toko</span>
+            <span className="text-sm text-zinc-600">Dibalas di jam buka toko</span>
           </div>
         </div>
       </div>
@@ -676,10 +704,10 @@ function Cta() {
 }
 
 function Footer({ onPick }) {
-  const linkCls = "text-xs text-zinc-500 transition-colors hover:text-zinc-800";
+  const linkCls = "inline-flex min-h-11 items-center text-sm text-zinc-600 transition-colors hover:text-zinc-900 sm:min-h-0";
   const headCls = "mb-4 text-xs font-medium uppercase text-zinc-800";
   return (
-    <footer id="kontak" className="mt-2 w-full bg-slate-50/50 px-4 pb-4 pt-12 sm:px-6 md:mt-36 lg:px-8">
+    <footer id="kontak" className="mt-16 w-full bg-slate-50/50 px-4 pb-4 pt-12 sm:px-6 md:pb-24 lg:mt-28 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col justify-between gap-12 lg:flex-row lg:gap-16">
           <div className="flex max-w-sm flex-col items-start">
@@ -690,7 +718,7 @@ function Footer({ onPick }) {
               Seragam SD sampai SMA/SMK, pramuka, dan atribut sekolah. Eceran maupun grosir, di ITC Kebon Kelapa, Bandung.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 sm:gap-12">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 [overflow-wrap:anywhere] sm:grid-cols-4 sm:gap-6 lg:gap-8">
             <nav aria-labelledby="f-katalog">
               <p id="f-katalog" className={headCls}>
                 Katalog
@@ -791,7 +819,7 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="landing bg-white pb-20 font-sans text-zinc-800 antialiased md:pb-0">
+    <div className="landing bg-white pb-[calc(5rem+env(safe-area-inset-bottom))] font-sans text-zinc-800 antialiased md:pb-0">
       <a href="#konten" className="sr-only z-[60] rounded-full bg-asis-blue px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-3">
         Lewati ke konten
       </a>
@@ -810,17 +838,21 @@ export default function Landing() {
 
       <Footer onPick={setLevel} />
 
-      <PublicChatbot />
-
-      {/* Mobile: WhatsApp stays one tap away. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-zinc-100 bg-white/95 px-4 py-3 backdrop-blur-md md:hidden">
-        <p className="flex flex-1 flex-col leading-tight">
-          <span className="text-sm font-semibold text-zinc-800">Tanya stok dan ukuran</span>
-          <span className="text-xs text-zinc-400">Dibalas di jam buka toko</span>
-        </p>
-        <WaButton message="Halo, saya mau tanya stok dan ukuran seragam." className="px-5">
-          WhatsApp
-        </WaButton>
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex items-center justify-between gap-2 md:inset-x-auto md:bottom-6 md:right-6">
+        <a
+          href={stockInquiryUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Tanya stok dan ukuran lewat WhatsApp"
+          className="pointer-events-auto ml-[max(1rem,env(safe-area-inset-left))] flex h-12 items-center gap-2 rounded-full bg-emerald-800 px-4 text-white shadow-fab transition-colors hover:bg-emerald-900 md:hidden"
+        >
+          <MessageCircle size={18} aria-hidden />
+          <span className="flex flex-col">
+            <span className="text-sm font-semibold leading-tight">WhatsApp</span>
+            <span className="text-xs leading-tight">Stok &amp; ukuran</span>
+          </span>
+        </a>
+        <PublicChatbot />
       </div>
     </div>
   );
