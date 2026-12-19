@@ -599,8 +599,10 @@ const openapi = {
       get: {
         tags: ["Products"],
         summary: "Daftar produk",
+        description:
+          "Parameter `search` memakai indeks Elasticsearch bila aktif (fallback PostgreSQL) lalu menghidrasi stok terkini dari database.",
         parameters: [
-          query("search", "Cari pada nama, SKU, atau varian."),
+          query("search", "Cari pada nama, SKU, varian, kategori, jenjang, atau ukuran (Elasticsearch bila aktif)."),
           query("category", "Filter kategori (contains, case-insensitive)."),
           query("school_level", "Filter jenjang (contains, case-insensitive)."),
           query("size", "Filter ukuran (exact, case-insensitive)."),
@@ -633,6 +635,37 @@ const openapi = {
         requestBody: jsonBody(ref("ProductCreateRequest")),
         responses: {
           201: ok("Produk berhasil ditambahkan.", ref("Product")),
+          400: badRequest,
+          401: unauthorized,
+        },
+      },
+    },
+    "/products/search": {
+      get: {
+        tags: ["Products"],
+        summary: "Pencarian stok cepat (Elasticsearch)",
+        description:
+          "Pencarian prefix/frasa pada nama produk, SKU, varian, kategori, jenjang, dan ukuran. Hasil diurutkan berdasarkan relevansi. `meta.engine` bernilai `elasticsearch` atau `postgresql` saat fallback.",
+        parameters: [
+          {
+            name: "q",
+            in: "query",
+            required: true,
+            description: "Kata kunci pencarian (mis. `rok smp l` atau `SKU-0001`).",
+            schema: { type: "string", minLength: 1 },
+          },
+          query("limit", "Maksimum hasil cepat (default 6, maks 50).", {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+            default: 6,
+          }),
+        ],
+        responses: {
+          200: ok("Hasil pencarian produk berhasil diambil.", {
+            type: "array",
+            items: ref("Product"),
+          }),
           400: badRequest,
           401: unauthorized,
         },

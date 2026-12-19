@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import http from 'http';
 import app from './server/index.js';
+import { initProductSearch } from './services/products/search/product-search.js';
 
 const port = process.env.PORT || 3000;
 
@@ -10,6 +11,14 @@ server.timeout = 120000;
 server.keepAliveTimeout = 120000;
 server.headersTimeout = 120000;
 
-server.listen(port, () => {
-  console.log(`Server is running on port ${port}`);
-});
+// Build the Elasticsearch index before accepting requests; if Elasticsearch is
+// not configured/reachable the API keeps working with PostgreSQL search.
+initProductSearch()
+  .catch((error) => {
+    console.warn(`[search] Inisialisasi Elasticsearch gagal: ${error.message}`);
+  })
+  .finally(() => {
+    server.listen(port, () => {
+      console.log(`Server is running on port ${port}`);
+    });
+  });

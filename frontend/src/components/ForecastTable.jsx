@@ -17,6 +17,7 @@ import { PackagePlus } from "lucide-react";
 import { Badge } from "./ui";
 import StockMeter from "./StockMeter";
 import { displayName, formatNumber, productBase } from "../lib/inventory";
+import { tableToolbarButtons } from "../lib/datatables-ui";
 
 DT.Buttons.jszip(JSZip);
 const { use: registerDataTable } = DataTable;
@@ -67,7 +68,7 @@ const language = {
   decimal: ",",
   thousands: ".",
   search: "Cari",
-  searchPlaceholder: "Produk, SKU, ukuran…",
+  searchPlaceholder: "Cari produk, SKU, atau ukuran…",
   lengthMenu: "Tampilkan _MENU_ ukuran",
   info: "Menampilkan _START_–_END_ dari _TOTAL_ ukuran",
   infoEmpty: "Tidak ada ukuran ditampilkan",
@@ -77,6 +78,9 @@ const language = {
   loadingRecords: "Memuat saran pesan…",
   processing: "Memproses…",
   paginate: { first: "Pertama", last: "Terakhir", next: "Berikutnya", previous: "Sebelumnya" },
+  buttons: {
+    colvisRestore: "Tampilkan semua",
+  },
   aria: {
     orderable: "Urutkan kolom ini",
     orderableReverse: "Balik urutan kolom ini",
@@ -241,7 +245,11 @@ export default function ForecastTable({ items, orderMap, onUpdateItem }) {
     [],
   );
 
-  const exportOptions = { columns: ":visible:not(.no-export)", orthogonal: "export" };
+  const exportOptions = {
+    // DataTables 3 rejects jQuery's ":visible" pseudo in combined selectors; use the header node instead.
+    columns: (_idx, _data, node) => node?.isConnected !== false && !node?.classList?.contains("no-export"),
+    orthogonal: "export",
+  };
   const fileBase = `saran-pesan-amal-mulia-${new Date().toISOString().slice(0, 10)}`;
 
   const options = useMemo(
@@ -333,12 +341,11 @@ export default function ForecastTable({ items, orderMap, onUpdateItem }) {
       language,
       layout: {
         topStart: {
-          buttons: [
-            { extend: "csv", text: "CSV", filename: fileBase, fieldSeparator: ";", bom: true, exportOptions },
-            { extend: "excel", text: "Excel", filename: fileBase, title: "Saran Pesan · Amal Mulia", exportOptions },
-            { extend: "print", text: "Cetak", title: "Saran Pesan · Amal Mulia", exportOptions },
-            { extend: "colvis", text: "Kolom", columns: ":not(.no-colvis)", postfixButtons: ["colvisRestore"] },
-          ],
+          buttons: tableToolbarButtons({
+            fileBase,
+            title: "Saran Pesan · Amal Mulia",
+            exportOptions,
+          }),
         },
         topEnd: "search",
         bottomStart: ["pageLength", "info"],

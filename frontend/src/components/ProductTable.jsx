@@ -6,6 +6,7 @@ import "datatables.net-fixedheader-dt";
 import "datatables.net-buttons-dt";
 import "datatables.net-colreorder-dt";
 import JSZip from "jszip";
+import { ChevronRight } from "lucide-react";
 import "datatables.net-dt/css";
 import "datatables.net-responsive-dt/css";
 import "datatables.net-fixedheader-dt/css";
@@ -15,6 +16,7 @@ import "../styles/datatables.css";
 import { Badge } from "./ui";
 import { cx, statusTone } from "../lib/ui-helpers";
 import { alertLabel, formatNumber, priceRange, priceText } from "../lib/inventory";
+import { tableToolbarButtons } from "../lib/datatables-ui";
 
 DT.Buttons.jszip(JSZip); // the Excel button builds .xlsx with JSZip
 const { use: registerDataTable } = DataTable;
@@ -44,23 +46,16 @@ const chipDot = {
   ok: "bg-brand-accent",
 };
 
-const chipTrack = {
-  danger: "bg-danger/15",
-  warning: "bg-warning/20",
-  ok: "bg-brand/10",
+const sizeStatusText = {
+  danger: "text-danger",
+  warning: "text-warning",
+  ok: "text-fg-secondary",
 };
 
-const chipBar = {
-  danger: "bg-danger",
-  warning: "bg-warning",
-  ok: "bg-brand",
-};
-
-const sizeStockPct = (stock, min) => {
-  const cur = Math.max(0, Number(stock) || 0);
-  const target = Math.max(1, Number(min) || 0);
-  if (cur <= 0) return 0;
-  return Math.min(100, Math.max(6, Math.round((cur / target) * 100)));
+const sizeStockText = {
+  danger: "text-danger",
+  warning: "text-warning",
+  ok: "text-fg",
 };
 
 // HTML string for DataTables' mobile child row (built outside React).
@@ -71,62 +66,57 @@ function sizeChipsHtml(row) {
   const items = ordered
     .map((s) => {
       const title = `Ukuran ${s.size}: stok ${s.stock} ${row.unit || "pcs"} · minimum ${s.min} ${row.unit || "pcs"} · ${alertLabel[s.status]}`;
-      return `<li title="${escapeHtml(title)}" class="inline-flex flex-col gap-1 rounded-lg border px-2 py-1.5 leading-none ${chipTone[s.status]}"><span class="inline-flex items-center gap-1 whitespace-nowrap text-caption font-medium"><span class="size-1.5 shrink-0 rounded-full ${chipDot[s.status]}"></span>Uk. ${escapeHtml(s.size)}</span><span class="tabular whitespace-nowrap text-small font-bold ${s.status === "ok" ? "text-fg" : ""}">${formatNumber(s.stock)} <span class="text-caption font-medium">${unit}</span></span><span class="block h-1 w-full overflow-hidden rounded-full ${chipTrack[s.status]}"><span class="block h-full rounded-full ${chipBar[s.status]}" style="width:${sizeStockPct(s.stock, s.min)}%"></span></span></li>`;
+      return `<li title="${escapeHtml(title)}" class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-caption font-medium ${chipTone[s.status]}"><span class="size-1.5 shrink-0 rounded-full ${chipDot[s.status]}"></span><span class="whitespace-nowrap">Uk. ${escapeHtml(s.size)}</span><strong class="tabular whitespace-nowrap">${formatNumber(s.stock)} ${unit}</strong></li>`;
     })
     .join("");
   return `<ul class="flex flex-wrap gap-1.5" aria-label="Stok per ukuran">${items}</ul>`;
 }
 
 function SizeChips({ product, onOpenDetail }) {
-  // Prioritaskan ukuran kritis/menipis di depan, tampilkan maksimal 3 agar tabel tidak melebar.
+  // Prioritaskan ukuran kritis/menipis di depan, tampilkan maksimal 3 agar tabel terbaca.
   const ordered = [...product.skus].sort((a, b) => severity[b.status] - severity[a.status]);
   const visible = ordered.slice(0, 3);
   const rest = ordered.length - visible.length;
   const unit = product.unit || "pcs";
 
   return (
-    <ul className="flex flex-wrap items-center gap-1.5" aria-label={`Stok ${product.name} per ukuran`}>
-      {visible.map((s) => (
-        <li
-          key={s.id}
-          title={`Ukuran ${s.size}: stok ${s.stock} ${unit} · minimum ${s.min} ${unit} (dari prediksi) · ${alertLabel[s.status]}`}
-          className={cx(
-            "inline-flex min-w-[58px] flex-col gap-1 rounded-lg border px-2 py-1.5 leading-none",
-            chipTone[s.status],
-          )}
-        >
-          <span className="inline-flex items-center gap-1 whitespace-nowrap text-caption font-medium leading-none">
-            <span aria-hidden className={cx("size-1.5 shrink-0 rounded-full", chipDot[s.status])} />
-            <span>
-              <span className="sr-only">Ukuran </span>
+    <div className="w-full max-w-[260px] overflow-hidden rounded-lg border border-line bg-surface">
+      <ul className="divide-y divide-line" aria-label={`Stok ${product.name} per ukuran`}>
+        {visible.map((s) => (
+          <li
+            key={s.id}
+            title={`Ukuran ${s.size}: stok ${s.stock} ${unit} · minimum ${s.min} ${unit} (dari prediksi) · ${alertLabel[s.status]}`}
+            className="flex min-h-[30px] items-center gap-2 px-2.5 py-1.5"
+          >
+            <span className="sr-only">
+              Ukuran {s.size}: stok {formatNumber(s.stock)} {unit}, minimum {formatNumber(s.min)} {unit}, status {alertLabel[s.status]}
+            </span>
+            <span aria-hidden className={cx("size-2 shrink-0 rounded-full", chipDot[s.status])} />
+            <span aria-hidden className="w-[64px] shrink-0 truncate whitespace-nowrap text-caption font-semibold text-fg">
               Uk. {s.size}
             </span>
-          </span>
-          <span className={cx("tabular whitespace-nowrap text-small font-bold leading-none", s.status === "ok" && "text-fg")}>
-            {formatNumber(s.stock)} <span className="text-caption font-medium">{unit}</span>
-          </span>
-          <span aria-hidden className={cx("block h-1 w-full overflow-hidden rounded-full", chipTrack[s.status])}>
-            <span className={cx("block h-full rounded-full", chipBar[s.status])} style={{ width: `${sizeStockPct(s.stock, s.min)}%` }} />
-          </span>
-          <span className="sr-only">
-            , minimum {s.min} {unit}, status {alertLabel[s.status]}
-          </span>
-        </li>
-      ))}
+            <span aria-hidden className={cx("min-w-0 flex-1 truncate text-caption font-medium", sizeStatusText[s.status])}>
+              {alertLabel[s.status]}
+            </span>
+            <span aria-hidden className={cx("tabular shrink-0 whitespace-nowrap text-caption font-semibold", sizeStockText[s.status])}>
+              {formatNumber(s.stock)} <span className="font-medium text-fg-secondary">{unit}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
       {rest > 0 && (
-        <li>
-          <button
-            type="button"
-            onClick={() => onOpenDetail?.(product)}
-            title={`Lihat semua ${ordered.length} ukuran ${product.name}`}
-            aria-label={`Lihat ${rest} ukuran lainnya untuk ${product.name}`}
-            className="inline-flex min-h-[34px] items-center rounded-lg border border-line bg-surface px-2 py-1 text-caption font-semibold text-brand transition-colors duration-150 hover:bg-brand-soft"
-          >
-            +{rest} ukuran
-          </button>
-        </li>
+        <button
+          type="button"
+          onClick={() => onOpenDetail?.(product)}
+          title={`Lihat semua ${ordered.length} ukuran ${product.name}`}
+          aria-label={`Lihat ${rest} ukuran lainnya untuk ${product.name}`}
+          className="flex min-h-[36px] w-full items-center justify-between gap-2 border-t border-line bg-subtle px-2.5 py-1.5 text-caption font-semibold text-brand transition-colors duration-150 hover:bg-brand-soft"
+        >
+          <span>+{rest} ukuran lainnya</span>
+          <ChevronRight size={14} aria-hidden />
+        </button>
       )}
-    </ul>
+    </div>
   );
 }
 
@@ -137,7 +127,7 @@ const language = {
   decimal: ",",
   thousands: ".",
   search: "Cari",
-  searchPlaceholder: "Nama, SKU atau ukuran…",
+  searchPlaceholder: "Cari nama, SKU, atau ukuran…",
   lengthMenu: "Tampilkan _MENU_ produk",
   info: "Menampilkan _START_–_END_ dari _TOTAL_ produk",
   infoEmpty: "Tidak ada produk ditampilkan",
@@ -154,6 +144,7 @@ const language = {
     paginate: { first: "Halaman pertama", last: "Halaman terakhir", next: "Halaman berikutnya", previous: "Halaman sebelumnya", number: "" },
   },
   buttons: {
+    colvisRestore: "Tampilkan semua",
     copyTitle: "Disalin ke clipboard",
     copySuccess: { _: "%d produk disalin", 1: "1 produk disalin" },
     copyKeys: "Tekan Ctrl+C untuk menyalin tabel. Tekan Esc untuk menutup.",
@@ -250,7 +241,11 @@ export default function ProductTable({ products, search, onOpenDetail }) {
     [onOpenDetail],
   );
 
-  const exportOptions = { columns: ":visible:not(.no-export)", orthogonal: "export" };
+  const exportOptions = {
+    // DataTables 3 rejects jQuery's ":visible" pseudo in combined selectors; use the header node instead.
+    columns: (_idx, _data, node) => node?.isConnected !== false && !node?.classList?.contains("no-export"),
+    orthogonal: "export",
+  };
   const fileBase = `produk-amal-mulia-${new Date().toISOString().slice(0, 10)}`;
 
   const options = useMemo(
@@ -327,12 +322,11 @@ export default function ProductTable({ products, search, onOpenDetail }) {
       language,
       layout: {
         topStart: {
-          buttons: [
-            { extend: "csv", text: "CSV", filename: fileBase, fieldSeparator: ";", bom: true, exportOptions },
-            { extend: "excel", text: "Excel", filename: fileBase, title: "Produk & Stok · Amal Mulia", exportOptions },
-            { extend: "print", text: "Cetak", title: "Produk & Stok · Amal Mulia", exportOptions },
-            { extend: "colvis", text: "Kolom", columns: ":not(.no-colvis)", postfixButtons: ["colvisRestore"] },
-          ],
+          buttons: tableToolbarButtons({
+            fileBase,
+            title: "Produk & Stok · Amal Mulia",
+            exportOptions,
+          }),
         },
         topEnd: "search",
         bottomStart: ["pageLength", "info"],

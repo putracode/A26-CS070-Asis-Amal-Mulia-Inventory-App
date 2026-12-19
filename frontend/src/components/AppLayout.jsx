@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Menu, Search } from "lucide-react";
+import { LoaderCircle, Menu, Search, X } from "lucide-react";
 import SignOutDialog from "./SignOutDialog";
 import NavDrawer from "./NavDrawer";
 import SidebarAccount from "./SidebarAccount";
@@ -9,7 +9,7 @@ import StockNotifications from "./StockNotifications";
 import { Badge } from "./ui";
 import { appNav, navFor, navGroups } from "../data/nav";
 import { getSessionUser, signOut } from "../lib/session";
-import { STOCK_CHANGED } from "../lib/inventory";
+import { STOCK_CHANGED, alertLabel, alertTone, displayName, formatNumber, productBase } from "../lib/inventory";
 import api from "../services/api";
 import { cx } from "../lib/ui-helpers";
 
@@ -26,7 +26,16 @@ function BrandMark() {
 
 function QuickSearch() {
   const ref = useRef(null);
+  const rootRef = useRef(null);
   const navigate = useNavigate();
+  const listId = useId();
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [results, setResults] = useState([]);
+  const [meta, setMeta] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
     function onKey(e) {
@@ -35,43 +44,262 @@ function QuickSearch() {
         ref.current?.focus();
       }
     }
+    function onDoc(e) {
+      if (!rootRef.current?.contains(e.target)) setOpen(false);
+    }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDoc);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDoc);
+    };
   }, []);
 
+  // Debounced Elasticsearch search; Enter still falls back to the Products table search.
+  useEffect(() => {
+    const term = query.trim();
+    if (!term) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await api.get("/products/search", { params: { q: term, limit: 6 } });
+        if (cancelled) return;
+        setResults(data.data ?? []);
+        setMeta(data.meta ?? null);
+        setError(false);
+        setActive(0);
+      } catch {
+        if (cancelled) return;
+        setResults([]);
+        setError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, 160);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  function reset() {
+    setQuery("");
+    setResults([]);
+    setMeta(null);
+    setOpen(false);
+    setLoading(false);
+    setError(false);
+    setActive(0);
+    ref.current?.focus();
+  }
+
+  function choose(row) {
+    setOpen(false);
+    setQuery("");
+    setResults([]);
+    setMeta(null);
+    navigate(`/produk?q=${encodeURIComponent(row.sku_code)}`);
+    ref.current?.blur();
+  }
+
+  function submitSearch() {
+    const term = query.trim();
+    setOpen(false);
+    setQuery("");
+    setResults([]);
+    setMeta(null);
+    navigate(term ? `/produk?q=${encodeURIComponent(term)}` : "/produk");
+    ref.current?.blur();
+  }
+
+  function onInputChange(e) {
+    const value = e.target.value;
+    const term = value.trim();
+    setQuery(value);
+    setActive(0);
+    if (!term) {
+      setResults([]);
+      setMeta(null);
+      setOpen(false);
+      setLoading(false);
+      setError(false);
+      return;
+    }
+    setOpen(true);
+    setLoading(true);
+    setError(false);
+  }
+
+  function onInputKeyDown(e) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!open) setOpen(true);
+      else if (results.length) setActive((i) => (i + 1) % results.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (results.length) setActive((i) => (i - 1 + results.length) % results.length);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (open && results[active]) choose(results[active]);
+      else submitSearch();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setOpen(false);
+    }
+  }
+
+  const showEmpty = open && !loading && !error && query.trim() !== "" && results.length === 0;
+
   return (
-    <form
-      role="search"
-      className="input hidden h-11 min-w-0 max-w-[380px] flex-1 items-center gap-2 md:flex"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const q = ref.current.value.trim();
-        navigate(q ? `/produk?q=${encodeURIComponent(q)}` : "/produk");
-        ref.current.blur();
-      }}
-    >
-      <Search size={16} aria-hidden className="shrink-0 text-fg-secondary" />
-      <label htmlFor="quick-search" className="sr-only">
-        Cari produk, SKU, atau ukuran
-      </label>
-      <input
-        id="quick-search"
-        ref={ref}
-        type="search"
-        placeholder="Cari produk, SKU, atau ukuran…"
-        autoComplete="off"
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.currentTarget.value = "";
-            e.currentTarget.blur();
-          }
+    <div ref={rootRef} className="relative hidden min-w-0 max-w-[380px] flex-1 md:block">
+      <form
+        role="search"
+        className="input flex h-11 min-w-0 items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submitSearch();
         }}
-        className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-placeholder"
-      />
-      <kbd className="rounded-sm border border-line px-[5px] py-px font-sans text-caption text-fg-secondary">
-        {isMac ? "⌘K" : "Ctrl K"}
-      </kbd>
-    </form>
+      >
+        <Search size={16} aria-hidden className="shrink-0 text-fg-secondary" />
+        <label htmlFor="quick-search" className="sr-only">
+          Cari produk, SKU, atau ukuran
+        </label>
+        <input
+          id="quick-search"
+          ref={ref}
+          type="search"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={open && results[active] ? `${listId}-${results[active].id}` : undefined}
+          value={query}
+          placeholder="Cari produk, SKU, atau ukuran…"
+          autoComplete="off"
+          onChange={onInputChange}
+          onFocus={() => query.trim() && setOpen(true)}
+          onKeyDown={onInputKeyDown}
+          className="quick-search-input min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-placeholder"
+        />
+        {query ? (
+          <button
+            type="button"
+            onClick={reset}
+            aria-label="Hapus pencarian"
+            title="Hapus pencarian"
+            className="grid size-7 shrink-0 place-items-center rounded-md text-fg-secondary transition-colors hover:bg-muted hover:text-fg"
+          >
+            <X size={14} aria-hidden />
+          </button>
+        ) : (
+          <kbd className="rounded-sm border border-line px-[5px] py-px font-sans text-caption text-fg-secondary">
+            {isMac ? "⌘K" : "Ctrl K"}
+          </kbd>
+        )}
+      </form>
+
+      {open && (
+        <div className="absolute left-0 right-0 top-[calc(100%+14px)] z-50 overflow-hidden rounded-xl border border-line bg-surface shadow-panel">
+          <div className="flex items-center justify-between gap-2 border-b border-line bg-subtle px-3.5 py-2.5">
+            <span className="text-caption font-semibold uppercase tracking-[0.05em] text-fg-secondary">
+              Hasil pencarian
+            </span>
+            {meta?.engine === "elasticsearch" ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-brand/20 bg-brand-soft px-2 py-0.5 text-caption font-medium text-brand">
+                <span aria-hidden className="size-1.5 rounded-full bg-brand" />
+                Elasticsearch
+              </span>
+            ) : loading ? (
+              <span className="text-caption text-fg-secondary">Mencari stok…</span>
+            ) : meta ? (
+              <span className="text-caption text-fg-secondary">Database</span>
+            ) : null}
+          </div>
+
+          <div className="max-h-[min(60vh,360px)] overflow-y-auto">
+            {loading ? (
+              <p role="status" className="flex items-center gap-2.5 px-3.5 py-5 text-body-sm text-fg-secondary">
+                <LoaderCircle size={16} aria-hidden className="shrink-0 animate-[spin_800ms_linear_infinite] motion-reduce:animate-none" />
+                Mencari stok…
+              </p>
+            ) : error ? (
+              <p className="px-3.5 py-5 text-body-sm text-fg-secondary">
+                Pencarian cepat belum bisa dimuat. Tekan Enter untuk mencari di halaman Produk.
+              </p>
+            ) : showEmpty ? (
+              <p className="px-3.5 py-5 text-body-sm text-fg-secondary">
+                Tidak ada produk yang cocok dengan “{query.trim()}”. Tekan Enter untuk mencari di tabel.
+              </p>
+            ) : (
+              <ul id={listId} role="listbox" aria-label="Hasil pencarian produk" className="py-1">
+                {results.map((row, index) => {
+                  const tone = alertTone[row.alert_status] ?? "ok";
+                  const unit = row.unit || "pcs";
+                  const selected = index === active;
+                  return (
+                    <li
+                      key={row.id}
+                      id={`${listId}-${row.id}`}
+                      role="option"
+                      aria-selected={selected}
+                      onMouseEnter={() => setActive(index)}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => choose(row)}
+                      className={cx(
+                        "flex cursor-pointer items-center gap-3 px-3.5 py-2.5 transition-colors duration-150",
+                        selected ? "bg-subtle" : "bg-surface",
+                      )}
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="truncate text-body-sm font-semibold text-fg">
+                          {displayName(productBase(row.full_name))}
+                          <span className="font-medium text-fg-secondary"> · Uk. {row.size}</span>
+                        </span>
+                        <span className="tabular text-caption text-fg-secondary">
+                          {row.sku_code} · min {formatNumber(row.min_stock)} {unit}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-0.5">
+                        <span
+                          className={cx(
+                            "tabular text-body-sm font-semibold",
+                            tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : "text-fg",
+                          )}
+                        >
+                          {formatNumber(row.current_stock)} {unit}
+                        </span>
+                        <span
+                          className={cx(
+                            "inline-flex items-center gap-1 text-caption font-medium",
+                            tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : "text-fg-secondary",
+                          )}
+                        >
+                          <span
+                            aria-hidden
+                            className={cx(
+                              "size-1.5 rounded-full",
+                              tone === "danger" ? "bg-danger" : tone === "warning" ? "bg-warning" : "bg-brand",
+                            )}
+                          />
+                          {alertLabel[tone]}
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+
+          {results.length > 0 && (
+            <div className="flex items-center justify-between gap-2 border-t border-line bg-subtle px-3.5 py-2 text-caption text-fg-secondary">
+              <span>↑↓ pilih · Enter buka</span>
+              <span>{results.length} hasil tercepat</span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

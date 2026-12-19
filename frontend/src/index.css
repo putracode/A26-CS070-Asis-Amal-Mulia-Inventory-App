@@ -252,6 +252,13 @@
     margin: 0;
   }
 
+  /* The quick search has its own clear button, so hide the native WebKit one. */
+  .quick-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+
   .assistant-chip {
     @apply inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-start text-small font-medium text-brand;
     transition-property: background-color, border-color, color, scale;
