@@ -152,7 +152,7 @@ export default function AppLayout() {
       </a>
 
       <header className="sticky top-0 z-30">
-        <div className="flex h-[60px] items-center gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur-md sm:gap-[18px] sm:px-8">
+        <div className="flex h-[60px] items-center gap-3 border-b border-line bg-surface px-4 sm:gap-[18px] sm:px-8">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
@@ -195,7 +195,7 @@ export default function AppLayout() {
           </div>
         </div>
 
-        <nav aria-label="Menu utama" className="hidden h-[54px] items-center gap-0.5 border-b border-line bg-surface/95 px-6 backdrop-blur-md lg:flex">
+        <nav aria-label="Menu utama" className="hidden h-[54px] items-center gap-0.5 border-b border-line bg-surface px-6 lg:flex">
           <ul className="-mb-px flex h-full min-w-0 flex-1 items-stretch gap-1 overflow-x-auto [scrollbar-width:none]">
             {items.map(({ to, label, icon: Icon }) => (
               <li key={to} className="flex">
