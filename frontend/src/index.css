@@ -59,10 +59,6 @@
   --danger-bg-subtle: #fff6f6;
   --warning: #b45309;
   --warning-bg: #fef7d6;
-  --tag-paper: #f9fbff;
-  --tag-glyph: #bfd4f2;
-  --tag-hole-edge: #b5cbe9;
-  --tag-perforation: #c9daf3;
 
   --mk-bg: var(--sand-100);
   --mk-bg-alt: var(--sand-200);
@@ -231,6 +227,17 @@
   .input:focus-within {
     @apply border-brand;
     box-shadow: 0 0 0 3px rgb(0 74 173 / 0.1);
+  }
+
+  .input:has([aria-invalid="true"]),
+  .input[aria-invalid="true"] {
+    @apply border-danger;
+  }
+
+  .input:has([aria-invalid="true"]):focus-within,
+  .input[aria-invalid="true"]:focus-within {
+    @apply border-danger;
+    box-shadow: 0 0 0 3px rgb(217 27 24 / 0.12);
   }
 
   .assistant-composer {
@@ -557,28 +564,6 @@
     opacity: 0;
     translate: 0 10px;
     scale: 0.92;
-  }
-
-  /* Login label tag: one swing on first load, pivoting where the string meets the tag. */
-  .tag-swing {
-    transform-origin: 50% 0;
-    animation: tag-swing 700ms var(--ease-out) both;
-  }
-
-  @keyframes tag-swing {
-    0% {
-      rotate: -2.5deg;
-      opacity: 0;
-    }
-    25% {
-      opacity: 1;
-    }
-    55% {
-      rotate: 0.8deg;
-    }
-    100% {
-      rotate: 0deg;
-    }
   }
 }
 

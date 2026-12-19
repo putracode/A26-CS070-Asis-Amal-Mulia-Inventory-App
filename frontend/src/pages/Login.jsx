@@ -1,45 +1,75 @@
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ArrowRight, CircleCheck, Eye, EyeOff, X } from "lucide-react";
 import api from "../services/api";
-import { cx } from "../lib/ui-helpers";
 import { getSessionUser, homeFor, saveSession } from "../lib/session";
 
-const glyphs = ["6", "8", "10", "12", "S", "M", "L", "XL", "XXL"];
-const rowStarts = [0, 3, 7, 0, 3, 7, 0, 3, 7, 0];
-const barcode = [2, 1, 3, 1, 1, 2, 4, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 4, 1, 2];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_MAX = 254;
 
-function SizePattern() {
+function StoreMark() {
   return (
-    <div aria-hidden className="pointer-events-none absolute -left-8 -top-6 flex select-none flex-col gap-1 opacity-50">
-      {rowStarts.map((start, r) => (
-        <div key={r} className={cx("flex gap-11 whitespace-nowrap", r % 2 === 1 && "pl-14")}>
-          {Array.from({ length: 18 }, (_, i) => glyphs[(start + i) % glyphs.length]).map((g, i) => (
-            <span key={i} className="text-[4.625rem] font-extrabold leading-[1.2] tracking-[-0.033em] text-[var(--tag-glyph)]">
-              {g}
-            </span>
-          ))}
-        </div>
-      ))}
-    </div>
+    <span className="inline-flex flex-col">
+      <span className="flex items-stretch text-white">
+        <span className="bg-asis-blue px-2 py-1 text-base font-bold leading-none tracking-wide">ASIS</span>
+        <span className="flex items-center bg-asis-red px-2 py-1 text-[11px] font-bold uppercase leading-none tracking-wide">
+          Amal Mulia
+        </span>
+      </span>
+      <span aria-hidden className="h-[3px] bg-asis-yellow" />
+    </span>
   );
 }
 
-function UnderlineField({ id, label, error, children }) {
+function Field({ id, label, error, children }) {
   return (
-    <div className={cx("flex flex-col gap-1.5 border-b pb-2.5", error ? "border-danger" : "border-fg")}>
-      <label htmlFor={id} className="font-mono text-caption uppercase tracking-[0.14em] text-fg-secondary">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-body-sm font-medium text-fg">
         {label}
       </label>
-      <div className="flex items-center">{children}</div>
+      {children}
       {error && (
-        <p id={`${id}-error`} className="appear text-small font-medium text-danger">
+        <p id={`${id}-error`} role="alert" className="appear text-small font-medium text-danger">
           {error}
         </p>
       )}
     </div>
   );
+}
+
+function validateLogin(email, password) {
+  const next = {};
+  const clean = email.trim();
+  if (!clean) next.email = "Isi email akun Anda.";
+  else if (clean.length > EMAIL_MAX) next.email = "Email terlalu panjang.";
+  else if (!EMAIL_PATTERN.test(clean)) next.email = "Tulis email lengkap, contoh nadia@amalmulia.id.";
+  if (!password) next.password = "Isi kata sandi Anda.";
+  return next;
+}
+
+function loginError(err) {
+  const status = err.response?.status;
+  const message = err.response?.data?.message || "";
+
+  if (status === 400) {
+    if (/email/i.test(message)) return { field: "email", text: message };
+    if (/sandi|password/i.test(message)) return { field: "password", text: message };
+    return { form: message || "Isian belum valid. Periksa kembali email dan kata sandi." };
+  }
+  if (status === 401) {
+    return { form: "Email atau kata sandi salah. Coba lagi, atau hubungi pemilik toko." };
+  }
+  if (status === 429) {
+    return { form: "Terlalu banyak percobaan masuk. Tunggu sebentar, lalu coba lagi." };
+  }
+  if (status >= 500) {
+    return { form: "Server sedang bermasalah. Coba lagi beberapa saat." };
+  }
+  if (err.code === "ECONNABORTED") {
+    return { form: "Server tidak merespons. Periksa koneksi, lalu coba lagi." };
+  }
+  return { form: "Tidak bisa terhubung ke server. Periksa koneksi, lalu coba lagi." };
 }
 
 export default function Login() {
@@ -59,7 +89,7 @@ export default function Login() {
     document.title = "Masuk · Amal Mulia";
   }, []);
 
-  // Arriving from "Keluar": confirm it (design frame 7), then drop the state so a reload stays quiet.
+  // Arriving from "Keluar": confirm it, then drop the state so a reload stays quiet.
   const signedOutName = location.state?.signedOut;
   useEffect(() => {
     if (!signedOutName) return;
@@ -86,18 +116,29 @@ export default function Login() {
     navigate(location.pathname, { replace: true, state: null });
   }, [signedOutName, location.pathname, navigate]);
 
+  function updateEmail(value) {
+    setEmail(value);
+    if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+    if (formError) setFormError("");
+  }
+
+  function updatePassword(value) {
+    setPassword(value);
+    if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
+    if (formError) setFormError("");
+  }
+
   async function submit(e) {
     e.preventDefault();
-    const next = {};
-    if (!email.trim()) next.email = "Isi email akun Anda.";
-    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) next.email = "Tulis email lengkap, contoh nadia@amalmulia.id.";
-    if (!password) next.password = "Isi kata sandi Anda.";
+    if (busy) return;
+    const next = validateLogin(email, password);
     setErrors(next);
     setFormError("");
-    if (next.email) return emailRef.current.focus();
-    if (next.password) return passRef.current.focus();
+    if (next.email) return emailRef.current?.focus();
+    if (next.password) return passRef.current?.focus();
 
     setBusy(true);
+    let focusTarget = null;
     try {
       const { data } = await api.post("/authentications", { email: email.trim(), password });
       const { accessToken, refreshToken, user } = data.data;
@@ -107,122 +148,119 @@ export default function Login() {
       const allowed = from && !(from.startsWith("/pengguna") && user.role !== "owner");
       navigate(allowed ? from : homeFor(user.role), { replace: true });
     } catch (err) {
-      setFormError(
-        err.response?.status === 401
-          ? "Email atau kata sandi salah. Coba lagi, atau hubungi pemilik toko."
-          : "Tidak bisa terhubung ke server. Periksa koneksi, lalu coba lagi.",
-      );
+      const result = loginError(err);
+      if (result.field === "email") {
+        setErrors({ email: result.text });
+        focusTarget = emailRef;
+      } else if (result.field === "password") {
+        setErrors({ password: result.text });
+        focusTarget = passRef;
+      } else {
+        setFormError(result.form);
+        focusTarget = passRef;
+      }
     } finally {
       setBusy(false);
+      // Inputs are disabled while busy; focus once they are enabled again.
+      if (focusTarget) requestAnimationFrame(() => focusTarget.current?.focus());
     }
   }
 
   if (signedIn) return <Navigate to={homeFor(signedIn.role)} replace />;
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center overflow-hidden bg-brand-tint px-4 pb-20">
-      <SizePattern />
-
-      <svg
-        aria-hidden
-        viewBox="0 0 160 150"
-        preserveAspectRatio="none"
-        className="relative h-[clamp(56px,18vh,198px)] w-32 shrink-0 overflow-visible"
-      >
-        <path
-          d="M80 150c-10-50-60-70-50-110 6-22 30-34 40-40m10 150c12-48 60-64 48-106-6-22-24-36-32-44"
-          fill="none"
-          stroke="var(--text-primary)"
-          strokeWidth="2"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-
-      <main className="tag-swing relative -mt-[38px] flex w-full max-w-[360px] flex-col items-center gap-[18px] rounded-[72px_72px_18px_18px] border border-asis-blue-line bg-tag px-6 pt-7 shadow-tag sm:px-8">
-        <span aria-hidden className="size-5 rounded-full border border-[var(--tag-hole-edge)] bg-brand-tint" />
-
-        <header className="flex flex-col items-center gap-2 text-center">
-          <p className="font-mono text-caption uppercase tracking-[0.18em] text-fg-secondary">Amal Mulia · Label No. 13A</p>
-          <h1 className="text-[2.25rem] font-extrabold leading-[1.1] tracking-[-0.04em] text-fg">Masuk ke toko</h1>
-          <p className="text-balance text-body text-fg-secondary">Satu akun untuk cek stok dan catat penjualan.</p>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-page px-4 py-10">
+      <main className="flex w-full max-w-[400px] flex-col items-center gap-6">
+        <header className="flex flex-col items-center gap-3 text-center">
+          <Link to="/" aria-label="Kembali ke halaman toko" className="rounded-md">
+            <StoreMark />
+          </Link>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-[1.75rem] font-extrabold leading-[1.15] tracking-[-0.03em] text-fg">Masuk ke toko</h1>
+            <p className="text-body text-fg-secondary">Satu akun untuk cek stok dan catat penjualan.</p>
+          </div>
         </header>
 
-        <form noValidate onSubmit={submit} className="flex w-full flex-col gap-[18px]">
-          <UnderlineField id="email" label="Email" error={errors.email}>
-            <input
-              ref={emailRef}
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              inputMode="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nadia@amalmulia.id"
-              aria-invalid={errors.email ? "true" : undefined}
-              aria-describedby={errors.email ? "email-error" : undefined}
-              className="w-full bg-transparent text-title-sm font-semibold text-fg outline-none placeholder:font-normal placeholder:text-fg-placeholder"
-            />
-          </UnderlineField>
+        <form noValidate onSubmit={submit} className="card flex w-full flex-col gap-5 p-6 sm:p-7">
+          <Field id="email" label="Email" error={errors.email}>
+            <div className="input">
+              <input
+                ref={emailRef}
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                inputMode="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={EMAIL_MAX}
+                value={email}
+                onChange={(e) => updateEmail(e.target.value)}
+                placeholder="nadia@amalmulia.id"
+                disabled={busy}
+                aria-invalid={errors.email ? "true" : undefined}
+                aria-describedby={errors.email ? "email-error" : undefined}
+                className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-placeholder disabled:opacity-60"
+              />
+            </div>
+          </Field>
 
-          <UnderlineField id="password" label="Kata sandi" error={errors.password}>
-            <input
-              ref={passRef}
-              id="password"
-              name="password"
-              type={show ? "text" : "password"}
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={errors.password ? "true" : undefined}
-              aria-describedby={errors.password ? "password-error" : undefined}
-              className="min-w-0 flex-1 bg-transparent text-title-sm font-semibold text-fg outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShow((s) => !s)}
-              aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-              aria-pressed={show}
-              className="-m-2 grid size-9 place-items-center rounded-md text-fg-secondary"
-            >
-              {show ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
-            </button>
-          </UnderlineField>
+          <Field id="password" label="Kata sandi" error={errors.password}>
+            <div className="input">
+              <input
+                ref={passRef}
+                id="password"
+                name="password"
+                type={show ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => updatePassword(e.target.value)}
+                placeholder="Masukkan kata sandi"
+                disabled={busy}
+                aria-invalid={errors.password ? "true" : undefined}
+                aria-describedby={errors.password ? "password-error" : undefined}
+                className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-placeholder disabled:opacity-60"
+              />
+              <button
+                type="button"
+                onClick={() => setShow((s) => !s)}
+                disabled={busy}
+                aria-label={show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                aria-pressed={show}
+                className="-my-1.5 -mr-1.5 grid size-8 shrink-0 place-items-center rounded-md text-fg-secondary transition-colors duration-150 hover:text-fg disabled:opacity-50"
+              >
+                {show ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
+              </button>
+            </div>
+          </Field>
 
           <div role="alert" className="empty:hidden">
-            {formError && <p className="appear rounded-md bg-danger-bg px-3 py-2 text-body-sm font-medium text-danger">{formError}</p>}
+            {formError && (
+              <p className="appear rounded-md bg-danger-bg px-3 py-2 text-body-sm font-medium text-danger">
+                {formError}
+              </p>
+            )}
           </div>
 
           <button
             type="submit"
+            disabled={busy}
             aria-busy={busy}
-            className="btn h-11 w-full gap-2 rounded-lg bg-brand text-[0.9375rem] font-bold text-fg-on-brand"
+            className="btn btn-primary h-11 w-full gap-2 text-[0.9375rem] font-bold disabled:cursor-not-allowed disabled:opacity-70"
           >
             {busy ? "Memeriksa…" : "Masuk"}
-            <ArrowRight size={16} aria-hidden />
+            {!busy && <ArrowRight size={16} aria-hidden />}
           </button>
         </form>
 
-        <hr className="w-full border-0 border-t border-dashed border-[var(--tag-perforation)]" />
+        <p className="text-center text-body-sm text-fg-secondary">
+          Lupa kata sandi? <span className="font-semibold text-brand">Hubungi pemilik toko.</span>
+        </p>
 
-        <footer className="flex w-full items-end gap-4 pb-5">
-          <span aria-hidden className="flex h-7 items-end gap-0.5">
-            {barcode.map((w, i) => (
-              <span key={i} className="h-full bg-fg" style={{ width: w }} />
-            ))}
-          </span>
-          <p className="flex flex-1 flex-col gap-[3px] text-right">
-            <span className="font-mono text-caption font-semibold uppercase tracking-[0.14em] text-brand">Lupa kata sandi?</span>
-            <span className="text-body-sm text-fg-secondary">Hubungi pemilik toko</span>
-          </p>
-        </footer>
+        <p className="text-center font-mono text-caption uppercase tracking-[0.12em] text-fg-placeholder">
+          Toko Seragam Asis Amal Mulia Family
+        </p>
       </main>
-
-      <p className="absolute bottom-6 left-4 flex items-center gap-2 font-mono text-small tracking-[0.08em] text-fg sm:left-12">
-        <span aria-hidden className="size-2 rounded-full bg-brand" />
-        Toko Seragam Asis Amal Mulia Family
-      </p>
     </div>
   );
 }
