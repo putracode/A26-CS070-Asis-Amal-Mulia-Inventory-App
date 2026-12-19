@@ -208,18 +208,9 @@ function Header() {
           ))}
         </ul>
         <div className="flex items-center gap-1 sm:gap-2">
-          <a
-            href={stockInquiryUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 py-1.5 text-white hover:bg-emerald-900 md:inline-flex"
-          >
-            <MessageCircle size={18} aria-hidden />
-            <span className="flex flex-col items-start">
-              <span className="text-xs leading-tight">WhatsApp</span>
-              <span className="whitespace-nowrap text-sm font-semibold leading-tight">Tanya stok &amp; ukuran</span>
-            </span>
-          </a>
+          <WaButton arrow message="Halo, saya mau tanya seragam sekolah." className="hidden md:inline-flex">
+            Chat WhatsApp
+          </WaButton>
           <button
             ref={toggleRef}
             type="button"
