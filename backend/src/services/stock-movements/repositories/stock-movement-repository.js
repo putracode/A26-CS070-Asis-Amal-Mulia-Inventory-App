@@ -2,7 +2,12 @@ import pool from "../../../config/database.js";
 import { nanoid } from "nanoid";
 import InvariantError from "../../../exceptions/invariant-error.js";
 import NotFoundError from "../../../exceptions/not-found-error.js";
-import { STOCK_STATUS_COLUMNS } from "../../../utils/stock-status.js";
+import {
+  STOCK_STATUS_COLUMNS,
+  computeRestockQty,
+  computeStatus,
+  isStatusWorse,
+} from "../../../utils/stock-status.js";
 
 class StockMovementRepository {
   constructor() {
@@ -17,7 +22,8 @@ class StockMovementRepository {
       await client.query("BEGIN");
 
       const productRes = await client.query(
-        "SELECT id, sku_code, full_name, size, current_stock FROM products WHERE id = $1 FOR UPDATE",
+        `SELECT id, sku_code, full_name, size, unit, current_stock, min_stock, order_up_to
+         FROM products WHERE id = $1 FOR UPDATE`,
         [productId]
       );
 
@@ -59,9 +65,30 @@ class StockMovementRepository {
 
       await client.query("COMMIT");
 
+      const updatedProduct = updatedProductRes.rows[0];
+      const previousStatus = computeStatus(stockBefore, product.min_stock);
+      const nextStatus = updatedProduct.alert_status ?? computeStatus(stockAfter, product.min_stock);
+      const stockChange = isStatusWorse(previousStatus, nextStatus)
+        ? {
+            id: updatedProduct.id,
+            sku_code: updatedProduct.sku_code,
+            full_name: updatedProduct.full_name,
+            size: updatedProduct.size,
+            unit: product.unit || "pcs",
+            current_stock: updatedProduct.current_stock,
+            min_stock: updatedProduct.min_stock,
+            alert_status: updatedProduct.alert_status ?? nextStatus,
+            recommended_restock_qty:
+              updatedProduct.recommended_restock_qty ??
+              computeRestockQty(updatedProduct.current_stock, updatedProduct.min_stock, updatedProduct.order_up_to),
+            previous_status: previousStatus,
+          }
+        : null;
+
       return {
         movement: movementRes.rows[0],
-        product: updatedProductRes.rows[0],
+        product: updatedProduct,
+        stockChange,
       };
     } catch (error) {
       await client.query("ROLLBACK");

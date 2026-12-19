@@ -2,6 +2,7 @@ import 'dotenv/config';
 import http from 'http';
 import app from './server/index.js';
 import { initProductSearch } from './services/products/search/product-search.js';
+import { startNotificationWorker } from './services/notifications/notification-service.js';
 
 const port = process.env.PORT || 3000;
 
@@ -20,5 +21,6 @@ initProductSearch()
   .finally(() => {
     server.listen(port, () => {
       console.log(`Server is running on port ${port}`);
+      startNotificationWorker();
     });
   });

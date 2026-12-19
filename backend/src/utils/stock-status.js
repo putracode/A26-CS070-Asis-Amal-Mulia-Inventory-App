@@ -31,6 +31,12 @@ export const STATUS_FILTER_SQL = {
   LOW: "current_stock <= min_stock",
 };
 
+export const STATUS_SEVERITY = { AMAN: 0, MENIPIS: 1, KRITIS: 2 };
+
+/** True only when stock moves to a more urgent status (e.g. AMAN -> MENIPIS -> KRITIS). */
+export const isStatusWorse = (previousStatus, nextStatus) =>
+  (STATUS_SEVERITY[nextStatus] ?? 0) > (STATUS_SEVERITY[previousStatus] ?? 0);
+
 export const computeStatus = (currentStock, minStock) => {
   if (currentStock <= Math.floor(minStock / 2)) return "KRITIS";
   if (currentStock <= minStock) return "MENIPIS";

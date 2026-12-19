@@ -1,4 +1,5 @@
 import StockMovementRepository from "../repositories/stock-movement-repository.js";
+import { queueStockAlert } from "../../notifications/notification-service.js";
 import response from "../../../utils/response.js";
 
 export const create = async (req, res) => {
@@ -6,7 +7,16 @@ export const create = async (req, res) => {
     ...req.validated,
     userId: req.user.id,
   });
-  return response(res, 201, "Pencatatan stok berhasil disimpan", result);
+  const { stockChange, ...data } = result;
+  if (stockChange) {
+    await queueStockAlert({
+      eventKey: `movement:${data.movement.id}`,
+      source: "STOCK_MOVEMENT",
+      reference: data.movement.movement_type,
+      items: [stockChange],
+    });
+  }
+  return response(res, 201, "Pencatatan stok berhasil disimpan", data);
 };
 
 export const findAll = async (req, res) => {

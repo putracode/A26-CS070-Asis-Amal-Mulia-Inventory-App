@@ -2,7 +2,7 @@ import pool from "../../../config/database.js";
 import { nanoid } from "nanoid";
 import InvariantError from "../../../exceptions/invariant-error.js";
 import NotFoundError from "../../../exceptions/not-found-error.js";
-import { computeRestockQty, computeStatus } from "../../../utils/stock-status.js";
+import { computeRestockQty, computeStatus, isStatusWorse } from "../../../utils/stock-status.js";
 
 // Harga per baris: grosir bila qty >= min_wholesale_qty produk, selain itu eceran.
 export const priceForLine = (product, quantity) => {
@@ -56,6 +56,7 @@ class TransactionRepository {
       let totalQty = 0;
       const preparedItems = [];
       const lowStockAlerts = [];
+      const stockChanges = [];
 
       for (const item of items) {
         const productRes = await client.query(
@@ -108,9 +109,10 @@ class TransactionRepository {
           stock_after: stockAfter,
         });
 
+        const previousStatus = computeStatus(stockBefore, product.min_stock);
         const status = computeStatus(stockAfter, product.min_stock);
         if (status !== "AMAN") {
-          lowStockAlerts.push({
+          const alert = {
             id: product.id,
             sku_code: product.sku_code,
             full_name: product.full_name,
@@ -119,7 +121,15 @@ class TransactionRepository {
             min_stock: product.min_stock,
             alert_status: status,
             recommended_restock_qty: computeRestockQty(stockAfter, product.min_stock, product.order_up_to),
-          });
+          };
+          lowStockAlerts.push(alert);
+          if (isStatusWorse(previousStatus, status)) {
+            stockChanges.push({
+              ...alert,
+              size: product.size,
+              previous_status: previousStatus,
+            });
+          }
         }
       }
 
@@ -190,6 +200,7 @@ class TransactionRepository {
         transaction: trxRes.rows[0],
         items: preparedItems.map(({ stock_before, stock_after, ...rest }) => rest),
         lowStockAlerts,
+        stockChanges,
       };
     } catch (error) {
       await client.query("ROLLBACK");

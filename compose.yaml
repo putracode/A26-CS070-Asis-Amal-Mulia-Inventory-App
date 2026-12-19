@@ -40,6 +40,10 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-password}
       AI_SERVICE_URL: http://ai-service:8000
       ELASTICSEARCH_URL: http://elasticsearch:9200
+      TELEGRAM_ENABLED: ${TELEGRAM_ENABLED:-false}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:5173}
       CHOKIDAR_USEPOLLING: ${WATCH_POLLING:-false}
     ports: ["3000:3000"]
     volumes:
