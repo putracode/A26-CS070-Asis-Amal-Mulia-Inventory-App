@@ -1,0 +1,139 @@
+berkas,kolom,tipe,satuan,aturan,arti,contoh
+products.csv,sku_code,teks,kode,wajib,"ID produk dan ukuran, kunci produk",SKU-0001
+products.csv,category,teks,teks,wajib,Jenis produk,Atasan Pendek
+products.csv,variant_name,teks,teks,wajib,"Varian seperti jenjang, bahan atau warna",SD
+products.csv,full_name,teks,teks,wajib,Nama lengkap katalog beserta ukuran,Atasan Pendek - SD (Uk. 8)
+products.csv,school_level,teks,teks,wajib,Kelompok atau gabungan jenjang sesuai katalog,SD
+products.csv,size,teks,teks,wajib,"Label ukuran, pertahankan angka dan huruf sebagai teks",8
+products.csv,unit,teks,kode,wajib,"Satuan barang, pcs untuk potong dan bks untuk bungkus",pcs
+products.csv,current_stock,bilangan bulat,unit SKU,wajib,"Saldo saat berkas produk dibuat, tanggal fisik tidak tersedia",6
+products.csv,retail_price,bilangan bulat,Rp/unit,wajib,Harga satuan eceran,80000
+products.csv,wholesale_price,bilangan bulat,Rp/unit,wajib,Harga satuan grosir,57000
+products.csv,min_wholesale_qty,bilangan bulat,unit SKU,wajib,Ambang harga grosir per baris produk,11
+transaction_items.csv,item_id,teks,kode,wajib,ID unik baris transaksi,ITM-2023-0001
+transaction_items.csv,transaction_code,teks,kode,wajib,"ID nota, kunci transaksi dan penghubung rincian",TRX-2023-0001
+transaction_items.csv,sku_code,teks,kode,wajib,"ID produk dan ukuran, kunci produk",SKU-0098
+transaction_items.csv,item_name,teks,teks,wajib,Nama produk saat penjualan,Atasan Panjang - PENGGALANG PEREMPUAN (Uk. M)
+transaction_items.csv,category,teks,teks,wajib,Jenis produk,Atasan Panjang
+transaction_items.csv,school_level,teks,teks,wajib,Kelompok atau gabungan jenjang sesuai katalog,Pramuka
+transaction_items.csv,size,teks,teks,wajib,"Label ukuran, pertahankan angka dan huruf sebagai teks",M
+transaction_items.csv,quantity,bilangan bulat,unit SKU,wajib,Jumlah terjual pada baris ini,1
+transaction_items.csv,price_type,teks,kode,wajib,RETAIL untuk eceran atau WHOLESALE untuk grosir,RETAIL
+transaction_items.csv,unit_price,bilangan bulat,Rp/unit,wajib,Harga yang diterapkan,115000
+transaction_items.csv,subtotal,bilangan bulat,Rp,wajib,Kuantitas dikalikan harga satuan,115000
+transactions.csv,transaction_code,teks,kode,wajib,"ID nota, kunci transaksi dan penghubung rincian",TRX-2023-0001
+transactions.csv,transaction_date,tanggal,tanggal,wajib,Tanggal penjualan YYYY-MM-DD,2023-01-02
+transactions.csv,customer_code,teks,kode,wajib,"UMUM atau kode mitra, terpisah dari jenis harga",UMUM
+transactions.csv,payment_method,teks,teks,wajib,Cara pembayaran,Tunai
+transactions.csv,total_qty,bilangan bulat,unit campuran,wajib,Total kuantitas satu nota lintas satuan,1
+transactions.csv,total_amount,bilangan bulat,Rp,wajib,"Total nota, hitung sekali per transaksi",115000
+transactions.csv,notes,teks,teks opsional,opsional,"Keterangan barang/pesanan pada CSV handoff (8.381 baris terisi, tanpa identitas pembeli); tidak disertakan di tampilan dashboard",Pesanan grosir mitra
+train_mingguan.csv,week_start,tanggal,tanggal,wajib,Senin awal minggu YYYY-MM-DD,2023-12-18
+train_mingguan.csv,woy_sin,desimal,rasio,wajib,Sinus siklus minggu dalam tahun,-0.1416105093871293
+train_mingguan.csv,woy_cos,desimal,rasio,wajib,Kosinus siklus minggu dalam tahun,0.9899224533422392
+train_mingguan.csv,weeks_to_school,desimal,minggu,wajib,"Jarak bertanda ke awal sekolah terdekat, negatif sebelum hari masuk",22.0
+train_mingguan.csv,school_peak,desimal,indeks,wajib,Bobot kedekatan dengan puncak awal sekolah,2.576757109154981e-18
+train_mingguan.csv,pre_school,desimal,indikator,wajib,Satu sejak enam minggu sebelum sampai awal sekolah,0.0
+train_mingguan.csv,ramadan_frac,desimal,proporsi,wajib,Bagian hari dalam minggu yang masuk Ramadan,0.0
+train_mingguan.csv,lebaran_frac,desimal,proporsi,wajib,Bagian hari pada H-1 hingga H+3 Idulfitri,0.0
+train_mingguan.csv,closed_frac,desimal,proporsi,wajib,Bagian hari yang jatuh pada 1 Januari atau 25 Desember,0.0
+train_mingguan.csv,month,desimal,bulan,wajib,Bulan kalender Senin awal minggu,12.0
+train_mingguan.csv,log_lag52,desimal,log1p,wajib,Nilai 52 minggu lalu dengan pengganti jika kosong,4.543294782270004
+train_mingguan.csv,log_lag52_s,desimal,log1p,wajib,Nilai 52 minggu lalu yang diperhalus,4.543294782270004
+train_mingguan.csv,log_lag104_s,desimal,log1p,wajib,Nilai 104 minggu lalu yang diperhalus,4.543294782270004
+train_mingguan.csv,log_seasonal,desimal,log1p,wajib,Pola musiman gabungan,4.543294782270004
+train_mingguan.csv,log_seasonal_adj,desimal,log1p,wajib,Pola musiman yang disesuaikan dengan perubahan skala,4.543294782270004
+train_mingguan.csv,log_lag13,desimal,log1p,wajib,Nilai 13 minggu lalu,4.127134385045092
+train_mingguan.csv,level_ratio,desimal,rasio,wajib,Pengali skala penjualan terbaru terhadap acuan historis,1.0
+train_mingguan.csv,units_umum,desimal,unit,wajib,Penjualan pembeli umum selama seminggu,18.0
+train_mingguan.csv,transactions,desimal,nota,wajib,Semua transaksi dalam seminggu,11.0
+train_mingguan.csv,revenue,desimal,Rp,wajib,Total nominal pembeli UMUM dalam seminggu,2156000.0
+train_mingguan.csv,units_mitra,desimal,unit,wajib,Penjualan semua pembeli selain UMUM selama seminggu,0.0
+test_mingguan.csv,week_start,tanggal,tanggal,wajib,Senin awal minggu YYYY-MM-DD,2026-01-05
+test_mingguan.csv,woy_sin,desimal,rasio,wajib,Sinus siklus minggu dalam tahun,0.2385061719877734
+test_mingguan.csv,woy_cos,desimal,rasio,wajib,Kosinus siklus minggu dalam tahun,0.9711409814871056
+test_mingguan.csv,weeks_to_school,desimal,minggu,wajib,"Jarak bertanda ke awal sekolah terdekat, negatif sebelum hari masuk",25.0
+test_mingguan.csv,school_peak,desimal,indeks,wajib,Bobot kedekatan dengan puncak awal sekolah,2.558592081048686e-23
+test_mingguan.csv,pre_school,desimal,indikator,wajib,Satu sejak enam minggu sebelum sampai awal sekolah,0.0
+test_mingguan.csv,ramadan_frac,desimal,proporsi,wajib,Bagian hari dalam minggu yang masuk Ramadan,0.0
+test_mingguan.csv,lebaran_frac,desimal,proporsi,wajib,Bagian hari pada H-1 hingga H+3 Idulfitri,0.0
+test_mingguan.csv,closed_frac,desimal,proporsi,wajib,Bagian hari yang jatuh pada 1 Januari atau 25 Desember,0.0
+test_mingguan.csv,month,desimal,bulan,wajib,Bulan kalender Senin awal minggu,1.0
+test_mingguan.csv,log_lag52,desimal,log1p,wajib,Nilai 52 minggu lalu dengan pengganti jika kosong,4.499809670330265
+test_mingguan.csv,log_lag52_s,desimal,log1p,wajib,Nilai 52 minggu lalu yang diperhalus,4.01096295328305
+test_mingguan.csv,log_lag104_s,desimal,log1p,wajib,Nilai 104 minggu lalu yang diperhalus,4.219507705176107
+test_mingguan.csv,log_seasonal,desimal,log1p,wajib,Pola musiman gabungan,4.120661870539474
+test_mingguan.csv,log_seasonal_adj,desimal,log1p,wajib,Pola musiman yang disesuaikan dengan perubahan skala,4.395188557704698
+test_mingguan.csv,log_lag13,desimal,log1p,wajib,Nilai 13 minggu lalu,4.143134726391533
+test_mingguan.csv,level_ratio,desimal,rasio,wajib,Pengali skala penjualan terbaru terhadap acuan historis,1.3211206896551724
+test_mingguan.csv,units_umum,desimal,unit,wajib,Penjualan pembeli umum selama seminggu,74.0
+test_mingguan.csv,transactions,desimal,nota,wajib,Semua transaksi dalam seminggu,38.0
+test_mingguan.csv,revenue,desimal,Rp,wajib,Total nominal pembeli UMUM dalam seminggu,9035500.0
+test_mingguan.csv,units_mitra,desimal,unit,wajib,Penjualan semua pembeli selain UMUM selama seminggu,17.0
+produk_dan_stok.csv,sku_code,teks,kode,wajib,"ID produk dan ukuran, kunci produk",SKU-0399
+produk_dan_stok.csv,category,teks,teks,wajib,Jenis produk,Atribut (Catatan Bawah)
+produk_dan_stok.csv,variant_name,teks,teks,wajib,"Varian seperti jenjang, bahan atau warna",TOPI SD KARET
+produk_dan_stok.csv,full_name,teks,teks,wajib,Nama lengkap katalog beserta ukuran,Atribut (Catatan Bawah) - TOPI SD KARET (Uk. All Size)
+produk_dan_stok.csv,school_level,teks,teks,wajib,Kelompok atau gabungan jenjang sesuai katalog,SD
+produk_dan_stok.csv,size,teks,teks,wajib,"Label ukuran, pertahankan angka dan huruf sebagai teks",All Size
+produk_dan_stok.csv,unit,teks,kode,wajib,"Satuan barang, pcs untuk potong dan bks untuk bungkus",bks
+produk_dan_stok.csv,current_stock,bilangan bulat,unit SKU,wajib,"Saldo saat berkas produk dibuat, tanggal fisik tidak tersedia",11
+produk_dan_stok.csv,retail_price,bilangan bulat,Rp/unit,wajib,Harga satuan eceran,95000
+produk_dan_stok.csv,wholesale_price,bilangan bulat,Rp/unit,wajib,Harga satuan grosir,80500
+produk_dan_stok.csv,min_wholesale_qty,bilangan bulat,unit SKU,wajib,Ambang harga grosir per baris produk,11
+produk_dan_stok.csv,min_stock,bilangan bulat,unit SKU,wajib,"Ambang pemesanan model, cakupan 30 hari",4
+produk_dan_stok.csv,order_up_to,bilangan bulat,unit SKU,wajib,"Sasaran model, cakupan 37 hari",5
+produk_dan_stok.csv,alert_status,teks,kode,wajib,"KRITIS, MENIPIS atau AMAN",AMAN
+produk_dan_stok.csv,recommended_restock_qty,bilangan bulat,unit SKU,wajib,Tambahan saat stok mencapai atau di bawah minimum,0
+produk_dan_stok.csv,nama_tampil,teks,teks,wajib,"Nama tanpa singkatan Uk., angka atau huruf ukuran tetap ada",Atribut (Catatan Bawah) - TOPI SD KARET (All Size)
+produk_dan_stok.csv,terjual,bilangan bulat,unit SKU,wajib,Kuantitas Mei hingga Oktober 2026,36
+produk_dan_stok.csv,kelompok,teks,teks,wajib,Kecepatan laku dari kontribusi kumulatif per satuan,Cepat
+test_sku_mingguan.csv.gz,week_start,tanggal,tanggal,wajib,Senin awal minggu YYYY-MM-DD,2026-01-05
+test_sku_mingguan.csv.gz,sku_code,teks,kode,wajib,"ID produk dan ukuran, kunci produk",SKU-0001
+test_sku_mingguan.csv.gz,units_mitra,bilangan bulat,unit,wajib,Penjualan semua pembeli selain UMUM selama seminggu,0
+test_sku_mingguan.csv.gz,units_umum,bilangan bulat,unit,wajib,Penjualan pembeli umum selama seminggu,0
+test_sku_mingguan.csv.gz,size,teks,teks,wajib,"Label ukuran, pertahankan angka dan huruf sebagai teks",8
+test_sku_mingguan.csv.gz,unit,teks,kode,wajib,"Satuan barang, pcs untuk potong dan bks untuk bungkus",pcs
+test_sku_mingguan.csv.gz,category,teks,teks,wajib,Jenis produk,Atasan Pendek
+test_sku_mingguan.csv.gz,school_level,teks,teks,wajib,Kelompok atau gabungan jenjang sesuai katalog,SD
+test_sku_mingguan.csv.gz,sumber_data,teks,teks,wajib,Label simulasi untuk data hasil olahan,sintetis
+train_sku_mingguan.csv.gz,week_start,tanggal,tanggal,wajib,Senin awal minggu YYYY-MM-DD,2023-12-18
+train_sku_mingguan.csv.gz,sku_code,teks,kode,wajib,"ID produk dan ukuran, kunci produk",SKU-0001
+train_sku_mingguan.csv.gz,units_mitra,bilangan bulat,unit,wajib,Penjualan semua pembeli selain UMUM selama seminggu,0
+train_sku_mingguan.csv.gz,units_umum,bilangan bulat,unit,wajib,Penjualan pembeli umum selama seminggu,0
+train_sku_mingguan.csv.gz,size,teks,teks,wajib,"Label ukuran, pertahankan angka dan huruf sebagai teks",8
+train_sku_mingguan.csv.gz,unit,teks,kode,wajib,"Satuan barang, pcs untuk potong dan bks untuk bungkus",pcs
+train_sku_mingguan.csv.gz,category,teks,teks,wajib,Jenis produk,Atasan Pendek
+train_sku_mingguan.csv.gz,school_level,teks,teks,wajib,Kelompok atau gabungan jenjang sesuai katalog,SD
+train_sku_mingguan.csv.gz,sumber_data,teks,teks,wajib,Label simulasi untuk data hasil olahan,sintetis
+prediksi_risiko_sku_ds.csv,sku_code,teks,kode,wajib,"ID produk dan ukuran, kunci produk (401 SKU)",SKU-0398
+prediksi_risiko_sku_ds.csv,full_name,teks,teks,wajib,Nama lengkap katalog beserta ukuran,Atribut (Catatan Bawah) - TOPI SD GESPER (Uk. All Size)
+prediksi_risiko_sku_ds.csv,category,teks,teks,wajib,Jenis produk,Atribut (Catatan Bawah)
+prediksi_risiko_sku_ds.csv,school_level,teks,teks,wajib,Kelompok atau gabungan jenjang sesuai katalog,SD
+prediksi_risiko_sku_ds.csv,size,teks,teks,wajib,"Label ukuran, pertahankan angka dan huruf sebagai teks",All Size
+prediksi_risiko_sku_ds.csv,unit,teks,kode,wajib,"Satuan barang, pcs untuk potong dan bks untuk bungkus",bks
+prediksi_risiko_sku_ds.csv,abc_class,teks,teks,wajib,Kelas kecepatan laku ABC (Cepat/Sedang/Lambat) dari produk_dan_stok.csv,Cepat
+prediksi_risiko_sku_ds.csv,current_stock,bilangan bulat,unit SKU,wajib,Posisi stok terkini per 6 Desember 2026 (tidak dipakai saat pelatihan model),4
+prediksi_risiko_sku_ds.csv,min_stock,bilangan bulat,unit SKU,wajib,"Ambang minimum kebijakan AI (s, S) mulai 7 Desember 2026",6
+prediksi_risiko_sku_ds.csv,demand_prob_4w,desimal,probabilitas,wajib,"Probabilitas permintaan pembeli umum 4 minggu ke depan >= 2 unit (0..1)",0.6071
+prediksi_risiko_sku_ds.csv,predicted_high_demand_4w,boolean,indikator,wajib,True bila demand_prob_4w >= ambang optimal F1 validasi 2025 (0.25),True
+prediksi_risiko_sku_ds.csv,risk_level,teks,kode,wajib,"Tingkat risiko operasional gabungan stok & probabilitas (TINGGI, SEDANG, RENDAH)",TINGGI
+prediksi_risiko_sku_ds.csv,recommended_action,teks,teks,wajib,Saran tindakan operasional berdasarkan risk_level,Prioritas jahit segera (stok tipis / peluang permintaan 4 minggu tinggi)
+ablation_feature_engineering_ds.csv,model,teks,teks,wajib,"Nama algoritma klasifikasi (Logistic Regression, Random Forest, HistGradientBoosting)",Logistic Regression
+ablation_feature_engineering_ds.csv,feature_set,teks,teks,wajib,"Set fitur uji (Baseline (Tanpa FE Musiman) vs Dengan Feature Engineering DS)",Dengan Feature Engineering DS
+ablation_feature_engineering_ds.csv,n_features,bilangan bulat,jumlah fitur,wajib,Jumlah kolom fitur masukan sebelum one-hot encoding,30
+ablation_feature_engineering_ds.csv,probability_threshold,desimal,ambang,wajib,Ambang probabilitas optimal F1 yang dipilih khusus pada validasi 2025,0.25
+ablation_feature_engineering_ds.csv,val_f1,desimal,skor 0-1,wajib,Skor F1 pada periode validasi temporal 2025,0.6012
+ablation_feature_engineering_ds.csv,val_pr_auc,desimal,skor 0-1,wajib,Precision-Recall AUC pada validasi temporal 2025,0.6272
+ablation_feature_engineering_ds.csv,val_roc_auc,desimal,skor 0-1,wajib,ROC-AUC pada validasi temporal 2025,0.8503
+ablation_feature_engineering_ds.csv,test_f1,desimal,skor 0-1,wajib,Skor F1 pada holdout 2026,0.5685
+ablation_feature_engineering_ds.csv,test_precision,desimal,skor 0-1,wajib,Precision pada holdout 2026,0.502
+ablation_feature_engineering_ds.csv,test_recall,desimal,skor 0-1,wajib,Recall pada holdout 2026,0.6553
+ablation_feature_engineering_ds.csv,test_pr_auc,desimal,skor 0-1,wajib,Precision-Recall AUC pada holdout 2026,0.621
+ablation_feature_engineering_ds.csv,test_roc_auc,desimal,skor 0-1,wajib,ROC-AUC pada holdout 2026,0.8412
+ablation_feature_engineering_ds.csv,test_brier,desimal,error 0-1,wajib,Brier score kalibrasi probabilitas pada holdout 2026 (lebih kecil lebih baik),0.0996
+ablation_feature_engineering_ds.csv,val_f1_gain_vs_baseline,desimal,selisih,wajib,Kenaikan F1 validasi 2025 dibanding baseline model yang sama tanpa FE,0.1996
+ablation_feature_engineering_ds.csv,test_f1_gain_vs_baseline,desimal,selisih,wajib,Kenaikan F1 holdout 2026 dibanding baseline model yang sama tanpa FE,0.1739
+ablation_feature_engineering_ds.csv,test_pr_auc_gain_vs_baseline,desimal,selisih,wajib,Kenaikan PR-AUC holdout 2026 dibanding baseline model yang sama tanpa FE,0.2322
+ablation_feature_engineering_ds.csv,test_roc_auc_gain_vs_baseline,desimal,selisih,wajib,Kenaikan ROC-AUC holdout 2026 dibanding baseline model yang sama tanpa FE,0.128
+ablation_feature_engineering_ds.csv,selected_winner,boolean,indikator,wajib,True untuk model dan set fitur pemenang berdasarkan validasi 2025,True

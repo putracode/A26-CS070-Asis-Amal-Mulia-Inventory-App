@@ -1,0 +1,3 @@
+set,senin_awal,senin_akhir,minggu,baris_sku,selisih
+train,2023-12-18,2025-12-29,107,42907,0
+test,2026-01-05,2026-11-30,48,19248,0

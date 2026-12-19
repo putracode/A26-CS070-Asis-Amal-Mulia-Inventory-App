@@ -1,0 +1,92 @@
+[
+  {
+    "id": "jam_buka",
+    "title": "Jam Operasional Toko",
+    "keywords": "jam buka tutup operasional hari minggu senin sabtu kapan buka",
+    "content": "Toko Seragam Asis Amal Mulia Family buka setiap hari Senin sampai Sabtu pukul 08.00–17.00 WIB. Pada hari Minggu toko tutup."
+  },
+  {
+    "id": "lokasi_alamat",
+    "title": "Alamat & Lokasi Toko",
+    "keywords": "alamat lokasi dimana tempat itc kebon kelapa bandung maps peta arah",
+    "content": "Alamat toko berada di ITC Kebon Kelapa, Blok A-8 No. 13–13A, Bandung. Google Maps: https://maps.app.goo.gl/pigsihYknVwBpGZu8."
+  },
+  {
+    "id": "kontak_kanal",
+    "title": "Kontak WhatsApp, Instagram & Kanal Resmi",
+    "keywords": "whatsapp wa nomor telepon hp instagram ig shopee tokopedia online marketplace hubungi admin",
+    "content": "Pemesanan dan pertanyaan dilayani langsung di toko atau lewat WhatsApp resmi 0812-2074-3339 (https://wa.me/6281220743339) dan Instagram @asisamalmuliafamily. Saat ini Asis Amal Mulia Family tidak memiliki toko Shopee."
+  },
+  {
+    "id": "katalog_ringkasan",
+    "title": "Ringkasan Daftar Harga & Katalog Seragam",
+    "keywords": "daftar harga list harga seragam lengkap sd smp sma smk pramuka atribut eceran satuan potong set berapa harganya",
+    "content": "Daftar harga mulai di Asis Amal Mulia Family (bisa beli eceran satuan maupun grosir): Seragam SD mulai Rp 75.000/potong, SMP mulai Rp 95.000/potong, SMA/SMK mulai Rp 105.000/potong, Pramuka mulai Rp 165.000/set, dan Atribut/aksesoris mulai Rp 12.000/potong. Pembelian grosir mulai 20 stel mendapat harga khusus."
+  },
+  {
+    "id": "katalog_sd",
+    "title": "Seragam SD (Merah Putih)",
+    "keywords": "seragam sd merah putih kemeja celana rok topi dasi sabuk harga",
+    "content": "Seragam SD tersedia kemeja putih lengan pendek/panjang, celana atau rok merah, serta pelengkap topi, dasi, dan sabuk. Harga mulai Rp 75.000 per potong."
+  },
+  {
+    "id": "katalog_smp",
+    "title": "Seragam SMP (Biru Putih)",
+    "keywords": "seragam smp biru putih tua dongker kemeja celana rok dasi topi harga",
+    "content": "Seragam SMP tersedia kemeja putih lengan pendek/panjang, celana atau rok biru tua, serta pelengkap dasi dan topi. Harga mulai Rp 95.000 per potong."
+  },
+  {
+    "id": "katalog_sma",
+    "title": "Seragam SMA/SMK (Abu Putih)",
+    "keywords": "seragam sma smk abu abu putih kemeja celana rok dasi atribut osis harga",
+    "content": "Seragam SMA/SMK tersedia kemeja putih lengan pendek/panjang, celana atau rok abu-abu, serta pelengkap dasi dan atribut. Harga mulai Rp 105.000 per potong."
+  },
+  {
+    "id": "katalog_pramuka",
+    "title": "Seragam Pramuka",
+    "keywords": "seragam pramuka cokelat coklat siaga penggalang hasduk kacu ring topi harga set",
+    "content": "Seragam Pramuka tersedia untuk set siaga dan penggalang lengkap dengan pelengkap hasduk, ring, dan topi. Harga mulai Rp 165.000 per set."
+  },
+  {
+    "id": "katalog_atribut",
+    "title": "Atribut & Aksesoris Sekolah",
+    "keywords": "atribut aksesoris dasi topi sabuk ikat pinggang badge kaus kaki kaos kaki harga",
+    "content": "Atribut dan aksesoris sekolah tersedia lengkap untuk semua jenjang, meliputi dasi, topi, sabuk, badge, dan kaus kaki. Harga mulai Rp 12.000 per potong, dengan harga khusus untuk pesanan sekolah."
+  },
+  {
+    "id": "ukuran_sd",
+    "title": "Panduan Ukuran Seragam SD",
+    "keywords": "ukuran size sd nomor 8 9 10 11 12 13 14 tinggi badan lingkar dada panjang baju",
+    "content": "Perkiraan ukuran atasan SD berdasarkan tinggi badan: No. 8 (115–121 cm, LD 76 cm), No. 9 (121–127 cm, LD 80 cm), No. 10 (127–133 cm, LD 82 cm), No. 11 (133–139 cm, LD 86 cm), No. 12 (139–145 cm, LD 88 cm), No. 13 (145–151 cm, LD 94 cm), No. 14 (150–156 cm, LD 96 cm). Seragam pramuka memakai patokan nomor yang sama."
+  },
+  {
+    "id": "ukuran_smp_sma_celana",
+    "title": "Panduan Ukuran SMP, SMA/SMK & Celana Panjang",
+    "keywords": "ukuran size smp sma smk s m l xl l3 celana panjang pinggang 24 26 27 28 29 30 31 32 34 tinggi badan",
+    "content": "Perkiraan ukuran atasan SMP: S (148–155 cm, LD 96 cm), M (153–160 cm, LD 100 cm), L (158–165 cm, LD 104 cm), XL (163–170 cm, LD 108 cm). Atasan SMA/SMK: S (155–161 cm), M (160–166 cm), L (165–171 cm), XL (170–176 cm), L3 (di atas 175 cm, LD 112 cm). Ukuran celana panjang SMP/SMA memakai nomor inci lingkar pinggang 24 sampai 34 (sekitar 61–86 cm). Untuk memastikan ukuran pas, bisa coba di toko atau kirim tinggi badan anak lewat WhatsApp."
+  },
+  {
+    "id": "grosir_sekolah",
+    "title": "Pesanan Grosir & Sekolah",
+    "keywords": "grosir sekolah koperasi partai besar minimal stel 20 potongan harga diskon lama pengerjaan",
+    "content": "Asis Amal Mulia melayani pesanan grosir untuk sekolah, koperasi, maupun pengecer mulai dari 20 stel untuk semua jenjang dan siap sebelum tahun ajaran baru. Kirim daftar jumlah per ukuran lewat WhatsApp 0812-2074-3339 untuk mendapatkan harga khusus dan perkiraan tanggal siapnya."
+  },
+  {
+    "id": "bordir_logo",
+    "title": "Layanan Bordir Nama & Logo Sekolah",
+    "keywords": "bordir logo nama sekolah custom jahit tempel badge",
+    "content": "Tersedia layanan bordir nama maupun logo sekolah untuk pesanan seragam. Kirim contoh logo atau daftar nama lewat WhatsApp 0812-2074-3339 agar admin dapat menginformasikan biaya dan waktu pengerjaannya."
+  },
+  {
+    "id": "cara_pesan",
+    "title": "Cara Pesan & Pengiriman",
+    "keywords": "cara pesan order beli kirim kurir ambil di toko cod antar pengiriman",
+    "content": "Cara pesan dalam 3 langkah: (1) Kirim jenjang, jenis seragam, ukuran, dan jumlah lewat WhatsApp 0812-2074-3339 atau datang langsung ke toko; (2) Admin mengecek ketersediaan stok dan menginformasikan total harga; (3) Ambil langsung di toko ITC Kebon Kelapa atau kirim lewat kurir."
+  },
+  {
+    "id": "tukar_ukuran",
+    "title": "Kebijakan Tukar Ukuran",
+    "keywords": "tukar ganti ukuran kekecilan kebesaran retur kembali nota syarat",
+    "content": "Jika khawatir ukuran tidak pas, pembeli dapat mencoba langsung di toko atau berkonsultasi tinggi badan anak lewat WhatsApp sebelum membeli. Untuk penukaran ukuran, tanyakan syarat penukaran kepada admin sebelum membeli dan pastikan menyimpan nota pembelian."
+  }
+]
