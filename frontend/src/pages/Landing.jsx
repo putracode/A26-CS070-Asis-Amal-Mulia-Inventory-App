@@ -89,18 +89,17 @@ function OutlineLink({ href, children, className }) {
   );
 }
 
-// Centered section intro: outlined pill label, heading with a green accent, short lead.
 function SectionIntro({ label, id, children, accent, lead, className }) {
   return (
-    <div className={cx("mx-auto mb-8 flex max-w-2xl flex-col items-center text-center sm:mb-10 lg:mb-16", className)}>
-      <p data-reveal className="mb-5 inline-flex items-center rounded-full border border-asis-blue-line px-4 py-1.5 text-sm uppercase tracking-wide text-zinc-700">
+    <div className={cx("mx-auto mb-8 flex max-w-2xl flex-col items-start sm:mb-10 sm:items-center sm:text-center lg:mb-16", className)}>
+      <p data-reveal className="mb-3 text-xs font-semibold uppercase tracking-wide text-asis-blue sm:mb-5">
         {label}
       </p>
       <h2 id={id} data-reveal className="text-3xl font-medium leading-tight tracking-tight text-zinc-800 [text-wrap:balance] sm:text-4xl lg:text-5xl">
         {children} {accent && <span className="text-asis-blue">{accent}</span>}
       </h2>
       {lead && (
-        <p data-reveal className="mt-3 max-w-md text-sm leading-relaxed text-zinc-500 [text-wrap:pretty]">
+        <p data-reveal className="mt-3 max-w-md text-base leading-relaxed text-zinc-600 [text-wrap:pretty]">
           {lead}
         </p>
       )}
@@ -167,13 +166,35 @@ function Logo({ className }) {
 
 function Header() {
   const [open, setOpen] = useState(false);
+  const navRef = useRef(null);
+  const toggleRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const dismissOutside = (event) => {
+      if (!navRef.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+    };
+  }, [open]);
+
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-4">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] sm:px-4 sm:pt-4">
       <nav
-        aria-label="Menu"
-        className="pointer-events-auto relative mx-auto flex max-w-5xl items-center justify-between gap-4 rounded-full border border-black/5 bg-white/90 py-2.5 pl-5 pr-3 backdrop-blur-md md:pl-6"
+        ref={navRef}
+        aria-label="Navigasi utama"
+        onKeyDown={(event) => {
+          if (!open || event.key !== "Escape") return;
+          setOpen(false);
+          toggleRef.current?.focus();
+        }}
+        className="pointer-events-auto relative mx-auto flex max-w-5xl items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 py-2 sm:rounded-full sm:border sm:border-black/5 sm:bg-white/95 sm:py-2.5 sm:pl-5 sm:pr-3 sm:backdrop-blur-md md:pl-6"
       >
-        <Link to="/" aria-label="Asis Amal Mulia Family, beranda" className="shrink-0">
+        <Link to="/" aria-label="Asis Amal Mulia Family, beranda" className="inline-flex min-h-11 shrink-0 items-center">
           <Logo />
         </Link>
         <ul className="hidden items-center gap-6 text-sm font-medium text-zinc-700 lg:flex">
@@ -190,14 +211,16 @@ function Header() {
             <WaButton arrow message="Halo, saya mau tanya seragam sekolah.">Chat WhatsApp</WaButton>
           </div>
           <button
+            ref={toggleRef}
             type="button"
             aria-expanded={open}
-            aria-controls="menu-mobile"
+            aria-controls={open ? "menu-mobile" : undefined}
             aria-label={open ? "Tutup menu" : "Buka menu"}
             onClick={() => setOpen((v) => !v)}
-            className="grid size-11 place-items-center rounded-full bg-zinc-800 text-white hover:bg-zinc-950 lg:hidden"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-200 px-3 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 lg:hidden"
           >
             {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
+            Menu
           </button>
         </div>
         {open && (
@@ -208,7 +231,7 @@ function Header() {
                   <a
                     href={href}
                     onClick={() => setOpen(false)}
-                    className="block rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-800"
+                    className="flex min-h-11 items-center rounded-lg px-3 text-base font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
                   >
                     {label}
                   </a>
@@ -241,24 +264,25 @@ function Hero() {
         className="ornament-float-delayed pointer-events-none absolute left-10 top-52 hidden w-36 -scale-x-100 -rotate-12 select-none opacity-40 lg:block xl:left-20"
       />
 
-      <div className="relative z-10 mx-auto max-w-5xl text-center">
-        <h1 id="hero-title" className="enter mx-auto max-w-3xl text-4xl font-medium leading-tight tracking-tight text-zinc-800 [text-wrap:balance] md:text-5xl lg:text-[56px]">
+      <div className="relative z-10 mx-auto max-w-5xl sm:text-center">
+        <h1 id="hero-title" className="enter mx-auto max-w-3xl text-[clamp(2rem,8vw,2.5rem)] font-semibold leading-tight tracking-tight text-zinc-900 [text-wrap:balance] md:text-5xl lg:text-[56px]">
           Seragam sekolah lengkap, <span className="bg-[linear-gradient(transparent_82%,theme(colors.asis.yellow)_82%)] text-asis-blue">dari SD sampai SMA.</span>
         </h1>
-        <p className="enter enter-2 mx-auto mt-3 max-w-xl text-sm text-zinc-500 [text-wrap:pretty] md:text-base">
+        <p className="enter enter-2 mx-auto mt-3 max-w-xl text-base leading-relaxed text-zinc-700 [text-wrap:pretty]">
           Eceran dan grosir, termasuk pramuka dan atribut. Datang ke toko di ITC Kebon Kelapa atau pesan lewat WhatsApp.
         </p>
-        <div className="enter enter-3 mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row md:gap-4">
-          <WaButton message="Halo, saya mau tanya stok seragam sekolah." className="w-full sm:w-fit">
-            Pesan lewat WhatsApp
-          </WaButton>
-          <OutlineLink href={MAPS_URL} className="w-full sm:w-fit">
+        <div className="enter enter-3 mt-6 flex flex-col items-center justify-center gap-2 sm:mt-8 sm:flex-row sm:gap-4">
+          <a href="#katalog" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-asis-blue px-6 text-sm font-semibold text-white hover:bg-asis-blue-dark sm:w-fit sm:rounded-full">
+            Lihat katalog dan harga
+            <ArrowRight size={16} aria-hidden />
+          </a>
+          <OutlineLink href={MAPS_URL} className="w-full max-sm:min-h-12 max-sm:rounded-lg sm:w-fit">
             Lihat lokasi toko
             <ArrowUpRight size={16} aria-hidden />
           </OutlineLink>
         </div>
       </div>
-      <div className="enter enter-3 relative mx-auto mt-12 max-w-6xl md:mt-16">
+      <div className="enter enter-3 relative mx-auto mt-8 max-w-6xl sm:mt-12 md:mt-16">
         <div className="relative aspect-[4/3] overflow-hidden rounded-t-3xl border-x border-t border-zinc-200 bg-zinc-50 sm:aspect-[16/9] lg:aspect-[2/1]">
           {/* The group stands from ~29% to ~85% of the square photo; keep headroom above the tallest heads. */}
           <img
@@ -554,7 +578,7 @@ function AboutLocation() {
                   <Icon size={18} />
                 </span>
                 <div className="flex flex-col gap-0.5">
-                  <dt className="text-xs text-zinc-400">{k}</dt>
+                  <dt className="text-sm font-medium text-zinc-600">{k}</dt>
                   <dd className="text-sm text-zinc-800">{v}</dd>
                 </div>
               </div>
@@ -661,7 +685,7 @@ function Cta() {
             <WaButton arrow message="Halo, saya mau pesan seragam untuk tahun ajaran baru.">
               Pesan lewat WhatsApp
             </WaButton>
-            <span className="text-xs text-zinc-400">Dibalas di jam buka toko</span>
+            <span className="text-sm text-zinc-600">Dibalas di jam buka toko</span>
           </div>
         </div>
       </div>
@@ -670,7 +694,7 @@ function Cta() {
 }
 
 function Footer({ onPick }) {
-  const linkCls = "text-xs text-zinc-500 transition-colors hover:text-zinc-800";
+  const linkCls = "inline-flex min-h-11 items-center text-sm text-zinc-600 transition-colors hover:text-zinc-900 sm:min-h-0";
   const headCls = "mb-4 text-xs font-medium uppercase text-zinc-800";
   return (
     <footer id="kontak" className="mt-16 w-full bg-slate-50/50 px-4 pb-4 pt-12 sm:px-6 md:pb-24 lg:mt-28 lg:px-8">
@@ -805,7 +829,7 @@ export default function Landing() {
       <Footer onPick={setLevel} />
 
       <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-2 items-center gap-2 border-t border-zinc-100 bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 md:inset-x-auto md:bottom-6 md:right-6 md:block md:border-0 md:bg-transparent md:p-0">
-        <a href={waLink("Halo, saya mau tanya stok dan ukuran seragam.")} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-asis-blue-line bg-white text-sm font-semibold text-asis-blue hover:bg-asis-blue-soft md:hidden">
+        <a href={waLink("Halo, saya mau tanya stok dan ukuran seragam.")} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-asis-blue text-sm font-semibold text-white hover:bg-asis-blue-dark md:hidden">
           <MessageCircle size={18} aria-hidden />
           WhatsApp
         </a>

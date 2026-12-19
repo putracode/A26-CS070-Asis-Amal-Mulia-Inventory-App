@@ -69,6 +69,7 @@ export default function PublicChatbot() {
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const triggerRef = useRef(null);
+  const closeRef = useRef(null);
 
   const closePanel = useCallback(() => {
     setOpen(false);
@@ -81,7 +82,8 @@ export default function PublicChatbot() {
 
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
+    const initialFocus = window.matchMedia("(pointer: coarse)").matches ? closeRef : inputRef;
+    initialFocus.current?.focus({ preventScroll: true });
     const onKey = (e) => {
       if (e.key === "Escape") closePanel();
     };
@@ -190,16 +192,17 @@ export default function PublicChatbot() {
                 disabled={pending}
                 aria-label="Mulai percakapan baru"
                 title="Mulai percakapan baru"
-                className="grid size-8 place-items-center rounded-lg text-white/85 transition-colors hover:bg-white/15 hover:text-white disabled:opacity-50"
+                className="grid size-11 place-items-center rounded-lg text-white transition-colors hover:bg-white/15 disabled:opacity-50"
               >
                 <RotateCcw size={15} aria-hidden />
               </button>
             )}
             <button
               type="button"
+              ref={closeRef}
               onClick={closePanel}
               aria-label="Tutup asisten toko"
-              className="grid size-8 place-items-center rounded-lg text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+              className="grid size-11 place-items-center rounded-lg text-white transition-colors hover:bg-white/15"
             >
               <X size={17} aria-hidden />
             </button>
@@ -209,7 +212,7 @@ export default function PublicChatbot() {
         <div ref={listRef} className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-[#f6f9fe] p-4">
           {messages.length === 0 ? (
             <div className="flex flex-col gap-3">
-              <div className="rounded-2xl rounded-tl-sm border border-asis-blue-line/70 bg-white px-3.5 py-3 text-xs leading-relaxed text-zinc-700">
+              <div className="rounded-2xl rounded-tl-sm border border-asis-blue-line/70 bg-white px-3.5 py-3 text-sm leading-relaxed text-zinc-700">
                 Halo! Ada yang ingin ditanyakan seputar jam buka, lokasi ITC Kebon Kelapa, katalog harga, panduan ukuran, atau pesanan grosir sekolah?
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -218,7 +221,7 @@ export default function PublicChatbot() {
                     key={q}
                     type="button"
                     onClick={() => sendQuestion(q)}
-                    className="rounded-full border border-asis-blue-line bg-white px-3 py-1.5 text-left text-xs font-medium text-asis-blue transition-colors hover:bg-asis-blue-soft"
+                    className="min-h-11 rounded-xl border border-asis-blue-line bg-white px-3 py-2 text-left text-sm font-medium text-asis-blue transition-colors hover:bg-asis-blue-soft"
                   >
                     {q}
                   </button>
@@ -231,7 +234,7 @@ export default function PublicChatbot() {
                 <div key={m.id} className={cx("flex flex-col gap-1.5", m.role === "user" ? "items-end" : "items-start")}>
                   <div
                     className={cx(
-                      "max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed [overflow-wrap:anywhere]",
+                      "max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere]",
                       m.role === "user"
                         ? "rounded-tr-sm bg-asis-blue text-white"
                         : m.error
@@ -269,7 +272,7 @@ export default function PublicChatbot() {
                       key={q}
                       type="button"
                       onClick={() => sendQuestion(q)}
-                      className="rounded-full border border-asis-blue-line bg-white px-2.5 py-1 text-left text-[11px] font-medium text-asis-blue transition-colors hover:bg-asis-blue-soft"
+                      className="min-h-11 rounded-xl border border-asis-blue-line bg-white px-3 py-2 text-left text-sm text-asis-blue hover:bg-asis-blue-soft"
                     >
                       {q}
                     </button>
@@ -294,13 +297,13 @@ export default function PublicChatbot() {
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Tulis pertanyaan seputar toko…"
               disabled={pending}
-              className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-slate-50 px-3 py-2 text-xs text-zinc-800 outline-none transition-colors focus:border-asis-blue focus:bg-white"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-zinc-300 bg-slate-50 px-3 py-2 text-base text-zinc-800 transition-colors focus:border-asis-blue focus:bg-white"
             />
             <button
               type="submit"
               disabled={pending || !draft.trim()}
               aria-label="Kirim pertanyaan"
-              className="grid size-9 shrink-0 place-items-center rounded-xl bg-asis-blue text-white transition-[background-color,transform] duration-150 hover:bg-asis-blue-dark active:scale-[0.96] disabled:opacity-45"
+              className="grid size-11 shrink-0 place-items-center rounded-xl bg-asis-blue text-white transition-[background-color,transform] duration-150 hover:bg-asis-blue-dark active:scale-[0.96] disabled:opacity-45"
             >
               <SendHorizontal size={16} aria-hidden />
             </button>
@@ -317,7 +320,7 @@ export default function PublicChatbot() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls="tanya-toko-panel"
-        className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-asis-blue px-4 text-sm font-semibold text-white transition-[background-color,transform] duration-150 ease-out hover:bg-asis-blue-dark active:scale-[0.96] md:shadow-fab"
+        className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-asis-blue-line bg-white px-4 text-sm font-semibold text-asis-blue transition-[background-color,transform] duration-150 ease-out hover:bg-asis-blue-soft active:scale-[0.96] md:rounded-full md:border-transparent md:bg-asis-blue md:text-white md:shadow-fab md:hover:bg-asis-blue-dark"
       >
         {open ? <X size={18} aria-hidden /> : <MessageSquare size={18} aria-hidden />}
         <span>{open ? "Tutup" : "Tanya Toko"}</span>
