@@ -53,6 +53,7 @@ export default function AccountMenu({ user, onSignOut }) {
         ref={chipRef}
         type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-label={`Menu akun ${user.name} (${user.roleLabel})`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
@@ -64,14 +65,17 @@ export default function AccountMenu({ user, onSignOut }) {
         <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-sm bg-brand-soft text-small font-bold text-brand">
           {user.initials}
         </span>
-        <span className="flex flex-col">
+        <span className="hidden flex-col sm:flex">
           <span className="text-body-sm font-semibold text-fg">{user.name}</span>
           <span className="text-small text-fg-secondary">{user.roleLabel}</span>
         </span>
         <ChevronDown
           size={16}
           aria-hidden
-          className={cx("shrink-0 text-fg-secondary transition-transform duration-[180ms] ease-out", open && "rotate-180")}
+          className={cx(
+            "hidden shrink-0 text-fg-secondary transition-transform duration-[180ms] ease-out sm:block",
+            open && "rotate-180",
+          )}
         />
       </button>
 
