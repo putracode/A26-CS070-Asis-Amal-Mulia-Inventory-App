@@ -4,6 +4,7 @@ import { ChevronDown, ExternalLink, RefreshCw, TriangleAlert } from "lucide-reac
 import api from "../services/api";
 import { Badge, Card, CardHeader, LegendItem, Segmented } from "./ui";
 import { InsightCaption, SmartInsightPanel } from "./SmartInsight";
+import DsRiskPredictionCard from "./DsRiskPredictionCard";
 import { cx } from "../lib/ui-helpers";
 import { compactRupiah, formatNumber, formatRupiah, formatUnits, isoDate, monthLabel } from "../lib/inventory";
 
@@ -478,6 +479,10 @@ export default function AnalysisSection({ onInsight }) {
             <TopProducts rows={data.topProducts ?? []} insight={insight} level={level} />
             <PaymentMethods rows={data.paymentMethods ?? []} insight={insight} isLevelFiltered={isLevelFiltered} />
           </div>
+
+          {data.dsModelPrediction && (
+            <DsRiskPredictionCard prediction={data.dsModelPrediction} level={level} />
+          )}
         </>
       )}
     </section>

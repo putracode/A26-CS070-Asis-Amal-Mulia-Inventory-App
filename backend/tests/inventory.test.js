@@ -1,10 +1,19 @@
 import "dotenv/config";
+import fs from "fs";
+import os from "os";
+import path from "path";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import app from "../src/server/index.js";
 import pool from "../src/config/database.js";
 import { computeStatus, computeRestockQty } from "../src/utils/stock-status.js";
 import { priceForLine } from "../src/services/transactions/repositories/transaction-repository.js";
+import {
+  DS_RISK_ACTIONS,
+  buildDsRiskPredictionPayload,
+  computeDsRiskLevel,
+  loadDsRiskPredictionsRaw,
+} from "../src/services/predictions/utils/ds-risk-predictions.js";
 
 describe("Aturan stok & harga (tanpa database)", () => {
   it("status stok mengikuti stok minimum dari model", () => {
@@ -22,11 +31,149 @@ describe("Aturan stok & harga (tanpa database)", () => {
     expect(priceForLine(product, 10)).toEqual({ priceType: "RETAIL", unitPrice: 70000 });
     expect(priceForLine(product, 11)).toEqual({ priceType: "WHOLESALE", unitPrice: 65000 });
   });
+
+  it("aturan risiko stok DS mengikuti rumus bersama secara konsisten", () => {
+    // current_stock <= floor(min_stock / 2) => TINGGI meski peluang rendah
+    expect(computeDsRiskLevel(2, 5, 0.05)).toBe("TINGGI");
+    // current_stock <= min_stock && p >= 0.35 => TINGGI
+    expect(computeDsRiskLevel(4, 4, 0.35)).toBe("TINGGI");
+    expect(computeDsRiskLevel(4, 4, 0.34)).toBe("SEDANG");
+    // p >= 0.65 && current_stock <= min_stock + 2 => TINGGI
+    expect(computeDsRiskLevel(6, 4, 0.65)).toBe("TINGGI");
+    expect(computeDsRiskLevel(7, 4, 0.65)).toBe("SEDANG");
+    // current_stock <= min_stock || p >= 0.40 => SEDANG
+    expect(computeDsRiskLevel(15, 4, 0.4)).toBe("SEDANG");
+    // selain itu => RENDAH
+    expect(computeDsRiskLevel(15, 4, 0.39)).toBe("RENDAH");
+  });
+
+  it("enrichment prediksi DS menggabungkan stok live DB, menjaga satuan bks/pcs, dan menyaring jenjang", () => {
+    const rawFixture = {
+      generated_at: "2026-12-07",
+      horizon_weeks: 4,
+      period_label: "7 Des 2026 – 3 Jan 2027",
+      selected_model: "HistGradientBoosting",
+      probability_threshold: 0.45,
+      target_name: "prioritas_jahit_4m",
+      target_definition: "Permintaan pembeli umum 4 minggu ke depan >= 2 unit",
+      synthetic_notice: "Data simulasi terkalibrasi; konfirmasi stok fisik gudang.",
+      metrics_holdout_2026: {
+        f1: 0.78,
+        precision: 0.76,
+        recall: 0.8,
+        pr_auc: 0.82,
+        roc_auc: 0.89,
+        baseline_no_fe_f1: 0.72,
+        baseline_no_fe_pr_auc: 0.77,
+        baseline_no_fe_roc_auc: 0.84,
+        f1_gain_from_fe: 0.06,
+        pr_auc_gain_from_fe: 0.05,
+        roc_auc_gain_from_fe: 0.05,
+      },
+      model_comparison: [],
+      limitations: ["Perlu konfirmasi stok fisik."],
+      predictions: [
+        {
+          sku_code: "SKU-SD-1",
+          full_name: "Atasan Pendek - SD (Uk. M)",
+          category: "Atasan Pendek",
+          school_level: "SD",
+          size: "M",
+          unit: "pcs",
+          abc_class: "Cepat",
+          current_stock: 20,
+          min_stock: 4,
+          demand_prob_4w: 0.55,
+          predicted_high_demand_4w: true,
+        },
+        {
+          sku_code: "SKU-PRAM-BKS",
+          full_name: "Kaos Kaki - PRAMUKA SD (Uk. All Size)",
+          category: "Kaos Kaki",
+          school_level: "Pramuka / SD",
+          size: "All Size",
+          unit: "bks",
+          abc_class: "Sedang",
+          current_stock: 2,
+          min_stock: 6,
+          demand_prob_4w: 0.25,
+          predicted_high_demand_4w: false,
+        },
+        {
+          sku_code: "SKU-SMA-1",
+          full_name: "Celana Panjang - SMA (Uk. L)",
+          category: "Celana Panjang",
+          school_level: "SMA",
+          size: "L",
+          unit: "pcs",
+          abc_class: "Lambat",
+          current_stock: 30,
+          min_stock: 4,
+          demand_prob_4w: 0.12,
+          predicted_high_demand_4w: false,
+        },
+      ],
+    };
+
+    const liveRows = [
+      {
+        sku_code: "SKU-SD-1",
+        current_stock: 3,
+        min_stock: 4,
+        unit: "pcs",
+        full_name: "Atasan Pendek - SD (Uk. M)",
+        school_level: "SD",
+        category: "Atasan Pendek",
+        size: "M",
+      },
+    ];
+
+    const allPayload = buildDsRiskPredictionPayload(rawFixture, liveRows, {
+      includePredictions: true,
+    });
+    expect(allPayload.summary_counts).toEqual({
+      total_sku: 3,
+      high_risk_count: 2,
+      medium_risk_count: 0,
+      low_risk_count: 1,
+    });
+    expect(allPayload.top_priority_skus[0].sku_code).toBe("SKU-SD-1");
+    expect(allPayload.top_priority_skus[0].current_stock).toBe(3);
+    expect(allPayload.top_priority_skus[0].risk_level).toBe("TINGGI");
+    expect(allPayload.top_priority_skus[0].recommended_action).toBe(DS_RISK_ACTIONS.TINGGI);
+
+    const bksRow = allPayload.predictions.find((r) => r.sku_code === "SKU-PRAM-BKS");
+    expect(bksRow.unit).toBe("bks");
+    expect(bksRow.risk_level).toBe("TINGGI");
+
+    const sdOnly = buildDsRiskPredictionPayload(rawFixture, liveRows, {
+      schoolLevel: "SD",
+      riskLevel: "TINGGI",
+      limit: 1,
+      includePredictions: true,
+    });
+    expect(sdOnly.summary_counts.total_sku).toBe(2);
+    expect(sdOnly.predictions).toHaveLength(1);
+    expect(sdOnly.predictions[0].sku_code).toBe("SKU-SD-1");
+  });
+
+  it("loadDsRiskPredictionsRaw mengembalikan null dengan aman jika file tidak ada", async () => {
+    const prev = process.env.DS_RISK_PREDICTIONS_PATH;
+    process.env.DS_RISK_PREDICTIONS_PATH = path.join(os.tmpdir(), `missing-ds-${Date.now()}.json`);
+    try {
+      const result = await loadDsRiskPredictionsRaw();
+      expect(result).toBeNull();
+    } finally {
+      if (prev === undefined) delete process.env.DS_RISK_PREDICTIONS_PATH;
+      else process.env.DS_RISK_PREDICTIONS_PATH = prev;
+    }
+  });
 });
 
 describe("Asis Amal Mulia Inventory API", () => {
   let accessToken = "";
   let createdProductId = "";
+  let createdProductSku = "";
 
   beforeAll(async () => {
     const res = await request(app).post("/authentications").send({
@@ -101,6 +248,7 @@ describe("Asis Amal Mulia Inventory API", () => {
     expect(createRes.body.data.alert_status).toBe("AMAN");
     expect(createRes.body.data).not.toHaveProperty("min_stock_threshold");
     createdProductId = createRes.body.data.id;
+    createdProductSku = uniqueSku;
 
     const listRes = await auth(request(app).get(`/products?search=${uniqueSku}`));
     expect(listRes.status).toBe(200);
@@ -206,6 +354,230 @@ describe("Asis Amal Mulia Inventory API", () => {
     expect(latestRes.status).toBe(200);
     expect(insRes.status).toBe(200);
     expect(insRes.body.data.summary.total_skus).toBeGreaterThanOrEqual(401);
+  });
+
+  it("GET /ds-predictions without token returns 401", async () => {
+    const res = await request(app).get("/ds-predictions");
+    expect(res.status).toBe(401);
+  });
+
+  it("GET /ds-predictions & GET /insights handle missing DS file gracefully and enrich live stock dynamically", async () => {
+    const prevOverride = process.env.DS_RISK_PREDICTIONS_PATH;
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "ds-risk-test-"));
+    const fixturePath = path.join(tempDir, "ds_stockout_risk_predictions.json");
+
+    try {
+      // 1. Missing file fallback: never crashes /insights or /ds-predictions
+      process.env.DS_RISK_PREDICTIONS_PATH = path.join(tempDir, "does-not-exist.json");
+      const [missingDsRes, missingInsRes] = await Promise.all([
+        auth(request(app).get("/ds-predictions")),
+        auth(request(app).get("/insights")),
+      ]);
+      expect(missingDsRes.status).toBe(200);
+      expect(missingDsRes.body.data).toBeNull();
+      expect(missingInsRes.status).toBe(200);
+      expect(missingInsRes.body.data.dsModelPrediction).toBeNull();
+
+      // 2. Temporary fixture referencing our live DB test product (currently stock=1, min_stock=1)
+      const fixtureData = {
+        generated_at: "2026-12-07",
+        horizon_weeks: 4,
+        period_label: "7 Des 2026 – 3 Jan 2027",
+        selected_model: "HistGradientBoosting",
+        probability_threshold: 0.45,
+        target_name: "prioritas_jahit_4m",
+        target_definition: "Permintaan pembeli umum 4 minggu ke depan >= 2 unit",
+        synthetic_notice:
+          "Prediksi dilatih pada data transaksi simulasi terkalibrasi (2023–2025) dan diuji pada holdout 2026; tetap konfirmasi stok fisik gudang sebelum menjahit.",
+        metrics_holdout_2026: {
+          f1: 0.781,
+          precision: 0.764,
+          recall: 0.799,
+          pr_auc: 0.823,
+          roc_auc: 0.892,
+          baseline_no_fe_f1: 0.721,
+          baseline_no_fe_pr_auc: 0.774,
+          baseline_no_fe_roc_auc: 0.845,
+          f1_gain_from_fe: 0.06,
+          pr_auc_gain_from_fe: 0.049,
+          roc_auc_gain_from_fe: 0.047,
+        },
+        feature_engineering_summary: [
+          {
+            feature_group: "Musiman tahun ajaran",
+            description: "Jarak menuju puncak Juli dan lag 52 minggu terhaluskan.",
+          },
+        ],
+        model_comparison: [
+          {
+            model: "HistGradientBoosting",
+            feature_set: "Baseline (Tanpa FE Musiman)",
+            val_f1: 0.73,
+            test_f1: 0.721,
+            test_precision: 0.71,
+            test_recall: 0.732,
+            test_pr_auc: 0.774,
+            test_roc_auc: 0.845,
+          },
+          {
+            model: "HistGradientBoosting",
+            feature_set: "Dengan Feature Engineering DS",
+            val_f1: 0.79,
+            test_f1: 0.781,
+            test_precision: 0.764,
+            test_recall: 0.799,
+            test_pr_auc: 0.823,
+            test_roc_auc: 0.892,
+          },
+        ],
+        limitations: ["Data transaksi bersifat simulasi terkalibrasi."],
+        summary_counts: {
+          total_sku: 3,
+          high_risk_count: 1,
+          medium_risk_count: 1,
+          low_risk_count: 1,
+        },
+        predictions: [
+          {
+            sku_code: createdProductSku,
+            full_name: "Atasan Pendek - SD (Uk. M)",
+            category: "Atasan Pendek",
+            school_level: "SD",
+            size: "M",
+            unit: "pcs",
+            abc_class: "Cepat",
+            current_stock: 99,
+            min_stock: 5,
+            demand_prob_4w: 0.55,
+            predicted_high_demand_4w: true,
+            risk_level: "SEDANG",
+            recommended_action: DS_RISK_ACTIONS.SEDANG,
+          },
+          {
+            sku_code: "SKU-FIXTURE-SMP-BKS",
+            full_name: "Kaos Kaki - SMP (Uk. All Size)",
+            category: "Kaos Kaki",
+            school_level: "SMP",
+            size: "All Size",
+            unit: "bks",
+            abc_class: "Sedang",
+            current_stock: 10,
+            min_stock: 4,
+            demand_prob_4w: 0.2,
+            predicted_high_demand_4w: false,
+            risk_level: "RENDAH",
+            recommended_action: DS_RISK_ACTIONS.RENDAH,
+          },
+          {
+            sku_code: "SKU-FIXTURE-PRAM-SD",
+            full_name: "Topi Pramuka - SD (Uk. All Size)",
+            category: "Topi",
+            school_level: "Pramuka / SD",
+            size: "All Size",
+            unit: "pcs",
+            abc_class: "Lambat",
+            current_stock: 1,
+            min_stock: 4,
+            demand_prob_4w: 0.15,
+            predicted_high_demand_4w: false,
+            risk_level: "TINGGI",
+            recommended_action: DS_RISK_ACTIONS.TINGGI,
+          },
+        ],
+      };
+      fs.writeFileSync(fixturePath, JSON.stringify(fixtureData, null, 2), "utf-8");
+      process.env.DS_RISK_PREDICTIONS_PATH = fixturePath;
+
+      // Live DB has current_stock=1 (and uninitialized min_stock=1 before forecast runs, so handoff min_stock=5 applies), demand_prob_4w=0.55 => TINGGI
+      const [dsBefore, insSdRes] = await Promise.all([
+        auth(request(app).get("/ds-predictions?schoolLevel=SD")),
+        auth(request(app).get("/insights?schoolLevel=SD")),
+      ]);
+
+      expect(dsBefore.status).toBe(200);
+      expect(dsBefore.body.data.summary_counts.total_sku).toBe(2);
+      expect(dsBefore.body.data.summary_counts.high_risk_count).toBe(2);
+
+      const testRowBefore = dsBefore.body.data.predictions.find((r) => r.sku_code === createdProductSku);
+      expect(testRowBefore).toBeDefined();
+      expect(testRowBefore.current_stock).toBe(1);
+      expect(testRowBefore.min_stock).toBe(5);
+      expect(testRowBefore.risk_level).toBe("TINGGI");
+      expect(testRowBefore.recommended_action).toBe(DS_RISK_ACTIONS.TINGGI);
+
+      expect(insSdRes.status).toBe(200);
+      expect(insSdRes.body.data.dsModelPrediction.selected_model).toBe("HistGradientBoosting");
+      expect(insSdRes.body.data.dsModelPrediction.summary_counts.total_sku).toBe(2);
+      expect(insSdRes.body.data.dsModelPrediction.top_priority_skus.length).toBe(2);
+
+      // Verify riskLevel and limit query parameters + unit=bks preservation
+      const bksRes = await auth(request(app).get("/ds-predictions?schoolLevel=SMP&riskLevel=RENDAH&limit=1"));
+      expect(bksRes.status).toBe(200);
+      expect(bksRes.body.data.predictions).toHaveLength(1);
+      expect(bksRes.body.data.predictions[0].unit).toBe("bks");
+
+      // Add live stock (+20 -> current_stock=21, min_stock=1, p=0.55 => SEDANG)
+      const addStockRes = await auth(request(app).post("/stock-movements")).send({
+        productId: createdProductId,
+        movementType: "IN",
+        quantity: 20,
+        notes: "Uji pembaruan risiko DS saat stok ditambah",
+      });
+      expect(addStockRes.status).toBe(201);
+
+      const dsAfterAdd = await auth(request(app).get("/ds-predictions?schoolLevel=SD"));
+      const testRowAfterAdd = dsAfterAdd.body.data.predictions.find((r) => r.sku_code === createdProductSku);
+      expect(testRowAfterAdd.current_stock).toBe(21);
+      expect(testRowAfterAdd.risk_level).toBe("SEDANG");
+      expect(testRowAfterAdd.recommended_action).toBe(DS_RISK_ACTIONS.SEDANG);
+
+      // Reduce live stock (-20 -> current_stock=1, min_stock=1, p=0.55 => TINGGI again)
+      const reduceStockRes = await auth(request(app).post("/transactions")).send({
+        paymentMethod: "Tunai",
+        items: [{ productId: createdProductId, quantity: 20 }],
+      });
+      expect(reduceStockRes.status).toBe(201);
+
+      const dsAfterReduce = await auth(request(app).get("/ds-predictions?schoolLevel=SD"));
+      const testRowAfterReduce = dsAfterReduce.body.data.predictions.find((r) => r.sku_code === createdProductSku);
+      expect(testRowAfterReduce.current_stock).toBe(1);
+      expect(testRowAfterReduce.risk_level).toBe("TINGGI");
+      expect(testRowAfterReduce.recommended_action).toBe(DS_RISK_ACTIONS.TINGGI);
+    } finally {
+      if (prevOverride === undefined) delete process.env.DS_RISK_PREDICTIONS_PATH;
+      else process.env.DS_RISK_PREDICTIONS_PATH = prevOverride;
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("GET /ds-predictions & GET /insights serve real handoff artifact when present", async () => {
+    const handoffPath = path.resolve(process.cwd(), "../data-science/handoff/ds_stockout_risk_predictions.json");
+    if (!fs.existsSync(handoffPath)) {
+      return;
+    }
+
+    const raw = JSON.parse(fs.readFileSync(handoffPath, "utf-8"));
+    const [allRes, sdRes, insRes] = await Promise.all([
+      auth(request(app).get("/ds-predictions")),
+      auth(request(app).get("/ds-predictions?schoolLevel=SD&limit=10")),
+      auth(request(app).get("/insights")),
+    ]);
+
+    expect(allRes.status).toBe(200);
+    expect(allRes.body.data.summary_counts).toEqual(raw.summary_counts);
+    expect(allRes.body.data.summary_counts.total_sku).toBe(401);
+    expect(allRes.body.data.top_priority_skus.length).toBe(12);
+    expect(allRes.body.data.model_comparison.length).toBeGreaterThanOrEqual(6);
+    expect(allRes.body.data.predictions.some((r) => r.unit === "bks")).toBe(true);
+
+    expect(sdRes.status).toBe(200);
+    expect(sdRes.body.data.summary_counts.total_sku).toBeGreaterThan(0);
+    expect(sdRes.body.data.summary_counts.total_sku).toBeLessThan(401);
+    expect(sdRes.body.data.predictions.length).toBeLessThanOrEqual(10);
+
+    expect(insRes.status).toBe(200);
+    expect(insRes.body.data.dsModelPrediction.summary_counts.total_sku).toBe(401);
+    expect(insRes.body.data.dsModelPrediction.top_priority_skus.length).toBe(12);
   });
 
   it("GET /chatbot/health returns status and POST /chatbot validates payload", async () => {

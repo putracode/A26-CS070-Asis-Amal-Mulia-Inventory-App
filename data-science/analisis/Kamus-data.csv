@@ -106,3 +106,34 @@ train_sku_mingguan.csv.gz,unit,teks,kode,wajib,"Satuan barang, pcs untuk potong 
 train_sku_mingguan.csv.gz,category,teks,teks,wajib,Jenis produk,Atasan Pendek
 train_sku_mingguan.csv.gz,school_level,teks,teks,wajib,Kelompok atau gabungan jenjang sesuai katalog,SD
 train_sku_mingguan.csv.gz,sumber_data,teks,teks,wajib,Label simulasi untuk data hasil olahan,sintetis
+prediksi_risiko_sku_ds.csv,sku_code,teks,kode,wajib,"ID produk dan ukuran, kunci produk (401 SKU)",SKU-0398
+prediksi_risiko_sku_ds.csv,full_name,teks,teks,wajib,Nama lengkap katalog beserta ukuran,Atribut (Catatan Bawah) - TOPI SD GESPER (Uk. All Size)
+prediksi_risiko_sku_ds.csv,category,teks,teks,wajib,Jenis produk,Atribut (Catatan Bawah)
+prediksi_risiko_sku_ds.csv,school_level,teks,teks,wajib,Kelompok atau gabungan jenjang sesuai katalog,SD
+prediksi_risiko_sku_ds.csv,size,teks,teks,wajib,"Label ukuran, pertahankan angka dan huruf sebagai teks",All Size
+prediksi_risiko_sku_ds.csv,unit,teks,kode,wajib,"Satuan barang, pcs untuk potong dan bks untuk bungkus",bks
+prediksi_risiko_sku_ds.csv,abc_class,teks,teks,wajib,Kelas kecepatan laku ABC (Cepat/Sedang/Lambat) dari produk_dan_stok.csv,Cepat
+prediksi_risiko_sku_ds.csv,current_stock,bilangan bulat,unit SKU,wajib,Posisi stok terkini per 6 Desember 2026 (tidak dipakai saat pelatihan model),4
+prediksi_risiko_sku_ds.csv,min_stock,bilangan bulat,unit SKU,wajib,"Ambang minimum kebijakan AI (s, S) mulai 7 Desember 2026",6
+prediksi_risiko_sku_ds.csv,demand_prob_4w,desimal,probabilitas,wajib,"Probabilitas permintaan pembeli umum 4 minggu ke depan >= 2 unit (0..1)",0.6071
+prediksi_risiko_sku_ds.csv,predicted_high_demand_4w,boolean,indikator,wajib,True bila demand_prob_4w >= ambang optimal F1 validasi 2025 (0.25),True
+prediksi_risiko_sku_ds.csv,risk_level,teks,kode,wajib,"Tingkat risiko operasional gabungan stok & probabilitas (TINGGI, SEDANG, RENDAH)",TINGGI
+prediksi_risiko_sku_ds.csv,recommended_action,teks,teks,wajib,Saran tindakan operasional berdasarkan risk_level,Prioritas jahit segera (stok tipis / peluang permintaan 4 minggu tinggi)
+ablation_feature_engineering_ds.csv,model,teks,teks,wajib,"Nama algoritma klasifikasi (Logistic Regression, Random Forest, HistGradientBoosting)",Logistic Regression
+ablation_feature_engineering_ds.csv,feature_set,teks,teks,wajib,"Set fitur uji (Baseline (Tanpa FE Musiman) vs Dengan Feature Engineering DS)",Dengan Feature Engineering DS
+ablation_feature_engineering_ds.csv,n_features,bilangan bulat,jumlah fitur,wajib,Jumlah kolom fitur masukan sebelum one-hot encoding,30
+ablation_feature_engineering_ds.csv,probability_threshold,desimal,ambang,wajib,Ambang probabilitas optimal F1 yang dipilih khusus pada validasi 2025,0.25
+ablation_feature_engineering_ds.csv,val_f1,desimal,skor 0-1,wajib,Skor F1 pada periode validasi temporal 2025,0.6012
+ablation_feature_engineering_ds.csv,val_pr_auc,desimal,skor 0-1,wajib,Precision-Recall AUC pada validasi temporal 2025,0.6272
+ablation_feature_engineering_ds.csv,val_roc_auc,desimal,skor 0-1,wajib,ROC-AUC pada validasi temporal 2025,0.8503
+ablation_feature_engineering_ds.csv,test_f1,desimal,skor 0-1,wajib,Skor F1 pada holdout 2026,0.5685
+ablation_feature_engineering_ds.csv,test_precision,desimal,skor 0-1,wajib,Precision pada holdout 2026,0.502
+ablation_feature_engineering_ds.csv,test_recall,desimal,skor 0-1,wajib,Recall pada holdout 2026,0.6553
+ablation_feature_engineering_ds.csv,test_pr_auc,desimal,skor 0-1,wajib,Precision-Recall AUC pada holdout 2026,0.621
+ablation_feature_engineering_ds.csv,test_roc_auc,desimal,skor 0-1,wajib,ROC-AUC pada holdout 2026,0.8412
+ablation_feature_engineering_ds.csv,test_brier,desimal,error 0-1,wajib,Brier score kalibrasi probabilitas pada holdout 2026 (lebih kecil lebih baik),0.0996
+ablation_feature_engineering_ds.csv,val_f1_gain_vs_baseline,desimal,selisih,wajib,Kenaikan F1 validasi 2025 dibanding baseline model yang sama tanpa FE,0.1996
+ablation_feature_engineering_ds.csv,test_f1_gain_vs_baseline,desimal,selisih,wajib,Kenaikan F1 holdout 2026 dibanding baseline model yang sama tanpa FE,0.1739
+ablation_feature_engineering_ds.csv,test_pr_auc_gain_vs_baseline,desimal,selisih,wajib,Kenaikan PR-AUC holdout 2026 dibanding baseline model yang sama tanpa FE,0.2322
+ablation_feature_engineering_ds.csv,test_roc_auc_gain_vs_baseline,desimal,selisih,wajib,Kenaikan ROC-AUC holdout 2026 dibanding baseline model yang sama tanpa FE,0.128
+ablation_feature_engineering_ds.csv,selected_winner,boolean,indikator,wajib,True untuk model dan set fitur pemenang berdasarkan validasi 2025,True

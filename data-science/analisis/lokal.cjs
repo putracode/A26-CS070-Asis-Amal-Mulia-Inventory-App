@@ -16,8 +16,45 @@ if (rawUrl) {
 
 const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'"
 const STATIC_HTML_PATH = path.join(__dirname, 'hasil', 'Dashboard.html')
+const DS_RISK_JSON_PATH = path.join(__dirname, '..', 'handoff', 'ds_stockout_risk_predictions.json')
 let lastGoodHtml = null
 let lastSyncedAt = null
+
+function buildLiveDsRisk(products) {
+  if (!fs.existsSync(DS_RISK_JSON_PATH)) return null
+  try {
+    const raw = JSON.parse(fs.readFileSync(DS_RISK_JSON_PATH, 'utf8'))
+    const bySku = new Map(products.map(p => [p.sku_code, p]))
+    const actions = {
+      TINGGI: 'Prioritas jahit segera (stok tipis / peluang permintaan 4 minggu tinggi)',
+      SEDANG: 'Pantau & siapkan bahan jahit 4 minggu ke depan',
+      RENDAH: 'Stok mencukupi; belum perlu dijahit',
+    }
+    const preds = (raw.predictions || []).map(row => {
+      const live = bySku.get(row.sku_code)
+      const cs = live ? Number(live.current_stock) : Number(row.current_stock)
+      const ms = live ? Number(live.min_stock) : Number(row.min_stock)
+      const p = Number(Number(row.demand_prob_4w || 0).toFixed(4))
+      let risk = 'RENDAH'
+      if (cs <= Math.floor(ms / 2) || (cs <= ms && p >= 0.35) || (p >= 0.65 && cs <= ms + 2)) {
+        risk = 'TINGGI'
+      } else if (cs <= ms || p >= 0.40) {
+        risk = 'SEDANG'
+      }
+      return {
+        ...row,
+        current_stock: cs,
+        min_stock: ms,
+        abc_class: live ? live.kelompok : row.abc_class,
+        risk_level: risk,
+        recommended_action: actions[risk],
+      }
+    })
+    return { ...raw, predictions: preds }
+  } catch {
+    return null
+  }
+}
 
 function loadPgClient() {
   const { Client } = require(require.resolve('pg', { paths: [__dirname, path.resolve(__dirname, '../../backend')] }))
@@ -85,7 +122,8 @@ async function renderLive() {
     assignVelocity(products, items)
     const last = (await db.query("SELECT to_char(start_date,'DD-MM-YYYY') AS mulai FROM forecasts ORDER BY generated_at DESC LIMIT 1")).rows[0]
     await db.query('COMMIT')
-    const data = JSON.stringify([products, items]).replaceAll('<', '\\u003c')
+    const dsRisk = buildLiveDsRisk(products)
+    const data = JSON.stringify([products, items, dsRisk]).replaceAll('<', '\\u003c')
     return fs.readFileSync(path.join(__dirname, 'dashboard.template.html'), 'utf8')
       .replace('Stok dari berkas produk. Batas dan sasaran dihitung AI mulai 7 Desember 2026.', last ? 'Stok dari database lokal. Awal prediksi terakhir ' + last.mulai + '.' : 'Stok dari database lokal. Prediksi belum dijalankan. Batas bawaan masih berlaku.')
       .replace('Salinan tetap, tanpa sambungan ke database.', 'Database demo lokal. Muat ulang untuk membaca transaksi terbaru. Pilih tanggal transaksi yang ingin diperiksa.')

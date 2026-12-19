@@ -7,6 +7,7 @@ import {
   findLatest,
   generate,
   getInsights,
+  getDsPredictions,
   askChatbot,
   checkChatbotHealth,
 } from "../controllers/prediction-controller.js";
@@ -22,6 +23,7 @@ router.get("/predictions", findAll);
 router.get("/predictions/latest", findLatest);
 router.post("/predictions/generate", validate(generateForecastSchema), generate);
 router.get("/insights", getInsights);
+router.get("/ds-predictions", getDsPredictions);
 router.get("/chatbot/health", checkChatbotHealth);
 router.post("/chatbot", validate(chatbotSchema), askChatbot);
 

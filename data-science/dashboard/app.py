@@ -38,6 +38,7 @@ DS_DIR = APP_DIR.parent
 REPO_ROOT = DS_DIR.parent
 
 HANDOFF_DIR = DS_DIR / "handoff"
+DS_RISK_JSON = HANDOFF_DIR / "ds_stockout_risk_predictions.json"
 PRODUCT_STOCK_CSV = DS_DIR / "analisis" / "hasil" / "produk_dan_stok.csv"
 STOCK_PRED_CSV = DS_DIR / "analisis" / "bukti" / "stok_prediksi.csv"
 EVAL_SUMMARY_JSON = (
@@ -73,6 +74,12 @@ SEGMENT_LABELS = {
 
 STATUS_ORDER = {"KRITIS": 0, "MENIPIS": 1, "AMAN": 2}
 ABC_ORDER = {"Cepat": 0, "Sedang": 1, "Lambat": 2}
+RISK_ORDER = {"TINGGI": 0, "SEDANG": 1, "RENDAH": 2}
+RISK_ACTIONS = {
+    "TINGGI": "Prioritas jahit segera (stok tipis / peluang permintaan 4 minggu tinggi)",
+    "SEDANG": "Pantau & siapkan bahan jahit 4 minggu ke depan",
+    "RENDAH": "Stok mencukupi; belum perlu dijahit",
+}
 
 NOT_NEEDED_TEXT = "Belum perlu dipesan"
 EMPTY_DATA_TEXT = (
@@ -131,6 +138,26 @@ def compute_stock_status(current_stock: int, min_stock: int) -> str:
     if stock <= minimum:
         return "MENIPIS"
     return "AMAN"
+
+
+def compute_ds_risk_level(
+    current_stock: int, min_stock: int, demand_prob_4w: float
+) -> tuple[str, str]:
+    """Aturan tingkat risiko operasional DS bersama (identik dengan model_prediksi.py & backend)."""
+    cs = int(current_stock)
+    ms = int(min_stock)
+    p = round(float(demand_prob_4w), 4)
+    if (
+        (cs <= (ms // 2))
+        or (cs <= ms and p >= 0.35)
+        or (p >= 0.65 and cs <= ms + 2)
+    ):
+        lvl = "TINGGI"
+    elif (cs <= ms) or (p >= 0.40):
+        lvl = "SEDANG"
+    else:
+        lvl = "RENDAH"
+    return lvl, RISK_ACTIONS[lvl]
 
 
 def compute_recommended_restock_qty(
@@ -279,6 +306,63 @@ def load_evaluation_summary() -> dict[str, Any] | None:
         return json.loads(EVAL_SUMMARY_JSON.read_text(encoding="utf-8"))
     except Exception:
         return None
+
+
+def load_ds_risk_predictions() -> dict[str, Any] | None:
+    """Baca hasil prediksi risiko stok & prioritas jahit model DS bila tersedia."""
+    if not DS_RISK_JSON.exists():
+        return None
+    try:
+        return json.loads(DS_RISK_JSON.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def build_ds_risk_table(
+    ds_payload: dict[str, Any],
+    live_products_df: pd.DataFrame,
+    selected_schools: list[str] | None = None,
+    selected_categories: list[str] | None = None,
+) -> pd.DataFrame:
+    """Gabungkan prediksi probabilitas DS dengan stok terkini dan filter jenjang/kategori aktif."""
+    preds = ds_payload.get("predictions", [])
+    if not preds:
+        return pd.DataFrame()
+    df = pd.DataFrame(preds)
+    live_cols = [c for c in ("sku_code", "current_stock", "min_stock", "kelompok", "nama_tampil") if c in live_products_df.columns]
+    if live_cols and "sku_code" in live_cols:
+        live_map = live_products_df[live_cols].copy()
+        df = df.merge(live_map, on="sku_code", how="left", suffixes=("", "_live"))
+        if "current_stock_live" in df.columns:
+            df["current_stock"] = df["current_stock_live"].fillna(df["current_stock"]).astype(int)
+        if "min_stock_live" in df.columns:
+            df["min_stock"] = df["min_stock_live"].fillna(df["min_stock"]).astype(int)
+        if "kelompok" in df.columns:
+            df["abc_class"] = df["kelompok"].fillna(df["abc_class"]).astype(str)
+        if "nama_tampil" in df.columns:
+            df["nama_tampil"] = df["nama_tampil"].fillna(df["full_name"].str.replace("Uk. ", "", regex=False))
+        else:
+            df["nama_tampil"] = df["full_name"].str.replace("Uk. ", "", regex=False)
+    else:
+        df["nama_tampil"] = df["full_name"].str.replace("Uk. ", "", regex=False)
+
+    risk_out = [
+        compute_ds_risk_level(cs, ms, pr)
+        for cs, ms, pr in zip(df["current_stock"], df["min_stock"], df["demand_prob_4w"])
+    ]
+    df["risk_level"] = [r[0] for r in risk_out]
+    df["recommended_action"] = [r[1] for r in risk_out]
+
+    if selected_schools:
+        df = df[df["school_level"].isin(selected_schools)]
+    if selected_categories:
+        df = df[df["category"].isin(selected_categories)]
+
+    df["_risk_rank"] = df["risk_level"].map(RISK_ORDER).fillna(9)
+    df = df.sort_values(
+        ["_risk_rank", "demand_prob_4w", "sku_code"], ascending=[True, False, True]
+    ).reset_index(drop=True)
+    return df
 
 
 def _normalize_products_df(df: pd.DataFrame) -> pd.DataFrame:
@@ -1934,6 +2018,158 @@ def render_app() -> None:
         file_name=f"stok_dan_restok_{result['start_iso']}_{result['end_iso']}.csv",
         mime="text/csv",
     )
+
+    # -----------------------------------------------------------------------
+    # Bagian 6 — Model Klasifikasi Risiko Permintaan & Prioritas Jahit (Model DS)
+    # -----------------------------------------------------------------------
+    ds_payload = load_ds_risk_predictions()
+    if ds_payload is not None:
+        st.subheader("6. Prediksi risiko stok & prioritas jahit 4 minggu (Model DS)")
+        m_hold = ds_payload.get("metrics_holdout_2026", {})
+        f1_str = f"{float(m_hold.get('f1', 0)):.4f}".replace(".", ",")
+        pr_str = f"{float(m_hold.get('pr_auc', 0)):.4f}".replace(".", ",")
+        roc_str = f"{float(m_hold.get('roc_auc', 0)):.4f}".replace(".", ",")
+        fe_gain_pts = format_id_pct(100.0 * float(m_hold.get("f1_gain_from_fe", 0)))
+        st.markdown(
+            f'<p class="ds-section-note">Model klasifikasi <strong>{html.escape(str(ds_payload.get("selected_model", "")))}</strong> '
+            f"(horizon <strong>{html.escape(str(ds_payload.get('period_label', '')))}</strong>) "
+            f"memprediksi peluang permintaan aktif pembeli umum per SKU lalu memetakannya dengan posisi stok terkini. "
+            f"Uji holdout 2026: <strong>F1 {f1_str}</strong> · <strong>PR-AUC {pr_str}</strong> · "
+            f"<strong>ROC-AUC {roc_str}</strong> (naik <strong>+{fe_gain_pts} poin F1</strong> dari Feature Engineering DS).</p>",
+            unsafe_allow_html=True,
+        )
+
+        risk_df = build_ds_risk_table(
+            ds_payload,
+            result["filtered_products"] if len(result["filtered_products"]) > 0 else bundle.products,
+            selected_schools=selected_schools,
+            selected_categories=selected_categories,
+        )
+        high_n = int((risk_df["risk_level"] == "TINGGI").sum()) if len(risk_df) else 0
+        med_n = int((risk_df["risk_level"] == "SEDANG").sum()) if len(risk_df) else 0
+        low_n = int((risk_df["risk_level"] == "RENDAH").sum()) if len(risk_df) else 0
+
+        st.markdown(
+            f"""
+            <div class="ds-abc-strip">
+                <div class="ds-abc-card">
+                    <span class="ds-pill ds-badge-kritis">Risiko TINGGI</span>
+                    <div style="font-size:1.35rem;font-weight:800;margin-top:0.35rem;">{format_id_int(high_n)} SKU</div>
+                    <div class="ds-kpi-sub">Prioritas jahit segera (stok kritis atau menipis &amp; peluang tinggi)</div>
+                </div>
+                <div class="ds-abc-card">
+                    <span class="ds-pill ds-badge-menipis">Risiko SEDANG</span>
+                    <div style="font-size:1.35rem;font-weight:800;margin-top:0.35rem;">{format_id_int(med_n)} SKU</div>
+                    <div class="ds-kpi-sub">Pantau stok &amp; siapkan bahan jahit 4 minggu ke depan</div>
+                </div>
+                <div class="ds-abc-card">
+                    <span class="ds-pill ds-badge-aman">Risiko RENDAH</span>
+                    <div style="font-size:1.35rem;font-weight:800;margin-top:0.35rem;">{format_id_int(low_n)} SKU</div>
+                    <div class="ds-kpi-sub">Stok mencukupi untuk 4 minggu; belum perlu dijahit</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        risk_pick = st.selectbox(
+            "Saring tingkat risiko model DS",
+            options=["Semua tingkat risiko", "TINGGI", "SEDANG", "RENDAH"],
+            key="ds_risk_level_filter",
+        )
+        risk_shown = risk_df if risk_pick == "Semua tingkat risiko" else risk_df[risk_df["risk_level"] == risk_pick]
+
+        if len(risk_shown) > 0:
+            risk_view = risk_shown[
+                [
+                    "sku_code",
+                    "nama_tampil",
+                    "school_level",
+                    "unit",
+                    "abc_class",
+                    "current_stock",
+                    "min_stock",
+                    "demand_prob_4w",
+                    "risk_level",
+                    "recommended_action",
+                ]
+            ].copy()
+            risk_view["demand_prob_4w"] = risk_view["demand_prob_4w"].map(lambda v: format_id_pct(100.0 * float(v)))
+            risk_view = risk_view.rename(
+                columns={
+                    "sku_code": "Kode SKU",
+                    "nama_tampil": "Produk & Ukuran",
+                    "school_level": "Jenjang",
+                    "unit": "Satuan",
+                    "abc_class": "ABC",
+                    "current_stock": "Stok",
+                    "min_stock": "Min",
+                    "demand_prob_4w": "Peluang 4m",
+                    "risk_level": "Risiko",
+                    "recommended_action": "Rekomendasi Tindakan",
+                }
+            )
+            st.dataframe(risk_view, width="stretch", hide_index=True, height=340)
+            st.download_button(
+                label="Unduh prediksi risiko SKU model DS (.csv)",
+                data=risk_view.to_csv(index=False).encode("utf-8-sig"),
+                file_name=f"prediksi_risiko_ds_{ds_payload.get('generated_at', '2026-12-07')}.csv",
+                mime="text/csv",
+            )
+        else:
+            st.info("Tidak ada SKU pada tingkat risiko dan filter jenjang/kategori terpilih.")
+
+        with st.expander("Evaluasi holdout 2026, studi ablasi Feature Engineering & batasan model DS", expanded=False):
+            comp_rows = ds_payload.get("model_comparison", [])
+            if comp_rows:
+                comp_df = pd.DataFrame(comp_rows)
+                ab_chart = (
+                    alt.Chart(comp_df)
+                    .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+                    .encode(
+                        x=alt.X("model:N", title="Algoritma"),
+                        xOffset="feature_set:N",
+                        y=alt.Y("test_f1:Q", title="Holdout 2026 F1-Score", scale=alt.Scale(domain=[0, 0.72])),
+                        color=alt.Color(
+                            "feature_set:N",
+                            title="Set Fitur",
+                            scale=alt.Scale(
+                                domain=["Baseline (Tanpa FE Musiman)", "Dengan Feature Engineering DS"],
+                                range=["#94ACA6", "#14796A"],
+                            ),
+                        ),
+                        tooltip=[
+                            alt.Tooltip("model:N", title="Model"),
+                            alt.Tooltip("feature_set:N", title="Set Fitur"),
+                            alt.Tooltip("val_f1:Q", title="Val F1 (2025)", format=".4f"),
+                            alt.Tooltip("test_f1:Q", title="Test F1 (2026)", format=".4f"),
+                            alt.Tooltip("test_pr_auc:Q", title="PR-AUC (2026)", format=".4f"),
+                            alt.Tooltip("test_roc_auc:Q", title="ROC-AUC (2026)", format=".4f"),
+                        ],
+                    )
+                    .properties(height=250)
+                )
+                st.altair_chart(_apply_light_chart_theme(ab_chart), theme=None, width="stretch")
+                st.dataframe(
+                    comp_df.rename(
+                        columns={
+                            "model": "Model",
+                            "feature_set": "Set Fitur",
+                            "val_f1": "Val F1 (2025)",
+                            "test_f1": "Test F1 (2026)",
+                            "test_precision": "Precision",
+                            "test_recall": "Recall",
+                            "test_pr_auc": "PR-AUC",
+                            "test_roc_auc": "ROC-AUC",
+                        }
+                    ),
+                    width="stretch",
+                    hide_index=True,
+                )
+            st.caption(str(ds_payload.get("target_definition", "")))
+            for lim in ds_payload.get("limitations", []):
+                st.markdown(f"- {lim}")
+            st.caption(str(ds_payload.get("synthetic_notice", "")))
 
     # -----------------------------------------------------------------------
     # Catatan sumber angka, akurasi model AI, dan batas penggunaan

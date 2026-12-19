@@ -168,13 +168,34 @@ const fetchSmartInsight = async ({ startDate, endDate, schoolLevel, narrativeMod
 export const getInsights = async (req, res) => {
   const { startDate, endDate, schoolLevel, jenjang, withSmartInsight, narrativeMode } = req.query;
   const level = schoolLevel || jenjang;
-  const [insights, smart] = await Promise.all([
+  const [insights, dsModelPrediction, smart] = await Promise.all([
     PredictionRepository.getDashboardInsights({ startDate, endDate, schoolLevel: level }),
+    PredictionRepository.getDsRiskPredictions({ schoolLevel: level, topLimit: 12 }),
     withSmartInsight === "true"
       ? fetchSmartInsight({ startDate, endDate, schoolLevel: level, narrativeMode })
       : Promise.resolve(null),
   ]);
-  return response(res, 200, "Insight bisnis berhasil diambil", smart ? { ...insights, ...smart } : insights);
+  return response(res, 200, "Insight bisnis berhasil diambil", {
+    ...insights,
+    dsModelPrediction,
+    ...(smart || {}),
+  });
+};
+
+export const getDsPredictions = async (req, res) => {
+  const { schoolLevel, jenjang, riskLevel, limit } = req.query;
+  const level = schoolLevel || jenjang;
+  const data = await PredictionRepository.getDsRiskPredictions({
+    schoolLevel: level,
+    riskLevel,
+    limit,
+    topLimit: 12,
+    includePredictions: true,
+  });
+  if (!data) {
+    return response(res, 200, "Hasil prediksi model Data Science belum tersedia", null);
+  }
+  return response(res, 200, "Hasil prediksi risiko stok model Data Science berhasil diambil", data);
 };
 
 export const checkChatbotHealth = async (_req, res) => {

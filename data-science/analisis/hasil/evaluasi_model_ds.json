@@ -1,0 +1,278 @@
+{
+  "generated_at": "2026-12-07",
+  "horizon_weeks": 4,
+  "period_label": "7 Des 2026 – 3 Jan 2027",
+  "random_state": 42,
+  "selected_model": "Logistic Regression",
+  "selected_feature_set": "Dengan Feature Engineering DS",
+  "probability_threshold": 0.25,
+  "target_name": "prioritas_jahit_4m",
+  "target_threshold_units": 2,
+  "target_definition": "Permintaan kumulatif pembeli umum (UMUM) 4 minggu ke depan >= 2 unit per SKU (prevalensi positif: 16,7% pada latih 2024–2025, 17,7% pada validasi 2025, dan 17,9% pada uji holdout 2026).",
+  "splits": {
+    "train_inner": {
+      "start": "2024-01-01",
+      "end": "2024-12-09",
+      "rows": 20050,
+      "positive_rate": 0.1577
+    },
+    "val_2025": {
+      "start": "2025-01-06",
+      "end": "2025-12-08",
+      "rows": 19649,
+      "positive_rate": 0.177
+    },
+    "train_full": {
+      "start": "2024-01-01",
+      "end": "2025-12-08",
+      "rows": 40902,
+      "positive_rate": 0.1666
+    },
+    "test_holdout_2026": {
+      "start": "2026-01-05",
+      "end": "2026-11-09",
+      "rows": 18045,
+      "positive_rate": 0.1794
+    }
+  },
+  "zero_leakage_audit": {
+    "perturbation_2025_passed": true,
+    "perturbation_2026_passed": true,
+    "current_stock_excluded_from_features": true,
+    "train_full_max_target_end_week": "2025-12-29",
+    "test_min_week_start": "2026-01-05",
+    "gap_days_train_to_test": 7
+  },
+  "metrics_validation_2025": {
+    "f1": 0.6012,
+    "pr_auc": 0.6272,
+    "roc_auc": 0.8503
+  },
+  "metrics_holdout_2026": {
+    "f1": 0.5685,
+    "precision": 0.502,
+    "recall": 0.6553,
+    "pr_auc": 0.621,
+    "roc_auc": 0.8412,
+    "baseline_no_fe_f1": 0.3946,
+    "baseline_no_fe_pr_auc": 0.3888,
+    "baseline_no_fe_roc_auc": 0.7132,
+    "f1_gain_from_fe": 0.1739,
+    "pr_auc_gain_from_fe": 0.2322,
+    "roc_auc_gain_from_fe": 0.128
+  },
+  "summary_counts": {
+    "total_sku": 401,
+    "high_risk_count": 4,
+    "medium_risk_count": 18,
+    "low_risk_count": 379
+  },
+  "model_comparison": [
+    {
+      "model": "Logistic Regression",
+      "feature_set": "Baseline (Tanpa FE Musiman)",
+      "val_f1": 0.4016,
+      "test_f1": 0.3946,
+      "test_precision": 0.3523,
+      "test_recall": 0.4484,
+      "test_pr_auc": 0.3888,
+      "test_roc_auc": 0.7132
+    },
+    {
+      "model": "Random Forest",
+      "feature_set": "Baseline (Tanpa FE Musiman)",
+      "val_f1": 0.4083,
+      "test_f1": 0.4008,
+      "test_precision": 0.3244,
+      "test_recall": 0.5244,
+      "test_pr_auc": 0.377,
+      "test_roc_auc": 0.7078
+    },
+    {
+      "model": "HistGradientBoosting",
+      "feature_set": "Baseline (Tanpa FE Musiman)",
+      "val_f1": 0.4105,
+      "test_f1": 0.4087,
+      "test_precision": 0.3302,
+      "test_recall": 0.5361,
+      "test_pr_auc": 0.3861,
+      "test_roc_auc": 0.7175
+    },
+    {
+      "model": "Logistic Regression",
+      "feature_set": "Dengan Feature Engineering DS",
+      "val_f1": 0.6012,
+      "test_f1": 0.5685,
+      "test_precision": 0.502,
+      "test_recall": 0.6553,
+      "test_pr_auc": 0.621,
+      "test_roc_auc": 0.8412
+    },
+    {
+      "model": "Random Forest",
+      "feature_set": "Dengan Feature Engineering DS",
+      "val_f1": 0.5976,
+      "test_f1": 0.5601,
+      "test_precision": 0.4617,
+      "test_recall": 0.7119,
+      "test_pr_auc": 0.6265,
+      "test_roc_auc": 0.8444
+    },
+    {
+      "model": "HistGradientBoosting",
+      "feature_set": "Dengan Feature Engineering DS",
+      "val_f1": 0.5982,
+      "test_f1": 0.5626,
+      "test_precision": 0.4737,
+      "test_recall": 0.6927,
+      "test_pr_auc": 0.6268,
+      "test_roc_auc": 0.8427
+    }
+  ],
+  "ablation_table": [
+    {
+      "model": "Logistic Regression",
+      "feature_set": "Baseline (Tanpa FE Musiman)",
+      "n_features": 10,
+      "probability_threshold": 0.205,
+      "val_f1": 0.4016,
+      "val_pr_auc": 0.3869,
+      "val_roc_auc": 0.7085,
+      "test_f1": 0.3946,
+      "test_precision": 0.3523,
+      "test_recall": 0.4484,
+      "test_pr_auc": 0.3888,
+      "test_roc_auc": 0.7132,
+      "test_brier": 0.1318,
+      "val_f1_gain_vs_baseline": 0.0,
+      "test_f1_gain_vs_baseline": 0.0,
+      "test_pr_auc_gain_vs_baseline": 0.0,
+      "test_roc_auc_gain_vs_baseline": 0.0,
+      "selected_winner": false
+    },
+    {
+      "model": "Random Forest",
+      "feature_set": "Baseline (Tanpa FE Musiman)",
+      "n_features": 10,
+      "probability_threshold": 0.185,
+      "val_f1": 0.4083,
+      "val_pr_auc": 0.3949,
+      "val_roc_auc": 0.7168,
+      "test_f1": 0.4008,
+      "test_precision": 0.3244,
+      "test_recall": 0.5244,
+      "test_pr_auc": 0.377,
+      "test_roc_auc": 0.7078,
+      "test_brier": 0.133,
+      "val_f1_gain_vs_baseline": 0.0,
+      "test_f1_gain_vs_baseline": 0.0,
+      "test_pr_auc_gain_vs_baseline": 0.0,
+      "test_roc_auc_gain_vs_baseline": 0.0,
+      "selected_winner": false
+    },
+    {
+      "model": "HistGradientBoosting",
+      "feature_set": "Baseline (Tanpa FE Musiman)",
+      "n_features": 10,
+      "probability_threshold": 0.185,
+      "val_f1": 0.4105,
+      "val_pr_auc": 0.3913,
+      "val_roc_auc": 0.7184,
+      "test_f1": 0.4087,
+      "test_precision": 0.3302,
+      "test_recall": 0.5361,
+      "test_pr_auc": 0.3861,
+      "test_roc_auc": 0.7175,
+      "test_brier": 0.1319,
+      "val_f1_gain_vs_baseline": 0.0,
+      "test_f1_gain_vs_baseline": 0.0,
+      "test_pr_auc_gain_vs_baseline": 0.0,
+      "test_roc_auc_gain_vs_baseline": 0.0,
+      "selected_winner": false
+    },
+    {
+      "model": "Logistic Regression",
+      "feature_set": "Dengan Feature Engineering DS",
+      "n_features": 30,
+      "probability_threshold": 0.25,
+      "val_f1": 0.6012,
+      "val_pr_auc": 0.6272,
+      "val_roc_auc": 0.8503,
+      "test_f1": 0.5685,
+      "test_precision": 0.502,
+      "test_recall": 0.6553,
+      "test_pr_auc": 0.621,
+      "test_roc_auc": 0.8412,
+      "test_brier": 0.1026,
+      "val_f1_gain_vs_baseline": 0.1996,
+      "test_f1_gain_vs_baseline": 0.1739,
+      "test_pr_auc_gain_vs_baseline": 0.2322,
+      "test_roc_auc_gain_vs_baseline": 0.128,
+      "selected_winner": true
+    },
+    {
+      "model": "Random Forest",
+      "feature_set": "Dengan Feature Engineering DS",
+      "n_features": 30,
+      "probability_threshold": 0.195,
+      "val_f1": 0.5976,
+      "val_pr_auc": 0.6406,
+      "val_roc_auc": 0.8511,
+      "test_f1": 0.5601,
+      "test_precision": 0.4617,
+      "test_recall": 0.7119,
+      "test_pr_auc": 0.6265,
+      "test_roc_auc": 0.8444,
+      "test_brier": 0.1016,
+      "val_f1_gain_vs_baseline": 0.1893,
+      "test_f1_gain_vs_baseline": 0.1593,
+      "test_pr_auc_gain_vs_baseline": 0.2495,
+      "test_roc_auc_gain_vs_baseline": 0.1366,
+      "selected_winner": false
+    },
+    {
+      "model": "HistGradientBoosting",
+      "feature_set": "Dengan Feature Engineering DS",
+      "n_features": 30,
+      "probability_threshold": 0.21,
+      "val_f1": 0.5982,
+      "val_pr_auc": 0.6383,
+      "val_roc_auc": 0.8509,
+      "test_f1": 0.5626,
+      "test_precision": 0.4737,
+      "test_recall": 0.6927,
+      "test_pr_auc": 0.6268,
+      "test_roc_auc": 0.8427,
+      "test_brier": 0.102,
+      "val_f1_gain_vs_baseline": 0.1877,
+      "test_f1_gain_vs_baseline": 0.1539,
+      "test_pr_auc_gain_vs_baseline": 0.2407,
+      "test_roc_auc_gain_vs_baseline": 0.1252,
+      "selected_winner": false
+    }
+  ],
+  "feature_engineering_summary": [
+    {
+      "feature_group": "Kalender Siklikal Mingguan",
+      "description": "Transformasi sinus & kosinus minggu dalam tahun (sin_week, cos_week) pada titik tengah horizon 4 minggu [t..t+3] untuk menangkap pola musiman berulang."
+    },
+    {
+      "feature_group": "Jendela Lonjakan Tahun Ajaran Baru",
+      "description": "Jarak terhadap puncak pertengahan Juli (weeks_to_july_peak, abs_weeks_to_july_peak), jumlah minggu puncak dalam [t..t+3] (upcoming_peak_school_weeks), intensitas puncak (school_peak_horizon_intensity), dan indikator horizon Mei–Juli (is_may_july_horizon)."
+    },
+    {
+      "feature_group": "Lag Musiman Tahunan & Indeks Kategori",
+      "description": "Permintaan SKU periode 4 minggu yang sama tahun lalu diperhalus ±1 minggu (seasonal_same_4w_last_year, log_seasonal_same_4w_ly), indeks musiman kategori (cat_seasonal_4w_ly, cat_seasonal_index), serta histori 52 minggu terakhir (< t)."
+    },
+    {
+      "feature_group": "Kecepatan Historis & Pangsa SKU per Kategori",
+      "description": "Pangsa SKU di kategorinya (sku_past_share_in_category), kelas ABC historis (sku_past_abc_tier), rata-rata & frekuensi aktif historis, serta interaksi ekspektasi musiman (expected_seasonal_sku_4w) yang dihitung ketat dari tahun latih sebelumnya."
+    }
+  ],
+  "limitations": [
+    "Model dilatih pada data transaksi simulasi terkalibrasi (2023–2025) dan diuji pada holdout 2026; hasil belum mewakili performa transaksi kasir nyata sebelum UAT toko.",
+    "Permintaan eceran per SKU/ukuran bersifat jarang (intermittent), sehingga probabilitas perlu dibaca sebagai prioritas relatif bersama prakiraan agregat kategori/toko AI.",
+    "Riwayat mutasi stok harian (stock_movements) tidak tersedia di CSV handoff, sehingga current_stock Desember 2026 hanya dipakai pada pemetaan risiko operasional, bukan pelatihan.",
+    "Pesanan grosir/sekolah mendadak (mitra PG/SEK) berada di luar target pembeli umum; selalu konfirmasi stok fisik gudang dan pesanan pasti sekolah sebelum menjahit."
+  ]
+}
