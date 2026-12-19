@@ -62,6 +62,17 @@ def test_top_product_share_and_runners(make_ctx):
     assert [p["item_name"] for p in ins.data["top"]] == ["Kemeja SD", "Rok SMP", "Dasi SD"]
 
 
+def test_top_product_uses_each_product_unit(make_ctx):
+    # Topi is sold per pack (bks); its own unit is kept instead of a fixed "pcs" (issue #24).
+    products = [
+        {"item_name": "Topi SD", "unit": "bks", "total_sold": 120},
+        {"item_name": "Kemeja SD", "total_sold": 100},
+    ]
+    [ins] = top_product(make_ctx(top_products=products))
+    assert ins.message.startswith("Topi SD paling banyak dibeli: 120 bks,")
+    assert "Menyusul Kemeja SD (100 pcs)." in ins.message
+
+
 def test_rising_product(make_ctx):
     products = [
         {"item_name": "Kemeja SD", "total_sold": 30, "previous_sold": 10},   # +200%, +20 pcs -> masuk
@@ -254,7 +265,7 @@ def test_forecast_outlook(make_ctx):
     [ins] = forecast_outlook(make_ctx(forecast=forecast))
     assert ins.title == "Perkiraan 2 minggu ke depan"
     assert ins.message == (
-        "Dalam 2 minggu ke depan (14 Jul – 27 Jul 2025), pembeli umum diperkirakan membeli sekitar 420 pcs "
+        "Dalam 2 minggu ke depan (14 Jul – 27 Jul 2025), pembeli umum diperkirakan membeli sekitar 420 unit "
         "dengan omzet kurang lebih Rp 30 juta. Periode ini bertepatan dengan puncak tahun ajaran baru."
     )
     assert forecast_outlook(make_ctx()) == []
@@ -309,8 +320,8 @@ def test_trend_caption_describes_chart(make_ctx):
     ctx = make_ctx(monthly_trend=trend, period={"start": "2025-12-08", "end": "2026-12-08"}, as_of="2026-12-08")
     [ins] = peak_month(ctx)
     assert ins.message == (
-        "Penjualan paling ramai pada Juli 2026 (2.418 pcs), hampir 4 kali lipat rata-rata bulanan. "
-        "Puncak berikutnya ada di Februari 2026 (1.012 pcs). Bulan paling sepi Desember 2025 (143 pcs). "
+        "Penjualan paling ramai pada Juli 2026 (2.418 unit), hampir 4 kali lipat rata-rata bulanan. "
+        "Puncak berikutnya ada di Februari 2026 (1.012 unit). Bulan paling sepi Desember 2025 (143 unit). "
         "Angka Desember 2026 belum lengkap karena bulannya belum selesai."
     )
     assert ins.data["partial_month"] == "2026-12"
@@ -326,7 +337,7 @@ def test_customer_mix(make_ctx):
     [ins] = customer_mix(make_ctx(customer_mix=mix))
     assert ins.message == (
         "Pembeli umum membeli 53% barang dari 2.098 nota, sedangkan mitra/sekolah 47% hanya dari 85 nota, "
-        "rata-rata 41 pcs sekali pesan. Porsi mitra naik 22 poin dari periode sebelumnya."
+        "rata-rata 41 unit sekali pesan. Porsi mitra naik 22 poin dari periode sebelumnya."
     )
     only_umum = customer_mix(make_ctx(customer_mix=mix[:1]))
     assert only_umum[0].title == "Pembeli umum"

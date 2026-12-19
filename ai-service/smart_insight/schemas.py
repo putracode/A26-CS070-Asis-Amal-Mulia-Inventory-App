@@ -51,6 +51,8 @@ class ProductSales(BaseModel):
     item_name: str
     category: str | None = None
     school_level: str | None = None
+    # Product unit: "pcs" (potong) or "bks" (bungkus). Totals across products say "unit" instead.
+    unit: str = "pcs"
     total_sold: float = Field(default=0, ge=0)
     previous_sold: float = Field(default=0, ge=0)
 

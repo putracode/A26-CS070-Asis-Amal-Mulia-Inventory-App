@@ -94,7 +94,7 @@ def test_forecast_from_backend_snapshot(make_request):
     assert res.meta.forecast_used is True
     rules = [i.rule for i in res.sections["tren-bulanan"].insights]
     assert "forecast_outlook" in rules
-    assert "Untuk minggu depan, penjualan ke pembeli umum diperkirakan sekitar 300 pcs dengan omzet kurang lebih Rp 21 juta." in res.summary.text
+    assert "Untuk minggu depan, penjualan ke pembeli umum diperkirakan sekitar 300 unit dengan omzet kurang lebih Rp 21 juta." in res.summary.text
 
 
 def test_forecast_not_used_without_snapshot(make_request):

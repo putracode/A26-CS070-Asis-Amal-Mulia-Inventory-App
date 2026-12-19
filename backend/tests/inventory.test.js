@@ -183,6 +183,17 @@ describe("Asis Amal Mulia Inventory API", () => {
     expect(res.body.data.every((t) => t.customer_code !== "UMUM")).toBe(true);
   });
 
+  it("GET /transactions meta splits totalItems per product unit", async () => {
+    const res = await auth(request(app).get("/transactions?limit=1"));
+    expect(res.status).toBe(200);
+    const { totalItems, itemsByUnit } = res.body.meta;
+    // Earlier tests sold 5 + 44 of the test product, which is sold per piece.
+    expect(itemsByUnit.pcs).toBeGreaterThanOrEqual(49);
+    // totalItems mixes pieces and packs; the split must add up to it.
+    const sum = Object.values(itemsByUnit).reduce((s, n) => s + n, 0);
+    expect(sum).toBe(totalItems);
+  });
+
   it("GET /forecasts, /forecasts/latest and /insights respond", async () => {
     const [fcstRes, latestRes, insRes] = await Promise.all([
       auth(request(app).get("/forecasts")),

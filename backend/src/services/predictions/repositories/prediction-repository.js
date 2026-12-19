@@ -193,9 +193,11 @@ class PredictionRepository {
     const [topItemsRes, monthlyTrendRes, summaryRes, paymentMixRes, customerMixRes] = await Promise.all([
       this._pool.query(
         `SELECT ti.sku_code, ti.item_name, ti.category, ti.school_level,
+                COALESCE(MAX(p.unit), 'pcs') AS unit,
                 SUM(ti.quantity)::int AS total_sold
          FROM transaction_items ti
          JOIN transactions t ON t.id = ti.transaction_id
+         LEFT JOIN products p ON p.id = ti.product_id
          ${itemWhere}
          GROUP BY ti.sku_code, ti.item_name, ti.category, ti.school_level
          ORDER BY total_sold DESC
@@ -298,9 +300,11 @@ class PredictionRepository {
       this._pool.query(
         `SELECT ti.sku_code, MAX(ti.item_name) AS item_name, MAX(ti.category) AS category,
                 MAX(ti.school_level) AS school_level,
+                COALESCE(MAX(p.unit), 'pcs') AS unit,
                 COALESCE(SUM(ti.quantity) FILTER (WHERE ${inCur}), 0)::float AS total_sold,
                 COALESCE(SUM(ti.quantity) FILTER (WHERE ${inPrev}), 0)::float AS previous_sold
          ${itemsJoin}
+         LEFT JOIN products p ON p.id = ti.product_id
          WHERE t.transaction_date BETWEEN $3::date AND $2::date AND ${levelCond}
          GROUP BY ti.sku_code
          ORDER BY total_sold DESC
