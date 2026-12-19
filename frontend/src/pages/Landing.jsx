@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { cx } from "../lib/ui-helpers";
+import PublicChatbot from "../components/PublicChatbot";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, MAPS_EMBED, MAPS_URL, STORE, WHATSAPP_DISPLAY, waLink } from "../config/store";
 import {
   faqs,
@@ -808,6 +809,8 @@ export default function Landing() {
       </main>
 
       <Footer onPick={setLevel} />
+
+      <PublicChatbot />
 
       {/* Mobile: WhatsApp stays one tap away. */}
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-zinc-100 bg-white/95 px-4 py-3 backdrop-blur-md md:hidden">
