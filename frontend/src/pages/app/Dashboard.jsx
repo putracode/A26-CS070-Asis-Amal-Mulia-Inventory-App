@@ -5,7 +5,18 @@ import api from "../../services/api";
 import { Badge, Card, CardHeader, PageHeader } from "../../components/ui";
 import AnalysisSection from "../../components/AnalysisSection";
 import { cx, th, td } from "../../lib/ui-helpers";
-import { alertTone, compactRupiah, displayName, formatNumber, formatRupiah, isoDate, productBase } from "../../lib/inventory";
+import {
+  alertTone,
+  compactRupiah,
+  displayName,
+  formatNumber,
+  formatRupiah,
+  formatUnits,
+  isoDate,
+  productBase,
+  sumByUnit,
+  unitBreakdown,
+} from "../../lib/inventory";
 
 const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" });
 
@@ -254,6 +265,12 @@ function StockSizeMatrix({ products }) {
 function ForecastRestockCard({ forecast }) {
   const recs = (forecast?.stockRecommendations ?? []).filter((r) => Number(r.recommended_order_qty) > 0).slice(0, 4);
   const totalUnits = Number(forecast?.summary?.totalRestockUnits) || 0;
+  const restockSplit = unitBreakdown(
+    sumByUnit(
+      (forecast?.stockRecommendations ?? []).filter((r) => Number(r.recommended_order_qty) > 0),
+      (r) => r.recommended_order_qty,
+    ),
+  );
   const peak = (forecast?.weeklyForecasts ?? forecast?.forecasts ?? []).reduce(
     (best, cur) => ((Number(cur.predicted_units ?? cur.predicted_transactions) || 0) > (Number(best?.predicted_units ?? best?.predicted_transactions) || 0) ? cur : best),
     null,
@@ -267,8 +284,9 @@ function ForecastRestockCard({ forecast }) {
       <div className="flex flex-col gap-1">
         <p className="text-caption font-semibold uppercase tracking-[0.06em] text-brand-accent">Rekomendasi restock · 4 minggu</p>
         <h2 id="rencana-restock" className="tabular text-heading font-bold tracking-[-0.02em] text-fg-on-brand">
-          {totalUnits > 0 ? `Siapkan ${formatNumber(totalUnits)} pcs` : "Belum ada rencana restock"}
+          {totalUnits > 0 ? `Siapkan ${formatUnits(totalUnits)}` : "Belum ada rencana restock"}
         </h2>
+        {totalUnits > 0 && restockSplit && <p className="tabular text-small text-brand-tint">{restockSplit}</p>}
         {peak?.week_start && (
           <p className="text-small text-brand-tint">
             Puncak permintaan sekitar {dateFmt.format(new Date(peak.week_start))}
@@ -498,9 +516,11 @@ export default function Dashboard() {
               />
               <StatCard
                 label="Unit terjual"
-                value={`${formatNumber(data.now.totalItems)} pcs`}
+                value={formatUnits(data.now.totalItems)}
                 delta={change(data.now.totalItems, data.before.totalItems)}
-                sub={`vs ${formatNumber(data.before.totalItems)} pcs 30 hari sebelumnya`}
+                sub={[unitBreakdown(data.now.itemsByUnit), `vs ${formatUnits(data.before.totalItems)} 30 hari sebelumnya`]
+                  .filter(Boolean)
+                  .join(" · ")}
               />
               <StatCard
                 label="Nota"

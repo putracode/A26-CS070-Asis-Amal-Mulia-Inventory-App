@@ -226,7 +226,7 @@ class TransactionRepository {
   async getSummary(filters) {
     const { where, values } = buildFilters(filters);
 
-    const [summaryRes, todayRes] = await Promise.all([
+    const [summaryRes, todayRes, unitRes] = await Promise.all([
       this._pool.query(
         `SELECT
            COUNT(*)::int AS total,
@@ -242,6 +242,16 @@ class TransactionRepository {
          FROM transactions
          WHERE transaction_date = current_date`
       ),
+      // total_items mixes pieces (pcs) and packs (bks); this splits it per product unit.
+      this._pool.query(
+        `SELECT COALESCE(p.unit, 'pcs') AS unit, COALESCE(SUM(ti.quantity), 0)::int AS qty
+         FROM transactions t
+         JOIN transaction_items ti ON ti.transaction_id = t.id
+         LEFT JOIN products p ON p.id = ti.product_id
+         ${where}
+         GROUP BY 1`,
+        values
+      ),
     ]);
 
     const row = summaryRes.rows[0] || {};
@@ -249,6 +259,7 @@ class TransactionRepository {
       total: Number(row.total || 0),
       totalRevenue: Number(row.total_revenue || 0),
       totalItems: Number(row.total_items || 0),
+      itemsByUnit: Object.fromEntries(unitRes.rows.map((r) => [r.unit, Number(r.qty)])),
       partnerCount: Number(row.partner_count || 0),
       todayCount: Number(todayRes.rows[0]?.today_count || 0),
     };

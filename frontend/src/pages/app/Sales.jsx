@@ -28,6 +28,9 @@ import {
   levelFilters,
   matchesLevel,
   productBase,
+  formatUnits,
+  sumByUnit,
+  unitBreakdown,
 } from "../../lib/inventory";
 
 const MAX_NOTES_LENGTH = 500;
@@ -317,7 +320,8 @@ function SaleCreateDialog({ open, groups, catalogMap, loading, onClose, onSaved 
   }, [open]);
 
   const takenMap = useMemo(() => new Map(items.map((i) => [i.id, i.qty])), [items]);
-  const pcs = items.reduce((sum, i) => sum + i.qty, 0);
+  const qtyTotal = items.reduce((sum, i) => sum + i.qty, 0);
+  const qtySplit = unitBreakdown(sumByUnit(items, (i) => i.qty));
   const subtotal = items.reduce((sum, i) => sum + i.qty * linePrice(i).unitPrice, 0);
   const wholesaleLines = items.filter((i) => linePrice(i).wholesale).length;
   const overCount = items.filter((i) => i.qty > i.stock).length;
@@ -373,7 +377,8 @@ function SaleCreateDialog({ open, groups, catalogMap, loading, onClose, onSaved 
       onSaved({
         code: saved.transaction.transaction_code,
         totalAmt: Number(saved.transaction.total_amount) || 0,
-        pcs,
+        qty: qtyTotal,
+        qtySplit,
         alerts: saved.lowStockAlerts ?? [],
       });
     } catch (err) {
@@ -433,7 +438,7 @@ function SaleCreateDialog({ open, groups, catalogMap, loading, onClose, onSaved 
                 <h3 className="text-body-sm font-semibold text-fg">Daftar barang di nota</h3>
                 {items.length > 0 && (
                   <span className="tabular text-small text-fg-secondary">
-                    {items.length} varian · {formatNumber(pcs)} pcs
+                    {items.length} varian · {qtySplit}
                   </span>
                 )}
               </div>
@@ -540,7 +545,7 @@ function SaleCreateDialog({ open, groups, catalogMap, loading, onClose, onSaved 
             <div className="mt-auto flex flex-col gap-2.5 border-t border-line pt-4">
               <p className="flex text-body-sm">
                 <span className="tabular flex-1 text-fg-secondary">
-                  Subtotal ({formatNumber(pcs)} pcs{wholesaleLines ? `, ${wholesaleLines} grosir` : ""})
+                  Subtotal ({formatUnits(qtyTotal)}{wholesaleLines ? `, ${wholesaleLines} grosir` : ""})
                 </span>
                 <span className="tabular font-medium text-fg">{formatRupiah(subtotal)}</span>
               </p>
@@ -852,11 +857,12 @@ export default function Sales() {
     const total = meta?.total ?? 0;
     const revenue = meta?.totalRevenue ?? 0;
     const totalItems = meta?.totalItems ?? 0;
+    const itemsSplit = unitBreakdown(meta?.itemsByUnit);
     const partners = meta?.partnerCount ?? 0;
     return [
       { label: "Total nota", value: formatNumber(total) },
       { label: "Total omzet", value: formatRupiah(revenue) },
-      { label: "Item terjual", value: `${formatNumber(totalItems)} pcs` },
+      { label: "Item terjual", value: formatUnits(totalItems), detail: itemsSplit },
       { label: "Nota mitra", value: formatNumber(partners) },
     ];
   }, [meta]);
@@ -894,7 +900,7 @@ export default function Sales() {
                 Nota {banner.code} tersimpan · {formatRupiah(banner.totalAmt)}
               </p>
               <p className="text-pretty text-body-sm text-fg">
-                Stok untuk {formatNumber(banner.pcs)} pcs barang otomatis dikurangi.
+                Stok untuk {formatUnits(banner.qty)} barang{banner.qtySplit ? ` (${banner.qtySplit})` : ""} otomatis dikurangi.
               </p>
               {banner.alerts.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -954,6 +960,7 @@ export default function Sales() {
                 <dd className="tabular text-title font-bold tracking-[-0.017em] text-fg">
                   {meta ? k.value : "—"}
                 </dd>
+                {meta && k.detail && <dd className="tabular text-small text-fg-secondary">{k.detail}</dd>}
               </div>
             ))}
           </Card>

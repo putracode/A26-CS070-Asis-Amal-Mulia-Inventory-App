@@ -20,6 +20,9 @@ import {
   formatNumber,
   formatRupiah,
   productBase,
+  formatUnits,
+  sumByUnit,
+  unitBreakdown,
 } from "../../lib/inventory";
 
 const WEEKS_AHEAD = 4;
@@ -115,7 +118,7 @@ function MonthlyForecast({ forecasts, summary, periodLabel, busy, onGenerate }) 
   const revenue = Number(summary?.totalPredictedRevenue) || 0;
 
   const stats = [
-    { label: "Terjual (pembeli umum)", value: formatNumber(summary?.totalPredictedUnits), unit: "pcs" },
+    { label: "Terjual (pembeli umum)", value: formatNumber(summary?.totalPredictedUnits), unit: "unit" },
     { label: "Nota (semua pembeli)", value: formatNumber(summary?.totalPredictedTransactions), unit: "nota" },
     { label: "Omzet (pembeli umum)", value: compactRupiah(revenue), unit: null, detail: formatRupiah(revenue) },
   ];
@@ -173,7 +176,7 @@ function MonthlyForecast({ forecasts, summary, periodLabel, busy, onGenerate }) 
                   {formatDate(peak.week_start)} – {formatDate(peak.week_end)}
                 </strong>
                 {peak.phase ? ` (${peak.phase.toLowerCase()})` : ""}, kira-kira {formatNumber(peak.units)} dari{" "}
-                {formatNumber(summary?.totalPredictedUnits)} pcs. Pastikan barang sudah datang sebelum{" "}
+                {formatUnits(summary?.totalPredictedUnits)}. Pastikan barang sudah datang sebelum{" "}
                 {formatDate(peak.week_start)}.
               </span>
             </p>
@@ -295,6 +298,7 @@ export default function Forecast() {
   );
 
   const selectedUnits = selected.reduce((s, r) => s + (Number(r.orderQty) || 0), 0);
+  const selectedSplit = unitBreakdown(sumByUnit(selected, (r) => r.orderQty));
   const allFilteredChecked =
     filteredPlan.length > 0 && filteredPlan.every((r) => Boolean(orderMap[r.sku_code]?.checked));
 
@@ -416,11 +420,11 @@ export default function Forecast() {
 
               <div className="flex flex-col gap-0.5">
                 <p className="tabular text-display font-bold tracking-[-0.028em]">
-                  {plan.length > 0 ? `+${formatNumber(selectedUnits)} pcs` : "—"}
+                  {plan.length > 0 ? `+${formatUnits(selectedUnits)}` : "—"}
                 </p>
                 <p className="text-body-sm text-brand-tint">
                   {plan.length > 0
-                    ? `${formatNumber(selected.length)} ukuran dipilih untuk dipesan`
+                    ? `${formatNumber(selected.length)} ukuran dipilih untuk dipesan${selectedSplit ? ` · ${selectedSplit}` : ""}`
                     : "Klik Buat prediksi untuk menghitung stok minimum"}
                 </p>
               </div>

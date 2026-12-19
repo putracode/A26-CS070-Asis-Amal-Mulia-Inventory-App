@@ -5,7 +5,7 @@ import api from "../services/api";
 import { Badge, Card, CardHeader, LegendItem, Segmented } from "./ui";
 import { InsightCaption, SmartInsightPanel } from "./SmartInsight";
 import { cx } from "../lib/ui-helpers";
-import { compactRupiah, formatNumber, formatRupiah, isoDate, monthLabel } from "../lib/inventory";
+import { compactRupiah, formatNumber, formatRupiah, formatUnits, isoDate, monthLabel } from "../lib/inventory";
 
 const levels = ["Semua jenjang", "SD", "SMP", "SMA", "Pramuka"];
 const streamlitUrl = import.meta.env.VITE_STREAMLIT_URL;
@@ -147,7 +147,7 @@ function TrendChart({ months, periodLabel, insight, isLevelFiltered }) {
           <div className="mb-2 flex min-h-[22px] items-center justify-between text-caption text-fg-secondary">
             {activeMonth ? (
               <span className="tabular font-medium text-fg">
-                {monthLabel(activeMonth.month, true)} · {formatNumber(activeMonth.total_units)} pcs ·{" "}
+                {monthLabel(activeMonth.month, true)} · {formatUnits(activeMonth.total_units)} ·{" "}
                 {formatNumber(activeMonth.total_transactions)} nota · {formatRupiah(Number(activeMonth.total_revenue) || 0)}
               </span>
             ) : (
@@ -167,7 +167,7 @@ function TrendChart({ months, periodLabel, insight, isLevelFiltered }) {
                     onFocus={() => setHoveredIdx(i)}
                     onBlur={() => setHoveredIdx(null)}
                     onClick={() => setHoveredIdx((prev) => (prev === i ? null : i))}
-                    aria-label={`${monthLabel(m.month, true)}: ${formatNumber(m.total_units)} pcs, ${formatNumber(m.total_transactions)} nota, ${formatRupiah(Number(m.total_revenue) || 0)}`}
+                    aria-label={`${monthLabel(m.month, true)}: ${formatUnits(m.total_units)}, ${formatNumber(m.total_transactions)} nota, ${formatRupiah(Number(m.total_revenue) || 0)}`}
                     className="group flex h-full w-full flex-col items-center justify-end gap-1.5 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
                   >
                     <span className={cx("tabular text-caption font-semibold transition-colors", isSelected ? "text-brand" : "text-fg-secondary")}>
@@ -250,7 +250,7 @@ function CustomerDonut({ rows, periodLabel, insight, isLevelFiltered }) {
           </svg>
           <p className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="tabular text-heading font-bold text-fg">{formatNumber(total)}</span>
-            <span className="text-small text-fg-secondary">pcs</span>
+            <span className="text-small text-fg-secondary">unit</span>
           </p>
         </div>
         <ul className="flex min-w-[9rem] flex-1 flex-col gap-3">
@@ -281,7 +281,7 @@ function TopProducts({ rows, insight, level }) {
       <CardHeader id="produk-terlaris" title="Produk terlaris">
         <span className="flex items-center gap-2">
           {level !== levels[0] && <Badge tone="brand">{level}</Badge>}
-          <span className="text-small text-fg-secondary">per ukuran · pcs</span>
+          <span className="text-small text-fg-secondary">per ukuran</span>
         </span>
       </CardHeader>
       {rows.length === 0 ? (
@@ -303,7 +303,9 @@ function TopProducts({ rows, insight, level }) {
                   className={cx("h-3 rounded-sm", i < 3 ? "bg-brand" : "bg-brand-accent")}
                   style={{ width: `${(r.total_sold / max) * 100}%`, maxWidth: "calc(100% - 3rem)" }}
                 />
-                <span className="tabular text-small font-semibold text-fg">{formatNumber(r.total_sold)}</span>
+                <span className="tabular whitespace-nowrap text-small font-semibold text-fg">
+                  {formatNumber(r.total_sold)} <span className="font-normal text-fg-secondary">{r.unit || "pcs"}</span>
+                </span>
               </span>
             </li>
           ))}

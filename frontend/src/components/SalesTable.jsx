@@ -13,7 +13,7 @@ import "datatables.net-buttons-dt/css";
 import "datatables.net-colreorder-dt/css";
 import "../styles/datatables.css";
 import { Badge } from "./ui";
-import { formatNumber, formatRupiah } from "../lib/inventory";
+import { formatRupiah, formatUnits } from "../lib/inventory";
 
 DT.Buttons.jszip(JSZip);
 const { use: registerDataTable } = DataTable;
@@ -86,7 +86,7 @@ export default function SalesTable({ transactions, onSelectDetail }) {
       },
       date: (value, type, row) => (type === "display" || type === "export" ? formatDate(row.transaction_date) : value),
       items: (value, type, row) => {
-        const titleText = row.items_summary || `${formatNumber(row.qtyNum)} pcs`;
+        const titleText = row.items_summary || formatUnits(row.qtyNum);
         const isPartner = row.customer_code && row.customer_code !== "UMUM";
         if (type === "display") {
           return (
@@ -104,7 +104,7 @@ export default function SalesTable({ transactions, onSelectDetail }) {
         }
         return `${titleText} ${row.customer_code || "UMUM"} ${row.recorded_by || ""} ${row.notes || ""}`;
       },
-      qty: (value, type) => (type === "display" || type === "export" ? `${formatNumber(value)} pcs` : value),
+      qty: (value, type) => (type === "display" || type === "export" ? formatUnits(value) : value),
       payment: (value) => value || "—",
       total: (value, type, row) => {
         if (type === "display") {

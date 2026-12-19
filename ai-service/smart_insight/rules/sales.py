@@ -66,7 +66,7 @@ def peak_month(ctx: InsightContext) -> list[Insight]:
     # Grafik di Dasbor default memakai unit; bila unit tidak dikirim, pakai omzet.
     use_units = trend and all(p.total_units is not None for p in trend)
     value = (lambda p: p.total_units) if use_units else (lambda p: p.total_revenue)
-    fmt = (lambda v: f"{format_number(v)} pcs") if use_units else format_rupiah_short
+    fmt = (lambda v: f"{format_number(v)} unit") if use_units else format_rupiah_short
 
     partial = [p for p in trend if _is_partial_month(p.month, ctx.request.as_of)]
     full = [p for p in trend if p not in partial and value(p) > 0]
@@ -132,13 +132,14 @@ def top_product(ctx: InsightContext) -> list[Insight]:
     runners = products[1:top_n]
     others = ""
     if runners:
-        names = [f"{p.item_name} ({format_number(p.total_sold)} pcs)" for p in runners]
+        names = [f"{p.item_name} ({format_number(p.total_sold)} {p.unit})" for p in runners]
         others = render("top_product.others", names=join_names(names))[1]
 
     title, message = render(
         "top_product",
         name=leader.item_name,
         qty=format_number(leader.total_sold),
+        unit=leader.unit,
         share=format_pct(share),
         others=others,
     )
@@ -169,7 +170,7 @@ def rising_product(ctx: InsightContext) -> list[Insight]:
             # Belum ada penjualan sebelumnya: hanya laporkan jika lonjakannya cukup besar.
             if p.total_sold < 2 * min_delta:
                 continue
-            title, message = render("rising_product.new", name=p.item_name, qty=format_number(p.total_sold))
+            title, message = render("rising_product.new", name=p.item_name, qty=format_number(p.total_sold), unit=p.unit)
             magnitude = 0.6
         elif growth >= min_growth:
             # Kenaikan besar lebih mudah dibaca sebagai "kali lipat" daripada "naik 2750%".
@@ -178,6 +179,7 @@ def rising_product(ctx: InsightContext) -> list[Insight]:
                 "rising_product.multiple" if ratio >= 3 else "rising_product",
                 name=p.item_name,
                 qty=format_number(p.total_sold),
+                unit=p.unit,
                 pct=format_pct(growth),
                 times=format_times(ratio),
                 previous=format_number(p.previous_sold),

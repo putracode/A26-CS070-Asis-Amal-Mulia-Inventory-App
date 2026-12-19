@@ -42,7 +42,7 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     ),
     "top_product": (
         "Produk terlaris",
-        "{name} paling banyak dibeli: {qty} pcs, atau {share} dari semua barang terjual.{others}",
+        "{name} paling banyak dibeli: {qty} {unit}, atau {share} dari semua barang terjual.{others}",
     ),
     "top_product.others": (
         "",
@@ -50,19 +50,19 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     ),
     "rising_product": (
         "Makin dicari",
-        "{name} terjual {qty} pcs, naik {pct} dari periode sebelumnya ({previous} pcs).",
+        "{name} terjual {qty} {unit}, naik {pct} dari periode sebelumnya ({previous} {unit}).",
     ),
     "rising_product.multiple": (
         "Makin dicari",
-        "Penjualan {name} naik {times}, dari {previous} menjadi {qty} pcs.",
+        "Penjualan {name} naik {times}, dari {previous} menjadi {qty} {unit}.",
     ),
     "rising_product.new": (
         "Mulai dicari",
-        "{name} mulai laku dengan {qty} pcs terjual, padahal sebelumnya belum ada yang membeli.",
+        "{name} mulai laku dengan {qty} {unit} terjual, padahal sebelumnya belum ada yang membeli.",
     ),
     "level_share": (
         "Jenjang paling banyak",
-        "Seragam {level} paling banyak terjual, yaitu {qty} pcs ({share} dari semua penjualan).",
+        "Seragam {level} paling banyak terjual, yaitu {qty} unit ({share} dari semua penjualan).",
     ),
     "level_shift": (
         "Porsi jenjang berubah",
@@ -75,7 +75,7 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     "customer_mix": (
         "Pembeli umum vs mitra",
         "Pembeli umum membeli {umum_share} barang dari {umum_nota} nota, sedangkan mitra/sekolah {mitra_share} "
-        "hanya dari {mitra_nota} nota, rata-rata {per_order} pcs sekali pesan.",
+        "hanya dari {mitra_nota} nota, rata-rata {per_order} unit sekali pesan.",
     ),
     "customer_mix.umum_only": (
         "Pembeli umum",
@@ -115,7 +115,7 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     ),
     "forecast_outlook": (
         "Perkiraan {weeks} minggu ke depan",
-        "Dalam {weeks_text} ({period}), pembeli umum diperkirakan membeli sekitar {units} pcs "
+        "Dalam {weeks_text} ({period}), pembeli umum diperkirakan membeli sekitar {units} unit "
         "dengan omzet kurang lebih {revenue}.{phase}",
     ),
     "forecast_outlook.phase": (
@@ -142,9 +142,9 @@ SUMMARY_TEMPLATES: dict[str, str] = {
     "trend.down": "{period}, omzet toko turun {pct} menjadi {revenue} dari {transactions} nota.",
     "trend.flat": "{period}, omzet toko {revenue} dari {transactions} nota, tidak jauh berbeda dari periode sebelumnya.",
     "trend.none": "{period}, omzet toko {revenue} dari {transactions} nota.",
-    "top": "Barang yang paling laris adalah {name}, terjual {qty} pcs.",
+    "top": "Barang yang paling laris adalah {name}, terjual {qty} {unit}.",
     "attention": "Yang perlu segera diperhatikan: {message}",
-    "outlook": "Untuk {weeks_text}, penjualan ke pembeli umum diperkirakan sekitar {units} pcs dengan omzet kurang lebih {revenue}.",
+    "outlook": "Untuk {weeks_text}, penjualan ke pembeli umum diperkirakan sekitar {units} unit dengan omzet kurang lebih {revenue}.",
     "season": "{message}",
     "empty": "Belum ada penjualan {period}, jadi belum ada yang bisa disimpulkan.",
 }

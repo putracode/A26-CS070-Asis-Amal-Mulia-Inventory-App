@@ -74,7 +74,7 @@ def build_template_summary(
         None,
     )
     if top is not None:
-        sentences.append(render_summary("top", name=top.item_name, qty=format_number(top.total_sold)))
+        sentences.append(render_summary("top", name=top.item_name, qty=format_number(top.total_sold), unit=top.unit))
 
     overall = sections.get(SECTION_OVERALL, SectionOut()).insights
     attention = next(

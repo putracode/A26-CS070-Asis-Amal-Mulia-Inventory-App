@@ -14,6 +14,9 @@ import {
   groupProducts,
   isoDate,
   productBase,
+  formatUnits,
+  sumByUnit,
+  unitBreakdown,
 } from "../../lib/inventory";
 
 const UNDO_NOTE = "Pembatalan stok masuk";
@@ -511,8 +514,12 @@ export default function StockIn() {
     const byLevel = Object.fromEntries(levelBuckets.map((b) => [b.label, 0]));
     for (const m of additions) byLevel[bucketOf(m.school_level)] += m.quantity;
     for (const m of undone) byLevel[bucketOf(m.school_level)] = Math.max(0, byLevel[bucketOf(m.school_level)] - m.quantity);
+    const added = sumByUnit(additions, (m) => m.quantity);
+    const removed = sumByUnit(undone, (m) => m.quantity);
+    const byUnit = Object.fromEntries(Object.entries(added).map(([u, n]) => [u, Math.max(0, n - (removed[u] || 0))]));
     return {
       qty: Math.max(0, additions.reduce((n, m) => n + m.quantity, 0) - undone.reduce((n, m) => n + m.quantity, 0)),
+      split: unitBreakdown(byUnit),
       batches: Math.max(0, batchMovements(additions).length - batchMovements(undone).length),
       byLevel,
     };
@@ -795,8 +802,10 @@ export default function StockIn() {
               ) : (
                 <>
                   <p className="flex flex-wrap items-baseline gap-2.5">
-                    <span className="tabular text-display-sm font-bold tracking-[-0.02em] text-fg">{formatNumber(monthSummary.qty)} pcs</span>
-                    <span className="text-body-sm text-fg-secondary">{monthSummary.batches ? `dari ${monthSummary.batches} pencatatan` : "belum ada pencatatan bulan ini"}</span>
+                    <span className="tabular text-display-sm font-bold tracking-[-0.02em] text-fg">{formatUnits(monthSummary.qty)}</span>
+                    <span className="text-body-sm text-fg-secondary">{monthSummary.batches
+                        ? [monthSummary.split, `dari ${monthSummary.batches} pencatatan`].filter(Boolean).join(" · ")
+                        : "belum ada pencatatan bulan ini"}</span>
                   </p>
                   {monthSummary.qty > 0 && (
                     <>

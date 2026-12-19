@@ -106,6 +106,33 @@ export const formatRupiah = (n) => rupiah.format(n);
 const plain = new Intl.NumberFormat("id-ID");
 export const formatNumber = (n) => plain.format(n);
 
+// Products are sold per piece (pcs) or per pack (bks). A total across products mixes both,
+// so it is labelled "unit"; a single product keeps its own unit. Packs are never converted
+// to pieces: there is no data on how many pieces a pack holds.
+const unitNames = { pcs: "potong", bks: "bungkus" };
+
+/** "130 unit" for a total that may mix pieces and packs. */
+export const formatUnits = (n) => `${formatNumber(Number(n) || 0)} unit`;
+
+/** Sum quantities per product unit: { pcs: 99, bks: 31 }. */
+export function sumByUnit(rows, qtyOf, unitOf = (r) => r.unit) {
+  const out = {};
+  for (const r of rows ?? []) {
+    const unit = unitOf(r) || "pcs";
+    out[unit] = (out[unit] || 0) + (Number(qtyOf(r)) || 0);
+  }
+  return out;
+}
+
+/** "99 potong · 31 bungkus", pieces first; empty when there is nothing to split. */
+export function unitBreakdown(byUnit) {
+  return Object.entries(byUnit ?? {})
+    .filter(([, n]) => Number(n) > 0)
+    .sort(([a], [b]) => (a === "pcs" ? -1 : b === "pcs" ? 1 : a.localeCompare(b)))
+    .map(([unit, n]) => `${formatNumber(n)} ${unitNames[unit] ?? unit}`)
+    .join(" · ");
+}
+
 /** "Rp 57.000" or "Rp 57.000–71.000" for a price range. */
 export function priceRange(min, max) {
   if (min == null) return "—";
