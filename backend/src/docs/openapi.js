@@ -952,6 +952,31 @@ const openapi = {
         },
       },
     },
+    "/ds-predictions": {
+      get: {
+        tags: ["Forecasts & Insights"],
+        summary: "Prediksi risiko stok & prioritas jahit per SKU (Model Data Science)",
+        parameters: [
+          query("schoolLevel", "Filter jenjang (alias: jenjang)."),
+          query("jenjang", "Alias parameter schoolLevel."),
+          query("riskLevel", "Filter tingkat risiko SKU.", {
+            type: "string",
+            enum: ["TINGGI", "SEDANG", "RENDAH"],
+          }),
+          query("limit", "Batas jumlah baris pada array predictions (1–500).", {
+            type: "integer",
+          }),
+        ],
+        responses: {
+          200: ok("Hasil prediksi risiko stok model Data Science berhasil diambil.", {
+            type: "object",
+            nullable: true,
+            additionalProperties: true,
+          }),
+          401: unauthorized,
+        },
+      },
+    },
     "/chatbot/health": {
       get: {
         tags: ["Forecasts & Insights"],

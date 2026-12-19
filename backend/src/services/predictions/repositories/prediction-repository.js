@@ -1,6 +1,10 @@
 import pool from "../../../config/database.js";
 import { nanoid } from "nanoid";
 import { STOCK_STATUS_COLUMNS, restockQtySql, statusSql } from "../../../utils/stock-status.js";
+import {
+  buildDsRiskPredictionPayload,
+  loadDsRiskPredictionsRaw,
+} from "../utils/ds-risk-predictions.js";
 
 // Histori yang dikirim ke AI service: fitur musiman memakai lag sampai 106 minggu.
 const HISTORY_WEEKS = 160;
@@ -413,6 +417,37 @@ class PredictionRepository {
        LIMIT 60`
     );
     return res.rows;
+  }
+
+  async getDsRiskPredictions({
+    schoolLevel,
+    riskLevel,
+    limit,
+    topLimit = 12,
+    includePredictions = false,
+  } = {}) {
+    const raw = await loadDsRiskPredictionsRaw();
+    if (!raw) {
+      return null;
+    }
+
+    const [productsRes, forecastExistsRes] = await Promise.all([
+      this._pool.query(
+        `SELECT sku_code, current_stock, min_stock, unit, full_name, school_level, category, size
+         FROM products`
+      ),
+      this._pool.query(`SELECT EXISTS (SELECT 1 FROM forecasts) AS has_forecast_run`),
+    ]);
+    const hasForecastRun = Boolean(forecastExistsRes.rows?.[0]?.has_forecast_run);
+
+    return buildDsRiskPredictionPayload(raw, productsRes.rows, {
+      schoolLevel,
+      riskLevel,
+      limit,
+      topLimit,
+      includePredictions,
+      hasForecastRun,
+    });
   }
 }
 
