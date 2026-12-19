@@ -838,23 +838,21 @@ export default function Landing() {
 
       <Footer onPick={setLevel} />
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-end gap-2 md:inset-x-auto md:bottom-6 md:right-6">
-        <PublicChatbot />
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex items-center justify-between gap-2 md:inset-x-auto md:bottom-6 md:right-6">
         <a
           href={stockInquiryUrl}
           target="_blank"
           rel="noreferrer"
-          className="group pointer-events-auto flex w-full items-center justify-between gap-2 border-t border-zinc-200 bg-white py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-zinc-900 focus-visible:outline-offset-[-3px] md:hidden"
+          aria-label="Tanya stok dan ukuran lewat WhatsApp"
+          className="pointer-events-auto ml-[max(1rem,env(safe-area-inset-left))] flex h-12 items-center gap-2 rounded-full bg-emerald-800 px-4 text-white shadow-fab transition-colors hover:bg-emerald-900 md:hidden"
         >
-          <span className="flex min-w-0 flex-col">
-            <span className="text-sm font-semibold">Tanya stok &amp; ukuran</span>
-            <span className="text-xs text-zinc-600">Dibalas saat toko buka</span>
-          </span>
-          <span className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-emerald-800 px-3 text-sm font-semibold text-white group-hover:bg-emerald-900">
-            <MessageCircle size={16} aria-hidden />
-            WhatsApp
+          <MessageCircle size={18} aria-hidden />
+          <span className="flex flex-col">
+            <span className="text-sm font-semibold leading-tight">WhatsApp</span>
+            <span className="text-xs leading-tight">Stok &amp; ukuran</span>
           </span>
         </a>
+        <PublicChatbot />
       </div>
     </div>
   );
