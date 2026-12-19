@@ -142,6 +142,7 @@ export function Switch({ checked, onChange, label }) {
         id={id}
         type="button"
         role="switch"
+        aria-label={label}
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={cx(

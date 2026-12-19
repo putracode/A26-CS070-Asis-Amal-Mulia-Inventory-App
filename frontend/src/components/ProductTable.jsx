@@ -21,8 +21,16 @@ const { use: registerDataTable } = DataTable;
 registerDataTable(DT);
 
 const severity = { danger: 2, warning: 1, ok: 0 };
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 const sizeText = (p) => p.skus.map((s) => `${s.size}: ${s.stock}`).join(" · ");
-const skuRange = (p) => (p.skus.length > 1 ? `${p.skus[0].sku} – ${p.skus.at(-1).sku}` : p.skus[0].sku);
+const skuRange = (p) => {
+  if (p.skus.length <= 1) return p.skus[0].sku;
+  const first = p.skus[0].sku;
+  const last = p.skus.at(-1).sku;
+  const prefix = first.match(/^([A-Z]+-)/)?.[1];
+  return prefix && last.startsWith(prefix) ? `${first}–${last.slice(prefix.length)}` : `${first} – ${last}`;
+};
 
 const chipTone = {
   danger: "border-danger/30 bg-danger-bg text-danger",
@@ -129,7 +137,20 @@ export default function ProductTable({ products, search, onOpenDetail }) {
   const tableRef = useRef(null);
 
   const data = useMemo(
-    () => products.map((p) => ({ ...p, rank: severity[p.status], sizes: sizeText(p), range: skuRange(p) })),
+    () =>
+      products.map((p) => {
+        const unit = p.unit || "pcs";
+        return {
+          ...p,
+          rank: severity[p.status],
+          sizes: sizeText(p),
+          range: skuRange(p),
+          sizeDetails: p.skus
+            .map((s) => `Uk. ${s.size}: ${s.stock} ${unit} (${alertLabel[s.status]})`)
+            .join(" · "),
+          priceSummary: `${priceRange(p.retailMin, p.retailMax)} · Grosir ${priceRange(p.priceMin, p.priceMax)}`,
+        };
+      }),
     [products],
   );
 
@@ -227,7 +248,7 @@ export default function ProductTable({ products, search, onOpenDetail }) {
         {
           name: "actions",
           data: null,
-          title: '<span class="sr-only">Aksi</span>',
+          title: "Aksi",
           orderable: false,
           searchable: false,
           className: "all no-export no-colvis no-reorder dt-actions",
@@ -239,7 +260,28 @@ export default function ProductTable({ products, search, onOpenDetail }) {
       lengthMenu: [10, 25, 50, 100],
       search: { search },
       autoWidth: false,
-      responsive: true,
+      responsive: {
+        details: {
+          // Child row dibangun DataTables di luar React, jadi pakai teks biasa (bukan elemen React).
+          renderer: (api, rowIdx, columns) => {
+            const row = api.row(rowIdx).data() ?? {};
+            const hidden = new Set(columns.filter((c) => c.hidden).map((c) => c.title));
+            const rows = [];
+            if (hidden.has("Jenjang")) rows.push(["Jenjang", row.level]);
+            if (hidden.has("Stok per ukuran")) rows.push(["Stok per ukuran", row.sizeDetails || row.sizes]);
+            if (hidden.has("Total")) rows.push(["Total", `${formatNumber(row.total)} ${row.unit || "pcs"}`]);
+            if (hidden.has("Harga")) rows.push(["Harga", row.priceSummary]);
+            if (hidden.has("Status")) rows.push(["Status", alertLabel[row.status] ?? row.status]);
+            if (!rows.length) return false;
+            return `<dl class="flex flex-col gap-1.5 py-1">${rows
+              .map(
+                ([label, value]) =>
+                  `<div class="flex items-start gap-3"><dt class="w-24 shrink-0 text-caption font-semibold uppercase tracking-[0.04em] text-fg-secondary">${escapeHtml(label)}</dt><dd class="min-w-0 flex-1 whitespace-normal text-body-sm leading-snug text-fg">${escapeHtml(value)}</dd></div>`,
+              )
+              .join("")}</dl>`;
+          },
+        },
+      },
       fixedHeader: { header: true, headerOffset: headerOffset() },
       colReorder: { columns: ":not(.no-reorder)" },
       // Remember column order, visibility and page size; not the search, which comes from the URL.
@@ -265,7 +307,7 @@ export default function ProductTable({ products, search, onOpenDetail }) {
         bottomEnd: "paging",
       },
     }),
-    // Options are read once when the table is created.
+    // Options are read once when the table is created; slot callbacks stay stable via useMemo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
