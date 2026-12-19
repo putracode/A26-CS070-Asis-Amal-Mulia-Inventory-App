@@ -94,8 +94,9 @@ Tunggu migrasi, pembuatan akun owner, dan server selesai dimulai. Untuk menjalan
 | Layanan | Alamat di host |
 | --- | --- |
 | Frontend | http://localhost:5173 |
-| Backend | http://localhost:3000/health |
-| AI Swagger | http://localhost:8000/docs |
+ | Backend | http://localhost:3000/health |
+ | Backend Swagger (API contract) | http://localhost:3000/docs |
+ | AI Swagger | http://localhost:8000/docs |
 | PostgreSQL | `localhost:5433`, atau port `POSTGRES_PORT` yang dipilih |
 
 Buka frontend dan login dengan `ADMIN_EMAIL` serta `ADMIN_PASSWORD` dari `.env`. Migrasi dan akun owner dibuat otomatis saat backend mulai. Untuk memuat data contoh dari Data Science secara manual:

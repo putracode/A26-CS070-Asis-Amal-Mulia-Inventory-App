@@ -25,7 +25,8 @@
     "nanoid": "^5.1.11",
     "node-pg-migrate": "^8.0.4",
     "nodemon": "^3.1.14",
-    "pg": "^8.20.0"
+    "pg": "^8.20.0",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "supertest": "^7.3.2",

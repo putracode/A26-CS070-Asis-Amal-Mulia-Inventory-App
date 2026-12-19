@@ -36,9 +36,10 @@ Gunakan salah satu jalur saja. Jangan menyalakan jalur Docker dan jalur manual b
 | Layanan | Alamat | Keterangan |
 | --- | --- | --- |
 | Frontend | <http://localhost:5173> | Antarmuka aplikasi (mode development) |
-| Backend | <http://localhost:3000/health> | REST API Express |
-| AI Service | <http://localhost:8000/health> | FastAPI terpadu (forecasting dan chatbot) |
-| Swagger AI | <http://localhost:8000/docs> | Dokumentasi endpoint AI |
+ | Backend | <http://localhost:3000/health> | REST API Express |
+ | Backend Swagger | <http://localhost:3000/docs> | Kontrak API backend (OpenAPI 3, anotasi super admin) |
+ | AI Service | <http://localhost:8000/health> | FastAPI terpadu (forecasting dan chatbot) |
+ | Swagger AI | <http://localhost:8000/docs> | Dokumentasi endpoint AI |
 | PostgreSQL Docker | `localhost:5433` | Port host default; dapat diubah lewat `POSTGRES_PORT` |
 | PostgreSQL manual | `localhost:5432` | Port default instalasi PostgreSQL lokal |
 
