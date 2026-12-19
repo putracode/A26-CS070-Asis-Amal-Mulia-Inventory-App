@@ -118,9 +118,9 @@ Notifikasi stok menipis/kritis dapat dikirim ke grup internal toko melalui **Tel
 1. Buat bot baru via `@BotFather`, lalu simpan token bot sebagai `TELEGRAM_BOT_TOKEN` di `.env` root.
 2. Tambahkan bot ke grup internal toko, lalu isi `TELEGRAM_CHAT_ID` dengan ID grup tersebut (ID grup biasanya negatif, misalnya `-100...`). `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` hanya dibaca backend; jangan pernah menaruh token di frontend.
 3. Set `TELEGRAM_ENABLED=true` dan `PUBLIC_APP_URL` (mis. `http://localhost:5173`) lalu jalankan ulang backend: `docker compose up -d backend`.
-4. Uji sebagai super admin lewat Swagger (`/docs`): `GET /notifications/telegram/status`, `POST /notifications/telegram/test`, dan `POST /notifications/telegram/low-stock` untuk mengirim ringkasan stok saat ini.
+4. Buka menu **Notifikasi Telegram** di sidebar sebagai super admin untuk mengaktifkan/menonaktifkan peringatan otomatis dan menjalankan tes manual. Alternatif lewat Swagger (`/docs`): `GET /notifications/telegram/status`, `PUT /notifications/telegram/alerts`, `POST /notifications/telegram/test`, dan `POST /notifications/telegram/low-stock`.
 
-Pesan otomatis dikirim ketika status stok memburuk (`AMAN -> MENIPIS -> KRITIS`) setelah penjualan, pergerakan stok turun, atau prediksi baru; pengiriman memakai antrean `telegram_notification_outbox` dengan retry sehingga kegagalan Telegram tidak menggagalkan transaksi toko. Hindari mengirim data pribadi pelanggan melalui bot.
+Pesan otomatis dikirim ketika status stok memburuk (`AMAN -> MENIPIS -> KRITIS`) setelah penjualan, pergerakan stok turun, atau prediksi baru; pengiriman memakai antrean `telegram_notification_outbox` dengan retry sehingga kegagalan Telegram tidak menggagalkan transaksi toko. Sakelar **Kirim peringatan stok otomatis** di halaman pengaturan web hanya menghentikan antrean peringatan otomatis baru; tombol tes manual dan ringkasan stok tetap dapat dipakai selama integrasi Telegram aktif. Hindari mengirim data pribadi pelanggan melalui bot.
 
 ### 5.3 Perintah harian dan verifikasi
 

@@ -4,6 +4,7 @@ import {
   isTelegramActive,
   sendCurrentLowStockSummary,
   sendTestTelegram,
+  setTelegramAlertsEnabled,
 } from "../notification-service.js";
 
 const TELEGRAM_DISABLED_MESSAGE =
@@ -40,4 +41,16 @@ export const sendLowStockTelegram = async (_req, res) => {
       reason: safeFailureReason(error),
     });
   }
+};
+
+export const updateTelegramAlerts = async (req, res) => {
+  const enabled = Boolean(req.validated.enabled);
+  await setTelegramAlertsEnabled(enabled, req.user?.id ?? null);
+  const data = await getTelegramStatus();
+  return response(
+    res,
+    200,
+    enabled ? "Peringatan stok otomatis Telegram diaktifkan" : "Peringatan stok otomatis Telegram dinonaktifkan",
+    data
+  );
 };

@@ -28,9 +28,32 @@ export function isTelegramActive() {
   return getTelegramConfig().active;
 }
 
+export async function isTelegramAlertsEnabled() {
+  try {
+    const result = await pool.query("SELECT alerts_enabled FROM telegram_settings WHERE id = 1");
+    return result.rows.length ? Boolean(result.rows[0].alerts_enabled) : true;
+  } catch {
+    return true;
+  }
+}
+
+export async function setTelegramAlertsEnabled(enabled, userId = null) {
+  const result = await pool.query(
+    `INSERT INTO telegram_settings (id, alerts_enabled, updated_by, updated_at)
+     VALUES (1, $1, $2, current_timestamp)
+     ON CONFLICT (id) DO UPDATE
+     SET alerts_enabled = $1, updated_by = $2, updated_at = current_timestamp
+     RETURNING alerts_enabled, updated_at`,
+    [Boolean(enabled), userId]
+  );
+  return result.rows[0];
+}
+
 export async function getTelegramStatus() {
   const cfg = getTelegramConfig();
   const outbox = { pending: 0, sending: 0, sent: 0, failed: 0 };
+  let alertsEnabled = true;
+  let settingsUpdatedAt = null;
   try {
     const result = await pool.query(
       "SELECT status, COUNT(*)::int AS total FROM telegram_notification_outbox GROUP BY status"
@@ -42,13 +65,25 @@ export async function getTelegramStatus() {
   } catch {
     // Status remains useful even if the outbox table cannot be read.
   }
+  try {
+    const setting = await pool.query("SELECT alerts_enabled, updated_at FROM telegram_settings WHERE id = 1");
+    if (setting.rows.length) {
+      alertsEnabled = Boolean(setting.rows[0].alerts_enabled);
+      settingsUpdatedAt = setting.rows[0].updated_at;
+    }
+  } catch {
+    // Default to enabled if the settings row cannot be read.
+  }
   return {
     enabled: cfg.enabled,
     configured: cfg.configured,
     active: cfg.active,
+    alertsEnabled,
+    triggerActive: cfg.active && alertsEnabled,
     chatId: cfg.chatId ? maskChatId(cfg.chatId) : null,
     appUrl: cfg.appUrl,
     workerStarted,
+    settingsUpdatedAt,
     outbox,
   };
 }
@@ -84,6 +119,9 @@ export async function queueStockAlert({ eventKey, source, reference = null, item
 
   const cfg = getTelegramConfig();
   if (!cfg.active) return { queued: false, id: null, reason: "disabled" };
+  if (!(await isTelegramAlertsEnabled())) {
+    return { queued: false, id: null, reason: "triggers_disabled" };
+  }
 
   const message = buildStockAlertMessage({
     source,

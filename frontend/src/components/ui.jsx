@@ -134,7 +134,7 @@ export function LegendItem({ color, label, size = 10 }) {
   );
 }
 
-export function Switch({ checked, onChange, label }) {
+export function Switch({ checked, onChange, label, disabled = false }) {
   const id = useId();
   return (
     <div className="inline-flex items-center gap-2">
@@ -144,9 +144,10 @@ export function Switch({ checked, onChange, label }) {
         role="switch"
         aria-label={label}
         aria-checked={checked}
-        onClick={() => onChange(!checked)}
+        disabled={disabled}
+        onClick={() => !disabled && onChange(!checked)}
         className={cx(
-          "relative h-5 w-[34px] shrink-0 rounded-lg p-0.5 transition-colors duration-150 ease-out",
+          "relative h-5 w-[34px] shrink-0 rounded-lg p-0.5 transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50",
           checked ? "bg-brand" : "bg-line",
         )}
       >

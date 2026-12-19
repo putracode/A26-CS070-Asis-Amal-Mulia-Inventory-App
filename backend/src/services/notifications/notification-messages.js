@@ -2,7 +2,7 @@ const numberFormat = new Intl.NumberFormat("id-ID");
 const formatNumber = (value) => numberFormat.format(Number(value) || 0);
 
 const STATUS_RANK = { KRITIS: 0, MENIPIS: 1, AMAN: 2 };
-const STATUS_LABEL = { KRITIS: "KRITIS", MENIPIS: "MENIPIS", AMAN: "AMAN" };
+const STATUS_EMOJI = { KRITIS: "🔴", MENIPIS: "🟠" };
 const MAX_ITEMS_PER_MESSAGE = 8;
 
 const sortUrgent = (items) =>
@@ -13,24 +13,36 @@ const sortUrgent = (items) =>
       String(a.sku_code ?? "").localeCompare(String(b.sku_code ?? "")),
   );
 
-function formatItem(item) {
+function formatItem(item, index) {
   const unit = item.unit || "pcs";
-  const parts = [
-    STATUS_LABEL[item.alert_status] ?? item.alert_status,
-    `sisa ${formatNumber(item.current_stock)} ${unit}`,
-    `min ${formatNumber(item.min_stock)} ${unit}`,
+  const name = String(item.full_name || item.sku_code || "Produk").slice(0, 120);
+  const sku = item.sku_code || "-";
+  const emoji = STATUS_EMOJI[item.alert_status] ?? "⚠️";
+  const lines = [
+    `${index}. ${emoji} ${name}`,
+    `   SKU: ${sku}`,
+    `   Status: ${item.alert_status}`,
+    `   Stok saat ini: ${formatNumber(item.current_stock)} ${unit}`,
+    `   Stok minimum: ${formatNumber(item.min_stock)} ${unit}`,
   ];
   if (Number(item.recommended_restock_qty) > 0) {
-    parts.push(`saran pesan ${formatNumber(item.recommended_restock_qty)} ${unit}`);
+    lines.push(`   Saran pesan: ${formatNumber(item.recommended_restock_qty)} ${unit}`);
   }
-  const name = String(item.full_name || item.sku_code || "Produk").slice(0, 120);
-  const sku = item.sku_code ? ` [${item.sku_code}]` : "";
-  return `• ${name}${sku}\n  ${parts.join(" · ")}`;
+  return lines.join("\n");
+}
+
+function itemLines(items) {
+  const sorted = sortUrgent(items);
+  const shown = sorted.slice(0, MAX_ITEMS_PER_MESSAGE);
+  const remaining = sorted.length - shown.length;
+  const blocks = shown.map((item, index) => formatItem(item, index + 1));
+  if (remaining > 0) blocks.push(`…dan ${formatNumber(remaining)} ukuran lainnya.`);
+  return blocks.join("\n\n");
 }
 
 function appendLink(text, appUrl) {
   const url = String(appUrl || "").replace(/\/+$/, "");
-  return url ? `${text}\n\nLihat daftar: ${url}/produk?stok=menipis` : text;
+  return url ? `${text}\n\n🔗 Lihat daftar lengkap:\n${url}/produk?stok=menipis` : text;
 }
 
 function summarize(items) {
@@ -39,13 +51,24 @@ function summarize(items) {
   return { critical, warning };
 }
 
-function itemLines(items) {
-  const sorted = sortUrgent(items);
-  const shown = sorted.slice(0, MAX_ITEMS_PER_MESSAGE);
-  const remaining = sorted.length - shown.length;
-  const lines = shown.map(formatItem);
-  if (remaining > 0) lines.push(`…dan ${formatNumber(remaining)} ukuran lainnya.`);
-  return lines.join("\n");
+function countLines(urgentLength, critical, warning) {
+  return [
+    `${formatNumber(urgentLength)} ukuran perlu dipesan:`,
+    `• ${formatNumber(critical)} kritis`,
+    `• ${formatNumber(warning)} menipis`,
+  ].join("\n");
+}
+
+function sourceLabel(source, reference) {
+  if (source === "SALE") return reference ? `Penjualan ${reference}` : "Penjualan";
+  if (source === "STOCK_MOVEMENT") {
+    const movement = { OUT: "Pengurangan stok", IN: "Stok masuk", ADJUSTMENT: "Penyesuaian stok" }[
+      String(reference ?? "").toUpperCase()
+    ];
+    return movement || "Pergerakan stok";
+  }
+  if (source === "FORECAST") return "Prediksi stok terbaru";
+  return reference ? `Pemantauan stok (${reference})` : "Pemantauan stok";
 }
 
 export function buildStockAlertMessage({ source, reference, items, appUrl }) {
@@ -53,20 +76,16 @@ export function buildStockAlertMessage({ source, reference, items, appUrl }) {
   if (!urgent.length) return "";
 
   const { critical, warning } = summarize(urgent);
-  let heading = "Peringatan stok";
-  if (source === "SALE") {
-    heading = reference ? `Peringatan stok — Penjualan ${reference}` : "Peringatan stok — Penjualan";
-  } else if (source === "STOCK_MOVEMENT") {
-    heading = "Peringatan stok — Pergerakan stok";
-  } else if (source === "FORECAST") {
-    heading = "Peringatan stok — Prediksi baru";
-  }
-
   const body = [
-    `⚠️ ${heading}`,
-    `${formatNumber(urgent.length)} ukuran perlu perhatian (${formatNumber(critical)} kritis, ${formatNumber(warning)} menipis).`,
+    "⚠️ PERINGATAN STOK",
+    `Sumber: ${sourceLabel(source, reference)}`,
     "",
+    countLines(urgent.length, critical, warning),
+    "",
+    "Ukuran yang perlu ditindaklanjuti:",
     itemLines(urgent),
+    "",
+    "Tindak lanjut: segera cek stok dan lakukan restock.",
   ].join("\n");
 
   return appendLink(body, appUrl);
@@ -75,18 +94,32 @@ export function buildStockAlertMessage({ source, reference, items, appUrl }) {
 export function buildLowStockSummaryMessage({ items, appUrl }) {
   const urgent = (items ?? []).filter((item) => item && item.alert_status && item.alert_status !== "AMAN");
   if (!urgent.length) {
-    return appendLink("✅ Semua stok aman\nTidak ada ukuran yang menipis atau kritis saat ini.", appUrl);
+    const safe = [
+      "✅ SEMUA STOK AMAN",
+      "Tidak ada ukuran yang menipis atau kritis saat ini.",
+      "",
+      "Tindak lanjut: tidak perlu restock saat ini.",
+    ].join("\n");
+    return appendLink(safe, appUrl);
   }
   const { critical, warning } = summarize(urgent);
   const body = [
-    "⚠️ Ringkasan stok menipis & kritis",
-    `${formatNumber(urgent.length)} ukuran perlu dipesan (${formatNumber(critical)} kritis, ${formatNumber(warning)} menipis).`,
+    "📋 RINGKASAN STOK SAAT INI",
     "",
+    countLines(urgent.length, critical, warning),
+    "",
+    "Daftar paling mendesak:",
     itemLines(urgent),
+    "",
+    "Tindak lanjut: buka daftar produk untuk melihat semua ukuran yang perlu dipesan.",
   ].join("\n");
   return appendLink(body, appUrl);
 }
 
 export function buildTestMessage() {
-  return "✅ Tes notifikasi Telegram berhasil.\nBot informasi stok Toko Seragam Asis Amal Mulia sudah terhubung.";
+  return [
+    "✅ KONEKSI TELEGRAM BERHASIL",
+    "Bot informasi stok Toko Seragam Asis Amal Mulia sudah terhubung.",
+    "Peringatan otomatis akan dikirim saat stok berubah menjadi MENIPIS atau KRITIS.",
+  ].join("\n");
 }

@@ -10,6 +10,7 @@ import StockIn from "./pages/app/StockIn";
 import Sales from "./pages/app/Sales";
 import Forecast from "./pages/app/Forecast";
 import Users from "./pages/app/Users";
+import TelegramSettings from "./pages/app/TelegramSettings";
 import AiAssistant from "./components/AiAssistant";
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/asisten" element={<AiAssistant />} />
           <Route element={<RequireRole role="owner" />}>
             <Route path="/pengguna" element={<Users />} />
+            <Route path="/notifikasi-telegram" element={<TelegramSettings />} />
           </Route>
         </Route>
         </Route>

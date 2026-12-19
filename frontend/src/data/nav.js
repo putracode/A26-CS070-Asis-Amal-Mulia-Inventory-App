@@ -1,4 +1,4 @@
-import { House, Package, PackagePlus, ReceiptText, Sparkles, TrendingUp, Users } from "lucide-react";
+import { BellRing, House, Package, PackagePlus, ReceiptText, Sparkles, TrendingUp, Users } from "lucide-react";
 
 /**
  * App navigation. `label` is the desktop tab, `drawerLabel` the mobile drawer
@@ -64,6 +64,16 @@ export const appNav = [
     hint: "Tambah, ubah, hapus akun.",
     icon: Users,
     title: "Kelola Pengguna",
+    group: "Pengaturan",
+    ownerOnly: true,
+  },
+  {
+    to: "/notifikasi-telegram",
+    label: "Notifikasi Telegram",
+    drawerLabel: "Notifikasi Telegram",
+    hint: "Atur peringatan stok ke bot Telegram.",
+    icon: BellRing,
+    title: "Notifikasi Telegram",
     group: "Pengaturan",
     ownerOnly: true,
   },

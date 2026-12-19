@@ -986,6 +986,28 @@ const openapi = {
         },
       },
     },
+    "/notifications/telegram/alerts": {
+      put: {
+        tags: ["Notifications"],
+        summary: "Aktifkan atau nonaktifkan peringatan stok otomatis Telegram (super admin)",
+        description:
+          "Mengubah sakelar peringatan otomatis yang dipakai backend. Saat nonaktif, event penjualan/stok/prediksi tidak mengantrekan pesan baru; endpoint test dan ringkasan manual tetap dapat dipakai.",
+        requestBody: jsonBody({
+          type: "object",
+          required: ["enabled"],
+          properties: { enabled: { type: "boolean", example: true } },
+        }),
+        responses: {
+          200: ok("Pengaturan peringatan otomatis Telegram berhasil diperbarui.", {
+            type: "object",
+            additionalProperties: true,
+          }),
+          400: badRequest,
+          401: unauthorized,
+          403: forbidden,
+        },
+      },
+    },
     "/notifications/telegram/status": {
       get: {
         tags: ["Notifications"],
@@ -999,9 +1021,12 @@ const openapi = {
               enabled: { type: "boolean" },
               configured: { type: "boolean" },
               active: { type: "boolean" },
+              alertsEnabled: { type: "boolean", description: "Apakah peringatan otomatis stok diaktifkan dari pengaturan web." },
+              triggerActive: { type: "boolean", description: "true bila integrasi aktif dan peringatan otomatis diaktifkan." },
               chatId: { type: "string", nullable: true, example: "***6789" },
               appUrl: { type: "string" },
               workerStarted: { type: "boolean" },
+              settingsUpdatedAt: { type: "string", format: "date-time", nullable: true },
               outbox: {
                 type: "object",
                 properties: {
@@ -1023,7 +1048,7 @@ const openapi = {
         tags: ["Notifications"],
         summary: "Kirim pesan uji Telegram (super admin)",
         description:
-          "Mengirim pesan tes langsung ke chat tujuan. Konfigurasikan TELEGRAM_ENABLED=true, TELEGRAM_BOT_TOKEN, dan TELEGRAM_CHAT_ID di backend.",
+          "Mengirim pesan tes langsung ke chat tujuan. Konfigurasikan TELEGRAM_ENABLED=true, TELEGRAM_BOT_TOKEN, dan TELEGRAM_CHAT_ID di backend. Tetap berfungsi walau peringatan otomatis dinonaktifkan.",
         responses: {
           200: ok("Pesan uji Telegram berhasil dikirim.", {
             type: "object",
@@ -1057,7 +1082,7 @@ const openapi = {
         tags: ["Notifications"],
         summary: "Kirim ringkasan stok menipis & kritis ke Telegram (super admin)",
         description:
-          "Mengirim ringkasan kondisi stok terkini (ukuran menipis/kritis beserta saran pesan) ke chat Telegram yang dikonfigurasi.",
+          "Mengirim ringkasan kondisi stok terkini (ukuran menipis/kritis beserta saran pesan) ke chat Telegram yang dikonfigurasi. Tetap berfungsi walau peringatan otomatis dinonaktifkan.",
         responses: {
           200: ok("Ringkasan stok menipis & kritis berhasil dikirim ke Telegram.", {
             type: "object",

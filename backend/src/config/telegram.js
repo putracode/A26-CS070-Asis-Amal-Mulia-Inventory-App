@@ -13,6 +13,8 @@ export function getTelegramConfig() {
   const chatId = String(process.env.TELEGRAM_CHAT_ID ?? "").trim();
   const apiBase = trimUrl(process.env.TELEGRAM_API_BASE_URL, "https://api.telegram.org");
   const appUrl = trimUrl(process.env.PUBLIC_APP_URL, "http://localhost:5173");
+  // Automated tests must never send real messages to the production/store chat.
+  const testRuntime = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
   return {
     enabled,
     token,
@@ -20,7 +22,7 @@ export function getTelegramConfig() {
     apiBase,
     appUrl,
     configured: Boolean(token && chatId),
-    active: Boolean(enabled && token && chatId),
+    active: Boolean(enabled && token && chatId && !testRuntime),
   };
 }
 
