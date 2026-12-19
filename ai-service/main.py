@@ -21,6 +21,7 @@ if str(CHATBOT_DIR) not in sys.path:
 from chatbot.app import router as chatbot_router
 from database import initialize_database
 from forecasting.app import router as forecasting_router
+from public_chatbot.app import router as public_chatbot_router
 from smart_insight.app import router as smart_insight_router
 
 
@@ -46,10 +47,11 @@ def create_app() -> FastAPI:
         return {
             "status": "ok",
             "service": "asis-amal-mulia-unified-ai",
-            "modules": ["chatbot", "forecasting", "smart_insight"],
+            "modules": ["chatbot", "public_chatbot", "forecasting", "smart_insight"],
         }
 
     app.include_router(chatbot_router)
+    app.include_router(public_chatbot_router)
     app.include_router(forecasting_router)
     app.include_router(smart_insight_router)
     return app

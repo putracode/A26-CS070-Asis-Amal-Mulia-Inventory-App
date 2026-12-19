@@ -5,6 +5,7 @@ import productsRouter from "../services/products/routes/index.js";
 import stockMovementsRouter from "../services/stock-movements/routes/index.js";
 import transactionsRouter from "../services/transactions/routes/index.js";
 import predictionsRouter from "../services/predictions/routes/index.js";
+import publicChatbotRouter from "../services/public-chatbot/routes/index.js";
 import response from "../utils/response.js";
 
 const router = Router();
@@ -20,6 +21,7 @@ router.use("/users", usersRouter);
 router.use("/products", productsRouter);
 router.use("/stock-movements", stockMovementsRouter);
 router.use("/transactions", transactionsRouter);
+router.use("/chatbot/public", publicChatbotRouter);
 router.use("/", predictionsRouter);
 
 export default router;
