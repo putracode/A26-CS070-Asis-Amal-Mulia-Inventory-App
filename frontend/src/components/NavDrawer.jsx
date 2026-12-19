@@ -52,7 +52,8 @@ export default function NavDrawer({ id, open, onClose, onClosed, user, items, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const item = "flex w-full items-center gap-3 rounded-md px-3 py-[11px] text-left text-body";
+  const item = "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-body";
+  const iconTile = "grid size-9 shrink-0 place-items-center rounded-lg";
 
   return (
     <dialog
@@ -119,8 +120,13 @@ export default function NavDrawer({ id, open, onClose, onClosed, user, items, on
                     i.assistant ? (
                       <li key="asisten">
                         <button type="button" onClick={onAskAssistant} className={cx(item, "row-hover font-medium")}>
-                          <MessageSquare size={19} aria-hidden className="shrink-0 text-fg-secondary" />
-                          Asisten AI
+                          <span aria-hidden className={cx(iconTile, "bg-subtle text-fg-secondary")}>
+                            <MessageSquare size={18} />
+                          </span>
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="text-body-sm font-semibold">Asisten AI</span>
+                            <span className="text-small leading-snug text-fg-secondary">Tanya stok lewat obrolan.</span>
+                          </span>
                         </button>
                       </li>
                     ) : (
@@ -128,12 +134,22 @@ export default function NavDrawer({ id, open, onClose, onClosed, user, items, on
                         <NavLink
                           to={i.to}
                           onClick={onClose}
+                          title={i.hint}
                           className={({ isActive }) => cx(item, isActive ? "bg-brand-soft font-bold text-brand" : "row-hover font-medium")}
                         >
                           {({ isActive }) => (
                             <>
-                              <i.icon size={19} aria-hidden className={cx("shrink-0", isActive ? "text-brand" : "text-fg-secondary")} />
-                              <span className="min-w-0 flex-1">{i.drawerLabel ?? i.label}</span>
+                              <span aria-hidden className={cx(iconTile, isActive ? "bg-brand text-fg-on-brand" : "bg-subtle text-fg-secondary")}>
+                                <i.icon size={18} />
+                              </span>
+                              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <span className="truncate text-body-sm font-semibold">{i.drawerLabel ?? i.label}</span>
+                                {i.hint && (
+                                  <span className={cx("text-small leading-snug", isActive ? "text-brand-strong" : "text-fg-secondary")}>
+                                    {i.hint}
+                                  </span>
+                                )}
+                              </span>
                               {i.badge && (
                                 <Badge tone={i.badge.tone}>
                                   <span aria-hidden>{i.badge.text}</span>
@@ -154,8 +170,10 @@ export default function NavDrawer({ id, open, onClose, onClosed, user, items, on
 
         <div className="flex items-center gap-3 border-t border-line pt-3">
           <button type="button" onClick={onSignOut} className={cx(item, "row-hover flex-1 font-semibold text-danger")}>
-            <LogOut size={18} aria-hidden className="shrink-0" />
-            Keluar
+            <span aria-hidden className={cx(iconTile, "bg-danger-bg text-danger")}>
+              <LogOut size={18} />
+            </span>
+            <span className="min-w-0 flex-1 text-body-sm">Keluar</span>
           </button>
           <span className="pr-1 text-small text-fg-secondary">v1.0</span>
         </div>

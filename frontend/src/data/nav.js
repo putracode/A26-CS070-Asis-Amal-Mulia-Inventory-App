@@ -2,29 +2,63 @@ import { House, Package, PackagePlus, ReceiptText, TrendingUp, Users } from "luc
 
 /**
  * App navigation. `label` is the desktop tab, `drawerLabel` the mobile drawer
- * item (design "Mobile · Variasi Navigasi" E), `group` its drawer section.
+ * item, `hint` explains what each menu is for (drawer subtitle + desktop title),
+ * and `group` the drawer section.
  */
 export const appNav = [
-  { to: "/dasbor", label: "Dasbor", drawerLabel: "Dasbor & Insight", icon: House, title: "Dasbor Toko", group: "Utama" },
+  {
+    to: "/dasbor",
+    label: "Dasbor",
+    drawerLabel: "Dasbor & Insight",
+    hint: "Ringkasan penjualan, stok, dan restock.",
+    icon: House,
+    title: "Dasbor Toko",
+    group: "Utama",
+  },
   {
     to: "/produk",
     label: "Produk & Stok",
+    hint: "Cari produk, cek stok, atur harga.",
     icon: Package,
     title: "Produk & Stok",
     group: "Utama",
     // badge: set at runtime from the low-stock count (AppLayout).
   },
-  { to: "/stok-masuk", label: "Stok Masuk", icon: PackagePlus, title: "Stok Masuk", group: "Utama" },
-  { to: "/penjualan", label: "Penjualan", icon: ReceiptText, title: "Penjualan", group: "Utama" },
+  {
+    to: "/stok-masuk",
+    label: "Stok Masuk",
+    hint: "Catat barang masuk.",
+    icon: PackagePlus,
+    title: "Stok Masuk",
+    group: "Utama",
+  },
+  {
+    to: "/penjualan",
+    label: "Penjualan",
+    hint: "Catat nota dan lihat riwayat.",
+    icon: ReceiptText,
+    title: "Penjualan",
+    group: "Utama",
+  },
   {
     to: "/prediksi",
-    label: "Prediksi",
+    label: "Prediksi & Restock",
     drawerLabel: "Prediksi & Restock",
+    hint: "Hitung prediksi dan daftar restock.",
     icon: TrendingUp,
     title: "Prediksi & Restock",
     group: "Analisis",
   },
-  { to: "/pengguna", label: "Pengguna", icon: Users, title: "Kelola Pengguna", group: "Pengaturan", ownerOnly: true },
+  {
+    to: "/pengguna",
+    label: "Pengguna",
+    drawerLabel: "Kelola Pengguna",
+    hint: "Tambah, ubah, hapus akun.",
+    icon: Users,
+    title: "Kelola Pengguna",
+    group: "Pengaturan",
+    ownerOnly: true,
+  },
 ];
 
 export const navGroups = ["Utama", "Analisis", "Pengaturan"];

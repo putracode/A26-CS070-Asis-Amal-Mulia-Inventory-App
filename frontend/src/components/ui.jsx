@@ -1,12 +1,13 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../lib/ui-helpers";
 
-export function PageHeader({ pretitle, title, children }) {
+export function PageHeader({ pretitle, title, description, children }) {
   return (
     <div className="flex flex-wrap items-end gap-2.5">
       <div className="flex min-w-[14rem] flex-1 flex-col gap-1">
         <p className="eyebrow">{pretitle}</p>
         <h1 className="text-heading font-bold tracking-[-0.014em] text-fg">{title}</h1>
+        {description && <p className="max-w-[68ch] text-body text-fg-secondary">{description}</p>}
       </div>
       {children}
     </div>

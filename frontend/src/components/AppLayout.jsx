@@ -6,11 +6,14 @@ import AccountMenu from "./AccountMenu";
 import AiAssistant from "./AiAssistant";
 import SignOutDialog from "./SignOutDialog";
 import NavDrawer from "./NavDrawer";
+import { Badge } from "./ui";
 import { appNav, navFor } from "../data/nav";
 import { getSessionUser, signOut } from "../lib/session";
 import { STOCK_CHANGED } from "../lib/inventory";
 import api from "../services/api";
 import { cx } from "../lib/ui-helpers";
+
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
 
 function QuickSearch() {
   const ref = useRef(null);
@@ -35,21 +38,30 @@ function QuickSearch() {
         e.preventDefault();
         const q = ref.current.value.trim();
         navigate(q ? `/produk?q=${encodeURIComponent(q)}` : "/produk");
+        ref.current.blur();
       }}
     >
       <Search size={16} aria-hidden className="shrink-0 text-fg-secondary" />
       <label htmlFor="quick-search" className="sr-only">
-        Cek stok cepat
+        Cari produk, SKU, atau ukuran
       </label>
       <input
         id="quick-search"
         ref={ref}
         type="search"
-        placeholder="Cek stok cepat…"
+        placeholder="Cari produk, SKU, atau ukuran…"
         autoComplete="off"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.currentTarget.value = "";
+            e.currentTarget.blur();
+          }
+        }}
         className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-placeholder"
       />
-      <kbd className="rounded-sm border border-line px-[5px] py-px font-sans text-caption text-fg-secondary">Ctrl K</kbd>
+      <kbd className="rounded-sm border border-line px-[5px] py-px font-sans text-caption text-fg-secondary">
+        {isMac ? "⌘ K" : "Ctrl K"}
+      </kbd>
     </form>
   );
 }
@@ -175,18 +187,31 @@ export default function AppLayout() {
             <Link
               to="/produk"
               aria-label="Cari produk"
-              className="hidden size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 hover:bg-subtle hover:text-fg sm:grid xl:hidden"
+              title="Cari produk, SKU, atau ukuran"
+              className="grid size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 hover:bg-subtle hover:text-fg xl:hidden"
             >
               <Search size={19} aria-hidden />
             </Link>
             <Link
               to="/produk?stok=menipis"
-              aria-label={lowCount ? `Notifikasi: ${lowCount} ukuran stok menipis` : "Notifikasi: tidak ada stok menipis"}
+              aria-label={
+                lowCount
+                  ? `Notifikasi: ${lowCount} ukuran stok menipis. Buka daftar produk yang perlu dipesan.`
+                  : lowCount === 0
+                    ? "Notifikasi: tidak ada stok menipis"
+                    : "Notifikasi stok"
+              }
+              title={lowCount ? `${lowCount} ukuran perlu dipesan` : "Tidak ada stok menipis"}
               className="relative grid size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 hover:bg-subtle hover:text-fg"
             >
               <Bell size={19} aria-hidden />
               {lowCount > 0 && (
-                <span aria-hidden className="absolute right-[7px] top-[7px] size-[7px] rounded-full bg-danger ring-2 ring-surface" />
+                <span
+                  aria-hidden
+                  className="tabular absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-fg-on-brand ring-2 ring-surface"
+                >
+                  {lowCount > 99 ? "99+" : lowCount}
+                </span>
               )}
             </Link>
           </div>
@@ -195,30 +220,41 @@ export default function AppLayout() {
           </div>
         </div>
 
-        <nav aria-label="Menu utama" className="hidden h-[54px] items-center gap-0.5 border-b border-line bg-surface px-6 lg:flex">
-          <ul className="-mb-px flex h-full min-w-0 flex-1 items-stretch gap-1 overflow-x-auto [scrollbar-width:none]">
-            {items.map(({ to, label, icon: Icon }) => (
-              <li key={to} className="flex">
-                <NavLink
-                  to={to}
-                  className={({ isActive }) =>
-                    cx(
-                      "flex items-center gap-2 whitespace-nowrap border-b-2 px-3 text-body transition-colors duration-150 ease-out",
-                      isActive
-                        ? "border-brand font-semibold text-brand"
-                        : "border-transparent font-medium text-fg-secondary hover:border-line hover:text-fg",
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <Icon size={17} aria-hidden className={isActive ? "text-brand" : undefined} />
-                      {label}
-                    </>
-                  )}
-                </NavLink>
-              </li>
-            ))}
+        <nav aria-label="Menu utama" className="hidden h-[56px] items-center gap-0.5 border-b border-line bg-surface px-4 sm:px-6 lg:flex">
+          <ul className="flex h-full min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+            {items.map(({ to, label, icon: Icon, hint, group, badge }, idx) => {
+              const showDivider = idx > 0 && group !== items[idx - 1].group;
+              return (
+                <li key={to} className="flex shrink-0 items-center">
+                  {showDivider && <span aria-hidden className="mx-1 h-5 w-px bg-line" />}
+                  <NavLink
+                    to={to}
+                    title={hint}
+                    className={({ isActive }) =>
+                      cx(
+                        "flex min-h-[38px] items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-body transition-colors duration-150 ease-out",
+                        isActive
+                          ? "bg-brand-soft font-semibold text-brand"
+                          : "font-medium text-fg-secondary hover:bg-subtle hover:text-fg",
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <Icon size={17} aria-hidden className={isActive ? "text-brand" : undefined} />
+                        <span>{label}</span>
+                        {badge && (
+                          <Badge tone={badge.tone} className="rounded-full px-1.5 py-0 text-caption font-bold">
+                            <span aria-hidden>{badge.text}</span>
+                            <span className="sr-only">{badge.srText}</span>
+                          </Badge>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              );
+            })}
           </ul>
           <QuickSearch />
         </nav>

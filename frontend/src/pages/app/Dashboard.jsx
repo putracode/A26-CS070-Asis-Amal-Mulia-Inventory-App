@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, BarChart3, LayoutDashboard, PackagePlus, Plus, RefreshCw, TrendingDown, TrendingUp, TriangleAlert } from "lucide-react";
 import api from "../../services/api";
 import { Badge, Card, CardHeader, PageHeader } from "../../components/ui";
@@ -79,6 +79,7 @@ function StatCard({ label, value, delta, sub, period = "30 hari", goodWhenUp = t
         <span className="tabular text-display-sm font-bold tracking-[-0.02em] text-fg">{value}</span>
         {delta != null && (
           <span className={cx("inline-flex items-center gap-[3px] text-body-sm font-semibold", good ? "text-brand" : "text-danger")}>
+            <span className="sr-only">{up ? "Naik" : "Turun"} </span>
             {delta > 0 ? "+" : ""}
             {delta}%
             <TrendIcon size={15} aria-hidden />
@@ -160,17 +161,16 @@ function matchLevel(product) {
   return null;
 }
 
-function matrixCellTone(stock) {
-  if (stock == null) return "bg-subtle text-fg-placeholder";
-  if (stock < 10) return "border border-danger/25 bg-danger-bg text-danger";
-  if (stock < 20) return "border border-warning/25 bg-warning-bg text-warning";
-  if (stock < 50) return "bg-brand-soft text-brand-strong";
-  return "bg-brand text-fg-on-brand";
+function matrixCellTone(cell) {
+  if (!cell) return "bg-subtle text-fg-placeholder";
+  if (cell.kritis > 0) return "border border-danger/25 bg-danger-bg text-danger";
+  if (cell.menipis > 0) return "border border-warning/25 bg-warning-bg text-warning";
+  return "bg-brand-soft text-brand-strong";
 }
 
 function StockSizeMatrix({ products }) {
   const sizesSet = new Set();
-  const totals = new Map();
+  const cells = new Map();
 
   for (const p of products) {
     const lvl = matchLevel(p);
@@ -178,7 +178,12 @@ function StockSizeMatrix({ products }) {
     if (!lvl || !sz || sz === "ALL" || sz === "ALL SIZE") continue;
     sizesSet.add(sz);
     const k = `${lvl}:${sz}`;
-    totals.set(k, (totals.get(k) ?? 0) + (Number(p.current_stock) || 0));
+    const cell = cells.get(k) ?? { stock: 0, kritis: 0, menipis: 0, aman: 0 };
+    cell.stock += Number(p.current_stock) || 0;
+    if (p.alert_status === "KRITIS") cell.kritis += 1;
+    else if (p.alert_status === "MENIPIS") cell.menipis += 1;
+    else cell.aman += 1;
+    cells.set(k, cell);
   }
 
   const sizes = [...sizesSet]
@@ -223,17 +228,20 @@ function StockSizeMatrix({ products }) {
                     {row.label}
                   </th>
                   {sizes.map((sz) => {
-                    const val = totals.get(`${row.key}:${sz}`);
+                    const cell = cells.get(`${row.key}:${sz}`);
+                    const title = cell
+                      ? `${row.label} ukuran ${sz}: total stok ${formatNumber(cell.stock)} unit · ${cell.kritis} kritis, ${cell.menipis} menipis, ${cell.aman} aman`
+                      : `${row.label} ukuran ${sz}: tidak ada varian`;
                     return (
                       <td key={sz}>
                         <span
-                          title={val != null ? `${row.label} ukuran ${sz}: ${formatNumber(val)} pcs` : `${row.label} ukuran ${sz}: tidak ada varian`}
+                          title={title}
                           className={cx(
                             "tabular inline-flex h-9 w-full min-w-[38px] items-center justify-center rounded-md px-1.5 font-semibold",
-                            matrixCellTone(val),
+                            matrixCellTone(cell),
                           )}
                         >
-                          {val != null ? formatNumber(val) : "—"}
+                          {cell ? formatNumber(cell.stock) : "—"}
                         </span>
                       </td>
                     );
@@ -247,19 +255,15 @@ function StockSizeMatrix({ products }) {
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 text-caption text-fg-secondary">
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden className="size-2.5 rounded-xs border border-danger/30 bg-danger-bg" />
-          &lt; 10 (kritis)
+          Ada yang kritis
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden className="size-2.5 rounded-xs border border-warning/30 bg-warning-bg" />
-          10–19
+          Ada yang menipis
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden className="size-2.5 rounded-xs bg-brand-soft" />
-          20–49
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="size-2.5 rounded-xs bg-brand" />
-          ≥ 50
+          Semua aman
         </span>
       </div>
     </Card>
@@ -269,6 +273,8 @@ function StockSizeMatrix({ products }) {
 function ForecastRestockCard({ forecast }) {
   const recs = (forecast?.stockRecommendations ?? []).filter((r) => Number(r.recommended_order_qty) > 0).slice(0, 4);
   const totalUnits = Number(forecast?.summary?.totalRestockUnits) || 0;
+  const skusToRestock = Number(forecast?.summary?.totalSkusToRestock) || 0;
+  const weeksAhead = Number(forecast?.weeksAhead) || 4;
   const restockSplit = unitBreakdown(
     sumByUnit(
       (forecast?.stockRecommendations ?? []).filter((r) => Number(r.recommended_order_qty) > 0),
@@ -286,11 +292,22 @@ function ForecastRestockCard({ forecast }) {
       className="on-dark flex flex-col gap-4 rounded-xl bg-brand-strong p-5 text-fg-on-brand xl:w-[400px] xl:shrink-0"
     >
       <div className="flex flex-col gap-1">
-        <p className="text-caption font-semibold uppercase tracking-[0.06em] text-brand-accent">Rekomendasi restock · 4 minggu</p>
+        <p className="text-caption font-semibold uppercase tracking-[0.06em] text-brand-accent">
+          Rekomendasi restock · {weeksAhead} minggu
+        </p>
         <h2 id="rencana-restock" className="tabular text-heading font-bold tracking-[-0.02em] text-fg-on-brand">
           {totalUnits > 0 ? `Siapkan ${formatUnits(totalUnits)}` : "Belum ada rencana restock"}
         </h2>
-        {totalUnits > 0 && restockSplit && <p className="tabular text-small text-brand-tint">{restockSplit}</p>}
+        {totalUnits > 0 && (skusToRestock > 0 || restockSplit) && (
+          <p className="tabular text-small text-brand-tint">
+            {[
+              skusToRestock > 0 ? `${formatNumber(skusToRestock)} ukuran perlu dipesan` : null,
+              restockSplit,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
         {peak?.week_start && (
           <p className="text-small text-brand-tint">
             Puncak permintaan sekitar {dateFmt.format(new Date(peak.week_start))}
@@ -372,7 +389,7 @@ function LowStock({ rows, insight }) {
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate text-body-sm font-semibold text-fg">{displayName(productBase(item.full_name))}</span>
                     <span className="text-small text-fg-secondary">
-                      Uk. {item.size} · min {item.min_stock} · pesan {formatNumber(item.recommended_restock_qty)}
+                      Uk. {item.size} · min {item.min_stock} · pesan {formatNumber(item.recommended_restock_qty)} {item.unit || "pcs"}
                       {daysLeft.has(item.id) && (
                         <span className="font-medium text-danger"> · habis ±{daysLeft.get(item.id)} hari</span>
                       )}
@@ -410,6 +427,7 @@ function LowStock({ rows, insight }) {
 
 export default function Dashboard() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [tab, setTab] = useState(() => (location.hash === "#analisis" ? "analisis" : "ringkasan"));
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
@@ -448,17 +466,26 @@ export default function Dashboard() {
   const kritis = (data?.low ?? []).filter((p) => p.alert_status === "KRITIS").length;
   const activeTab = location.hash === "#analisis" ? "analisis" : tab;
 
+  function selectTab(key) {
+    setTab(key);
+    if (location.hash) navigate(location.pathname, { replace: true });
+  }
+
   const tabs = [
-    { key: "ringkasan", label: "Ringkasan Hari Ini", icon: LayoutDashboard },
+    { key: "ringkasan", label: "Ringkasan 30 Hari", icon: LayoutDashboard },
     { key: "analisis", label: "Analisis & Smart Insight", icon: BarChart3 },
   ];
 
   return (
     <>
-      <PageHeader pretitle={`Ringkasan · ${new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" })}`} title="Dasbor Toko">
+      <PageHeader
+        pretitle={`Ringkasan · ${new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" })}`}
+        title="Dasbor Toko"
+        description="Pantau performa penjualan, peringatan stok, dan rekomendasi restock dalam satu halaman."
+      >
         <Link to="/stok-masuk" className="btn-secondary">
           <PackagePlus size={16} aria-hidden />
-          Stok Masuk
+          Catat Stok Masuk
         </Link>
         <Link to="/penjualan" className="btn-primary">
           <Plus size={16} aria-hidden />
@@ -469,6 +496,13 @@ export default function Dashboard() {
       <div
         role="tablist"
         aria-label="Bagian dasbor"
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          e.preventDefault();
+          const next = activeTab === "ringkasan" ? "analisis" : "ringkasan";
+          selectTab(next);
+          document.getElementById(`dasbor-tab-${next}`)?.focus();
+        }}
         className="flex w-fit flex-wrap items-center gap-1 rounded-xl border border-line bg-surface p-1"
       >
         {tabs.map((t) => {
@@ -479,11 +513,11 @@ export default function Dashboard() {
               key={t.key}
               type="button"
               role="tab"
+              id={`dasbor-tab-${t.key}`}
               aria-selected={active}
-              onClick={() => {
-                setTab(t.key);
-                if (location.hash) window.history.replaceState(null, "", "/dasbor");
-              }}
+              aria-controls={`dasbor-panel-${t.key}`}
+              tabIndex={active ? 0 : -1}
+              onClick={() => selectTab(t.key)}
               className={cx(
                 "inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-body-sm font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
                 active ? "bg-brand text-fg-on-brand" : "text-fg-secondary hover:bg-subtle hover:text-fg",
@@ -496,7 +530,13 @@ export default function Dashboard() {
         })}
       </div>
 
-      <div className={activeTab === "ringkasan" ? "flex flex-col gap-4" : "hidden"}>
+      <div
+        id="dasbor-panel-ringkasan"
+        role="tabpanel"
+        aria-labelledby="dasbor-tab-ringkasan"
+        hidden={activeTab !== "ringkasan"}
+        className={activeTab === "ringkasan" ? "flex flex-col gap-4" : "hidden"}
+      >
         {error ? (
           <Card className="flex flex-col items-center gap-3 px-5 py-12 text-center">
             <TriangleAlert size={22} aria-hidden className="text-warning" />
@@ -510,7 +550,10 @@ export default function Dashboard() {
           <DashboardSkeleton />
         ) : (
           <>
-            <h2 className="eyebrow -mb-1">Hari ini · 30 hari terakhir</h2>
+            <div className="-mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 className="eyebrow">30 hari terakhir</h2>
+              <p className="text-small text-fg-secondary">Angka dibandingkan dengan 30 hari sebelumnya.</p>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 delay={0}
@@ -557,7 +600,13 @@ export default function Dashboard() {
         )}
       </div>
 
-      <div className={activeTab === "analisis" ? "block" : "hidden"}>
+      <div
+        id="dasbor-panel-analisis"
+        role="tabpanel"
+        aria-labelledby="dasbor-tab-analisis"
+        hidden={activeTab !== "analisis"}
+        className={activeTab === "analisis" ? "block" : "hidden"}
+      >
         <AnalysisSection onInsight={setInsight} />
       </div>
     </>
