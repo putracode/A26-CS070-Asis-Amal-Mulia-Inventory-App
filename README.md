@@ -37,7 +37,7 @@ asis-inventory-app/
 
 * **`main`**: Kode stabil dan teruji yang siap digunakan untuk demo dan penilaian akhir *(Protected Branch)*.
 * **`dev`**: Branch integrasi harian tempat seluruh fitur dari 3 peran digabungkan.
-* **Feature Branches (`feat/*`)**: Dibuat dari `dev` untuk tiap tugas
+* **Feature Branches (`feat/*`)**: Dibuat dari `dev` untuk tiap tugas,
   <!-- * Full-Stack: `feat/fe-login`, `feat/fe-stock-transaction`, `feat/be-auth-jwt`, `feat/be-stock-api`
   * Data Science: `feat/ds-data-wrangling`, `feat/ds-eda-dashboard`
   * Next-Gen AI: `feat/ai-forecasting`, `feat/ai-data-insight`, `feat/ai-chatbot` -->
