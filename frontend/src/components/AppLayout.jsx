@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Bell, Menu, Search } from "lucide-react";
-import AccountMenu from "./AccountMenu";
+import { Menu, Search } from "lucide-react";
 import SignOutDialog from "./SignOutDialog";
 import NavDrawer from "./NavDrawer";
+import SidebarAccount from "./SidebarAccount";
+import StockNotifications from "./StockNotifications";
 import { Badge } from "./ui";
 import { appNav, navFor, navGroups } from "../data/nav";
 import { getSessionUser, signOut } from "../lib/session";
@@ -143,16 +144,21 @@ export default function AppLayout() {
     if (state?.denied) toast("Menu Pengguna hanya untuk pemilik toko.", { id: "denied" });
   }, [state]);
 
-  // Sizes at or below their minimum stock, for the bell and the Produk badge.
-  const [lowCount, setLowCount] = useState(null);
+  // Low-stock rows for the bell reminder, notification panel, and Produk badge.
+  const [lowItems, setLowItems] = useState(null);
+  const [lowError, setLowError] = useState(false);
   useEffect(() => {
     let alive = true;
     async function loadLow() {
       try {
         const { data } = await api.get("/products/low-stock");
-        if (alive) setLowCount((data.data ?? []).length);
+        if (alive) {
+          setLowItems(data.data ?? []);
+          setLowError(false);
+        }
       } catch {
-        // Leave the last known count; the badge is a hint, not critical.
+        // Keep the last known reminder; the notification panel is a hint, not critical.
+        if (alive) setLowError(true);
       }
     }
     loadLow();
@@ -163,8 +169,9 @@ export default function AppLayout() {
     };
   }, []);
 
+  const lowCount = lowItems ? lowItems.length : null;
   const items = navFor(user.role).map((item) =>
-    item.to === "/produk" && lowCount
+    item.to === "/produk" && lowCount > 0
       ? { ...item, badge: { text: String(lowCount), tone: "danger", srText: `${lowCount} ukuran stok menipis` } }
       : item,
   );
@@ -276,15 +283,7 @@ export default function AppLayout() {
         </Link>
 
         <SidebarNav items={items} collapsed={sidebarCollapsed} />
-
-        <div
-          className={cx(
-            "shrink-0 border-t border-line px-5 py-3 text-small text-fg-secondary",
-            sidebarCollapsed && "px-0 text-center font-mono text-caption",
-          )}
-        >
-          {sidebarCollapsed ? "v1.0" : "Toko Seragam Asis Amal Mulia Family · v1.0"}
-        </div>
+        <SidebarAccount user={user} collapsed={sidebarCollapsed} onSignOut={() => setSignOutOpen(true)} />
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -332,29 +331,7 @@ export default function AppLayout() {
               >
                 <Search size={19} aria-hidden />
               </Link>
-              <Link
-                to="/produk?stok=menipis"
-                aria-label={
-                  lowCount
-                    ? `Notifikasi: ${lowCount} ukuran stok menipis. Buka daftar produk yang perlu dipesan.`
-                    : lowCount === 0
-                      ? "Notifikasi: tidak ada stok menipis"
-                      : "Notifikasi stok"
-                }
-                title={lowCount ? `${lowCount} ukuran perlu dipesan` : "Tidak ada stok menipis"}
-                className="relative grid size-10 place-items-center rounded-lg border border-line bg-surface text-fg-secondary transition-colors duration-150 hover:bg-subtle hover:text-fg"
-              >
-                <Bell size={19} aria-hidden />
-                {lowCount > 0 && (
-                  <span
-                    aria-hidden
-                    className="tabular absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-fg-on-brand ring-2 ring-surface"
-                  >
-                    {lowCount > 99 ? "99+" : lowCount}
-                  </span>
-                )}
-              </Link>
-              <AccountMenu user={user} onSignOut={() => setSignOutOpen(true)} />
+              <StockNotifications items={lowItems} error={lowError} />
             </div>
           </div>
         </header>
