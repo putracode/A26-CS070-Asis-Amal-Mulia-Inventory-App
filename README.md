@@ -75,6 +75,7 @@ Di PowerShell gunakan `Copy-Item .env.example .env`. Buka `.env` di root dan ses
 | --- | --- |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Kredensial database lokal Compose. Ganti password contoh. |
 | `POSTGRES_PORT` | Port PostgreSQL di host; default `5433`. Jika bentrok, misalnya gunakan `15433`. |
+| `ELASTICSEARCH_PORT` | Port Elasticsearch di host; default `9200`. Dipakai untuk pencarian stok cepat di backend. |
 | `ACCESS_TOKEN_KEY`, `REFRESH_TOKEN_KEY` | Secret JWT yang berbeda dan acak; ganti nilai contoh. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Akun owner awal untuk login. Ganti password contoh. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Konfigurasi chatbot. Tanpa API key chatbot tidak tersedia, tetapi forecasting tetap dapat digunakan. |
@@ -98,6 +99,7 @@ Tunggu migrasi, pembuatan akun owner, dan server selesai dimulai. Untuk menjalan
  | Backend Swagger (API contract) | http://localhost:3000/docs |
  | AI Swagger | http://localhost:8000/docs |
 | PostgreSQL | `localhost:5433`, atau port `POSTGRES_PORT` yang dipilih |
+| Elasticsearch | `localhost:9200`, atau port `ELASTICSEARCH_PORT` yang dipilih |
 
 Buka frontend dan login dengan `ADMIN_EMAIL` serta `ADMIN_PASSWORD` dari `.env`. Migrasi dan akun owner dibuat otomatis saat backend mulai. Untuk memuat data contoh dari Data Science secara manual:
 
@@ -121,7 +123,7 @@ docker compose down
 
 Perubahan kode frontend, backend, dan AI service dimuat ulang selama container development berjalan. Jika dependensi berubah, jalankan `docker compose up --build -V` untuk membangun ulang image dan memperbarui volume anonim `node_modules`.
 
-`docker compose down -v` **menghapus** volume PostgreSQL dan sesi chatbot untuk proyek development. Jangan jalankan jika data masih dibutuhkan. Mengubah kredensial di `.env` setelah volume dibuat tidak otomatis mengganti password PostgreSQL atau password owner yang sudah tersimpan; migrasikan kredensial yang ada atau gunakan database baru hanya setelah data diamankan.
+`docker compose down -v` **menghapus** volume PostgreSQL, Elasticsearch, dan sesi chatbot untuk proyek development. Jangan jalankan jika data masih dibutuhkan. Mengubah kredensial di `.env` setelah volume dibuat tidak otomatis mengganti password PostgreSQL atau password owner yang sudah tersimpan; migrasikan kredensial yang ada atau gunakan database baru hanya setelah data diamankan. Indeks produk Elasticsearch dibangun ulang otomatis dari PostgreSQL saat backend mulai.
 
 ### 5.4 Aturan kerja menuju `dev`
 

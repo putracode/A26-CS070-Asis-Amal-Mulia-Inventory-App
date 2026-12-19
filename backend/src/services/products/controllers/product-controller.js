@@ -1,5 +1,6 @@
 import ProductRepository from "../repositories/product-repository.js";
 import response from "../../../utils/response.js";
+import InvariantError from "../../../exceptions/invariant-error.js";
 
 export const create = async (req, res) => {
   const product = await ProductRepository.create(req.validated);
@@ -20,6 +21,20 @@ export const findAll = async (req, res) => {
     offset,
   });
   return response(res, 200, "Daftar produk berhasil diambil", products);
+};
+
+export const search = async (req, res) => {
+  const q = String(req.query.q ?? req.query.search ?? "").trim();
+  if (!q) throw new InvariantError("Kata kunci pencarian wajib diisi");
+  const startedAt = performance.now();
+  const { products, engine } = await ProductRepository.search(q, { limit: req.query.limit });
+  const tookMs = Math.max(0, Math.round(performance.now() - startedAt));
+  return response(res, 200, "Hasil pencarian produk berhasil diambil", products, {
+    engine,
+    count: products.length,
+    query: q,
+    tookMs,
+  });
 };
 
 export const getLowStock = async (req, res) => {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ChevronDown, Plus, RefreshCw, TriangleAlert } from "lucide-react";
+import { ChevronDown, Plus, RefreshCw, RotateCcw, TriangleAlert } from "lucide-react";
 import { Card, PageHeader, Segmented, Switch } from "../../components/ui";
 import ProductTable from "../../components/ProductTable";
 import ProductDetailDrawer from "../../components/ProductDetailDrawer";
@@ -29,6 +29,7 @@ export default function Products() {
   const [rows, setRows] = useState(null); // raw SKU rows from the API
   const [loadError, setLoadError] = useState(false);
   const [detailKey, setDetailKey] = useState(null);
+  const [tableReset, setTableReset] = useState(0);
   const [dialog, setDialog] = useState({ open: false, preset: null, editing: null });
   const isOwner = getSessionUser()?.role === "owner";
 
@@ -96,43 +97,136 @@ export default function Products() {
     announceStockChange();
   }
 
+  const stats = useMemo(() => {
+    const counts = { ok: 0, warning: 0, danger: 0 };
+    for (const g of groups) counts[g.status] = (counts[g.status] ?? 0) + 1;
+    return counts;
+  }, [groups]);
+
+  const hasFilters = level !== "Semua" || type !== "Semua" || lowOnly || query.trim() !== "";
+
+  function resetFilters() {
+    setLevel("Semua");
+    setType("Semua");
+    const next = new URLSearchParams(params);
+    next.delete("q");
+    next.delete("stok");
+    setParams(next, { replace: true });
+    setTableReset((n) => n + 1);
+  }
+
   const pretitle = rows
     ? `Inventaris · ${formatNumber(groups.length)} produk · ${formatNumber(rows.length)} varian ukuran`
     : "Inventaris";
 
   return (
     <>
-      <PageHeader pretitle={pretitle} title="Produk & Stok">
+      <PageHeader
+        pretitle={pretitle}
+        title="Produk & Stok"
+        description="Cari katalog, cek stok tiap ukuran, dan kelola harga eceran serta grosir."
+      >
         <button type="button" className="btn-primary" disabled={!rows} onClick={() => setDialog({ open: true, preset: null, editing: null })}>
           <Plus size={16} aria-hidden />
           Tambah Produk
         </button>
       </PageHeader>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Segmented label="Jenjang" options={levelFilters} value={level} onChange={setLevel} className="relative max-w-full overflow-x-auto" />
-        <div className="relative">
-          <label htmlFor="jenis-produk" className="sr-only">
-            Jenis produk
-          </label>
-          <select
-            id="jenis-produk"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            className="input min-h-[40px] max-w-full appearance-none pr-9 text-fg sm:min-h-0"
-          >
-            {["Semua", ...categories].map((t) => (
-              <option key={t} value={t}>
-                Jenis: {t}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={15} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-secondary" />
+      {rows && (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" role="group" aria-label="Ringkasan katalog">
+          {[
+            {
+              label: "Produk",
+              dot: "bg-brand",
+              value: formatNumber(groups.length),
+              unit: "produk",
+              sub: `${formatNumber(rows.length)} varian ukuran`,
+            },
+            {
+              label: "Stok aman",
+              dot: "bg-brand-mid",
+              value: formatNumber(stats.ok ?? 0),
+              unit: "produk",
+              sub: "di atas stok minimum",
+            },
+            {
+              label: "Menipis",
+              dot: "bg-warning",
+              value: formatNumber(stats.warning ?? 0),
+              unit: "produk",
+              sub: "≤ stok minimum",
+            },
+            {
+              label: "Kritis",
+              dot: "bg-danger",
+              value: formatNumber(stats.danger ?? 0),
+              unit: "produk",
+              sub: "≤ ½ stok minimum",
+            },
+          ].map((item) => (
+            <Card key={item.label} className="flex flex-col gap-1 p-3.5 sm:gap-1.5 sm:p-4">
+              <p className="flex items-center gap-1.5 text-caption font-medium text-fg-secondary sm:gap-2 sm:text-small">
+                <span aria-hidden className={cx("size-2 shrink-0 rounded-full", item.dot)} />
+                {item.label}
+              </p>
+              <p className="flex flex-wrap items-baseline gap-1.5">
+                <span className="tabular text-title font-bold tracking-[-0.02em] text-fg sm:text-heading">{item.value}</span>
+                <span className="text-caption text-fg-secondary sm:text-small">{item.unit}</span>
+              </p>
+              <p className="text-caption leading-snug text-fg-secondary">{item.sub}</p>
+            </Card>
+          ))}
         </div>
-        <div className="sm:ml-auto">
-          <Switch checked={lowOnly} onChange={(v) => setParam("stok", v ? "menipis" : "")} label="Hanya stok menipis" />
+      )}
+
+      <Card className="flex flex-col gap-3 p-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="text-caption font-medium text-fg-secondary">Jenjang</span>
+            <Segmented
+              label="Jenjang"
+              options={levelFilters}
+              value={level}
+              onChange={setLevel}
+              className="relative max-w-full overflow-x-auto"
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <label htmlFor="jenis-produk" className="text-caption font-medium text-fg-secondary">
+              Jenis produk
+            </label>
+            <div className="relative">
+              <select
+                id="jenis-produk"
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                className="input min-h-[36px] w-[190px] max-w-full appearance-none py-1.5 pr-9 text-body-sm text-fg"
+              >
+                <option value="Semua">Semua jenis</option>
+                {categories.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={15} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-secondary" />
+            </div>
+          </div>
+          <div className="flex min-h-[36px] flex-wrap items-center gap-2 sm:ml-auto">
+            <Switch
+              checked={lowOnly}
+              onChange={(v) => setParam("stok", v ? "menipis" : "")}
+              label="Hanya perlu dipesan"
+            />
+            {hasFilters && (
+              <button type="button" onClick={resetFilters} className="btn-secondary min-h-[36px] gap-1.5 px-3 py-1.5 text-small">
+                <RotateCcw size={14} aria-hidden />
+                Reset filter
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      </Card>
 
       <Card aria-label="Daftar produk" className="overflow-hidden">
         {loadError ? (
@@ -155,6 +249,7 @@ export default function Products() {
           </div>
         ) : (
           <ProductTable
+            key={tableReset}
             products={filtered}
             search={query}
             onOpenDetail={(p) => setDetailKey(p.key)}
@@ -164,6 +259,7 @@ export default function Products() {
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-1 text-small text-fg-secondary">
         <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5" aria-label="Keterangan warna stok">
+          <li className="font-medium text-fg">Status tiap ukuran:</li>
           {[
             ["bg-danger", "Kritis", "≤ ½ stok min"],
             ["bg-warning", "Menipis", "≤ stok min"],

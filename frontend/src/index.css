@@ -240,21 +240,23 @@
     box-shadow: 0 0 0 3px rgb(217 27 24 / 0.12);
   }
 
-  .assistant-composer {
-    @apply flex items-end gap-1.5 rounded-lg border border-line bg-surface p-1.5;
-    transition-property: border-color;
-    transition-duration: 150ms;
-    transition-timing-function: var(--ease-out);
+  /* Numeric table inputs: no spinner arrows, so values and units read cleanly. */
+  .input-number {
+    appearance: textfield;
+    -moz-appearance: textfield;
   }
 
-  .assistant-composer:focus-within {
-    border-color: var(--brand);
+  .input-number::-webkit-outer-spin-button,
+  .input-number::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
   }
 
-  .assistant-composer:has(input:focus-visible),
-  .assistant-composer:has(textarea:focus-visible) {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
+  /* The quick search has its own clear button, so hide the native WebKit one. */
+  .quick-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
   }
 
   .assistant-chip {
@@ -379,10 +381,6 @@
   .on-dark-hover:not(:disabled):hover {
     background-color: rgb(255 255 255 / 0.14);
     color: var(--text-on-brand);
-  }
-
-  .fab-hover:not(:disabled):hover {
-    background-color: var(--brand);
   }
 
   .link-hover:hover {
@@ -654,37 +652,3 @@
   transition: opacity 200ms var(--ease-out);
 }
 
-/* AI Assistant floating panel: scales from trigger at bottom-end (250ms in, 150ms out).
-   Under reduced motion it fades cleanly without translate or scale. */
-.assistant-panel {
-  transform-origin: bottom right;
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition-property: opacity, transform, visibility;
-  transition-duration: 150ms, 150ms, 0s;
-  transition-delay: 0s, 0s, 150ms;
-  transition-timing-function: var(--ease-out);
-}
-
-[dir="rtl"] .assistant-panel {
-  transform-origin: bottom left;
-}
-
-.assistant-panel[data-open="true"] {
-  visibility: visible;
-  opacity: 1;
-  pointer-events: auto;
-  transition-duration: 250ms, 250ms, 0s;
-  transition-delay: 0s, 0s, 0s;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .assistant-panel[data-open="false"] {
-    transform: translateY(8px) scale(0.98);
-  }
-
-  .assistant-panel[data-open="true"] {
-    transform: translateY(0) scale(1);
-  }
-}

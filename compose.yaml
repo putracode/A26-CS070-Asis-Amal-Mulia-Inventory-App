@@ -13,6 +13,21 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+  elasticsearch:
+    image: elasticsearch:8.17.3
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports: ["${ELASTICSEARCH_PORT:-9200}:9200"]
+    volumes: ["esdata:/usr/share/elasticsearch/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' > /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
   backend:
     build: { context: ., dockerfile: backend/Dockerfile, target: dev }
     environment:
@@ -24,6 +39,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-asis@gmail.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-password}
       AI_SERVICE_URL: http://ai-service:8000
+      ELASTICSEARCH_URL: http://elasticsearch:9200
       CHOKIDAR_USEPOLLING: ${WATCH_POLLING:-false}
     ports: ["3000:3000"]
     volumes:
@@ -32,6 +48,7 @@ services:
       - ./data-science/handoff:/app/data-science/handoff:ro
     depends_on:
       postgres: { condition: service_healthy }
+      elasticsearch: { condition: service_healthy }
   ai-service:
     build: { context: ., dockerfile: ai-service/Dockerfile, target: dev }
     environment:
@@ -57,3 +74,4 @@ services:
 volumes:
   pgdata:
   chatbot-data:
+  esdata:

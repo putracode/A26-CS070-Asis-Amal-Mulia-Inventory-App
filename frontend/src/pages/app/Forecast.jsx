@@ -350,7 +350,11 @@ export default function Forecast() {
 
   return (
     <>
-      <PageHeader pretitle="Dihitung dari histori penjualan pembeli umum" title="Prediksi & Stok Minimum 1 Bulan ke Depan">
+      <PageHeader
+        pretitle="Analisis · Dihitung dari histori penjualan pembeli umum"
+        title="Prediksi & Restock"
+        description="Hitung perkiraan penjualan dan stok minimum 1 bulan ke depan, lalu unduh draf pesanan."
+      >
         <div className="flex flex-wrap items-end gap-2.5">
           <button type="button" onClick={runForecast} disabled={busy} aria-busy={busy} className="btn-primary">
             {busy ? (
@@ -502,6 +506,12 @@ export default function Forecast() {
                   </div>
                 )}
               </div>
+
+              {plan.length > 0 && (
+                <p className="text-small text-fg-secondary">
+                  Bandingkan stok saat ini dengan stok minimum tiap ukuran. Bar warna mengikuti status stok; centang ukuran untuk memasukkannya ke draf pesanan.
+                </p>
+              )}
 
               {plan.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status stok">
