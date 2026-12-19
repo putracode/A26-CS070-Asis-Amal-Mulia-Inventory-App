@@ -38,31 +38,31 @@
   --coal-850: #2a2c27;
   --coal-900: #161815;
 
-  --bg-page: var(--sage-50);
+  --bg-page: #f6f9fe;
   --bg-surface: var(--white);
-  --bg-subtle: var(--sage-25);
-  --bg-muted: var(--sage-100);
-  --bg-brand-soft: var(--sage-150);
-  --border: var(--sage-200);
-  --text-primary: var(--sage-900);
-  --text-secondary: var(--gray-600);
-  --text-placeholder: var(--gray-400);
-  --text-disabled: var(--gray-300);
+  --bg-subtle: #f8fafd;
+  --bg-muted: #eef3fa;
+  --bg-brand-soft: #eaf1fb;
+  --border: #dce6f4;
+  --text-primary: #182230;
+  --text-secondary: #526071;
+  --text-placeholder: #8c9ab0;
+  --text-disabled: #b8c4d6;
   --text-on-brand: var(--white);
-  --brand: var(--sage-600);
-  --brand-strong: var(--sage-700);
-  --brand-mid: var(--sage-500);
-  --brand-accent: var(--sage-400);
-  --brand-tint: var(--sage-300);
-  --danger: var(--red-600);
-  --danger-bg: var(--red-50);
-  --danger-bg-subtle: var(--red-25);
-  --warning: var(--orange-700);
-  --warning-bg: var(--orange-50);
-  --tag-paper: #f7f5ee;
-  --tag-glyph: #cbc8bc;
-  --tag-hole-edge: #c9c5b6;
-  --tag-perforation: #b7b3a4;
+  --brand: #004aad;
+  --brand-strong: #003a8a;
+  --brand-mid: #2b6fd1;
+  --brand-accent: #7aa7eb;
+  --brand-tint: #d8e6fa;
+  --danger: #d91b18;
+  --danger-bg: #feeceb;
+  --danger-bg-subtle: #fff6f6;
+  --warning: #b45309;
+  --warning-bg: #fef7d6;
+  --tag-paper: #f9fbff;
+  --tag-glyph: #bfd4f2;
+  --tag-hole-edge: #b5cbe9;
+  --tag-perforation: #c9daf3;
 
   --mk-bg: var(--sand-100);
   --mk-bg-alt: var(--sand-200);
@@ -190,7 +190,8 @@
   }
 
   .card {
-    @apply rounded-md border border-line bg-surface;
+    @apply rounded-xl border border-line bg-surface;
+    box-shadow: 0 1px 2px rgb(0 43 102 / 0.04);
   }
 
   .card-header {
@@ -202,7 +203,7 @@
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3.5 py-[9px] text-body font-semibold;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-[9px] text-body font-semibold;
     transition-property: background-color, border-color, color, scale;
     transition-duration: 150ms;
     transition-timing-function: var(--ease-out);
@@ -221,11 +222,15 @@
   }
 
   .input {
-    @apply flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-[9px] text-base sm:text-body;
+    @apply flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-[9px] text-base sm:text-body;
+    transition-property: border-color, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
   }
 
   .input:focus-within {
-    @apply border-brand-mid;
+    @apply border-brand;
+    box-shadow: 0 0 0 3px rgb(0 74 173 / 0.1);
   }
 
   .assistant-composer {
@@ -382,22 +387,39 @@
 /* Staggered first-load entrance for marketing sections only. */
 @media (prefers-reduced-motion: no-preference) {
   .enter {
-    animation: enter 300ms var(--ease-out) both;
+    animation: enter 420ms var(--ease-out) both;
   }
 
   .enter-2 {
-    animation-delay: 100ms;
+    animation-delay: 80ms;
   }
 
   .enter-3 {
-    animation-delay: 200ms;
+    animation-delay: 160ms;
   }
 
   @keyframes enter {
     from {
       opacity: 0;
-      filter: blur(4px);
-      transform: translateY(12px);
+      transform: translateY(14px);
+    }
+  }
+
+  /* Gentle GPU-composited float for Hero decorative halftone ornaments only. */
+  .ornament-float {
+    animation: ornament-float 6.5s ease-in-out infinite alternate;
+  }
+
+  .ornament-float-delayed {
+    animation: ornament-float 7.5s ease-in-out 1.2s infinite alternate;
+  }
+
+  @keyframes ornament-float {
+    from {
+      translate: 0 0;
+    }
+    to {
+      translate: 0 -8px;
     }
   }
 }
@@ -475,17 +497,66 @@
     }
   }
 
+  /* Subtle route transition inside the admin shell (200ms, composite-only). */
+  .page-enter {
+    animation: page-enter 200ms var(--ease-out) both;
+  }
+
+  @keyframes page-enter {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+
+  /* Gentle staggered entrance for KPI stat cards on initial view. */
+  .stagger-item {
+    animation: stagger-item 260ms var(--ease-out) both;
+    animation-delay: var(--stagger-delay, 0ms);
+  }
+
+  @keyframes stagger-item {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+
   /* Marketing scroll reveal, fired once by IntersectionObserver in Landing. */
   [data-reveal] {
-    transition-property: opacity, translate;
-    transition-duration: 300ms;
+    transition-property: opacity, translate, scale;
+    transition-duration: 360ms;
     transition-timing-function: var(--ease-out);
     transition-delay: var(--reveal-delay, 0ms);
   }
 
   [data-reveal]:not([data-revealed]) {
     opacity: 0;
-    translate: 0 12px;
+    translate: 0 14px;
+  }
+
+  /* Peeking mascot pops playfully up from behind the card edge once on scroll. */
+  [data-reveal="peek"] {
+    transition-duration: 420ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  [data-reveal="peek"]:not([data-revealed]) {
+    opacity: 0;
+    translate: 0 28px;
+    scale: 0.95;
+  }
+
+  /* Spot illustrations settle softly onto card corners right after their host card. */
+  [data-reveal="spot"] {
+    transition-duration: 340ms;
+    transition-timing-function: var(--ease-out);
+  }
+
+  [data-reveal="spot"]:not([data-revealed]) {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.92;
   }
 
   /* Login label tag: one swing on first load, pivoting where the string meets the tag. */
@@ -525,7 +596,7 @@
 }
 
 .drawer::backdrop {
-  background-color: rgb(30 42 34 / 0.6);
+  background-color: rgb(0 43 102 / 0.45);
   transition: opacity 350ms var(--ease-out);
 }
 
@@ -573,7 +644,7 @@
 }
 
 .modal::backdrop {
-  background-color: rgb(30 42 34 / 0.5);
+  background-color: rgb(0 43 102 / 0.4);
   transition: opacity 150ms var(--ease-out);
 }
 

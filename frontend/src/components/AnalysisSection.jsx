@@ -78,7 +78,7 @@ function DateRange({ value, onChange, activePreset, onPreset }) {
               onClick={() => onPreset(p)}
               aria-pressed={active}
               className={cx(
-                "min-h-[32px] rounded-md px-2.5 py-1 text-small font-medium transition-colors duration-150",
+                "min-h-[32px] rounded-md px-2.5 py-1 text-small font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
                 active ? "bg-brand text-fg-on-brand" : "text-fg-secondary hover:bg-subtle hover:text-fg",
               )}
             >
@@ -176,7 +176,7 @@ function TrendChart({ months, periodLabel, insight, isLevelFiltered }) {
                     <span
                       aria-hidden
                       className={cx(
-                        "w-full rounded-t-[4px] transition-colors duration-150",
+                        "w-full rounded-t-[4px] transition-[height,background-color] duration-300 ease-out motion-reduce:transition-none",
                         isSelected
                           ? "bg-brand"
                           : values[i] >= max * 0.6
@@ -300,7 +300,7 @@ function TopProducts({ rows, insight, level }) {
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <span
                   aria-hidden
-                  className={cx("h-3 rounded-sm", i < 3 ? "bg-brand" : "bg-brand-accent")}
+                  className={cx("h-3 rounded-sm transition-[width] duration-300 ease-out motion-reduce:transition-none", i < 3 ? "bg-brand" : "bg-brand-accent")}
                   style={{ width: `${(r.total_sold / max) * 100}%`, maxWidth: "calc(100% - 3rem)" }}
                 />
                 <span className="tabular text-small font-semibold text-fg">{formatNumber(r.total_sold)}</span>
@@ -334,7 +334,7 @@ function PaymentMethods({ rows, insight, isLevelFiltered }) {
               <li key={p.payment_method} className="flex items-center gap-3 text-small">
                 <span className="w-20 shrink-0 text-fg">{p.payment_method}</span>
                 <span className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-sm bg-muted">
-                  <span className="block h-full rounded-sm bg-brand-mid" style={{ width: `${pct}%` }} />
+                  <span className="block h-full rounded-sm bg-brand-mid transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${pct}%` }} />
                 </span>
                 <span className="tabular w-10 text-end font-semibold text-fg">{pct}%</span>
               </li>

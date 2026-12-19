@@ -100,9 +100,9 @@ export default {
         "in-out": "var(--ease-in-out)",
       },
       boxShadow: {
-        fab: "0 8px 24px rgb(30 42 34 / 0.25)",
-        panel: "0 16px 40px rgb(30 42 34 / 0.18)",
-        tag: "0 24px 48px rgb(36 48 42 / 0.18)",
+        fab: "0 8px 24px rgb(0 43 102 / 0.25)",
+        panel: "0 16px 40px rgb(0 43 102 / 0.16)",
+        tag: "0 24px 48px rgb(0 43 102 / 0.16)",
       },
     },
   },

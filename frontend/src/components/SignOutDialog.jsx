@@ -28,7 +28,7 @@ export default function SignOutDialog({ open, busy, onCancel, onConfirm }) {
         e.preventDefault();
         if (!busy) onCancel();
       }}
-      className="modal w-[min(400px,calc(100vw-2rem))] rounded-xl border-0 bg-surface p-0 text-fg shadow-panel"
+      className="modal m-auto w-[min(400px,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-0 text-fg shadow-panel"
     >
       <div className="flex flex-col gap-5 p-6">
         <span aria-hidden className="grid size-11 place-items-center rounded-full bg-danger-bg text-danger">
@@ -48,7 +48,7 @@ export default function SignOutDialog({ open, busy, onCancel, onConfirm }) {
           </button>
           <button type="button" aria-busy={busy} onClick={onConfirm} className="btn bg-danger text-fg-on-brand aria-busy:opacity-85">
             {busy ? (
-              <LoaderCircle size={16} aria-hidden className="animate-[spin_800ms_linear_infinite]" />
+              <LoaderCircle size={16} aria-hidden className="animate-[spin_800ms_linear_infinite] motion-reduce:animate-none" />
             ) : (
               <LogOut size={16} aria-hidden />
             )}

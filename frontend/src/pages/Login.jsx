@@ -90,7 +90,7 @@ export default function Login() {
     e.preventDefault();
     const next = {};
     if (!email.trim()) next.email = "Isi email akun Anda.";
-    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) next.email = "Tulis email lengkap, contoh rina@amalmulia.id.";
+    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) next.email = "Tulis email lengkap, contoh nadia@amalmulia.id.";
     if (!password) next.password = "Isi kata sandi Anda.";
     setErrors(next);
     setFormError("");
@@ -139,11 +139,11 @@ export default function Login() {
         />
       </svg>
 
-      <main className="tag-swing relative -mt-[38px] flex w-full max-w-[360px] flex-col items-center gap-[18px] rounded-[72px_72px_18px_18px] bg-tag px-6 pt-7 shadow-tag sm:px-8">
+      <main className="tag-swing relative -mt-[38px] flex w-full max-w-[360px] flex-col items-center gap-[18px] rounded-[72px_72px_18px_18px] border border-asis-blue-line bg-tag px-6 pt-7 shadow-tag sm:px-8">
         <span aria-hidden className="size-5 rounded-full border border-[var(--tag-hole-edge)] bg-brand-tint" />
 
         <header className="flex flex-col items-center gap-2 text-center">
-          <p className="font-mono text-caption uppercase tracking-[0.18em] text-fg-secondary">Amal Mulia · Label No. 0482</p>
+          <p className="font-mono text-caption uppercase tracking-[0.18em] text-fg-secondary">Amal Mulia · Label No. 13A</p>
           <h1 className="text-[2.25rem] font-extrabold leading-[1.1] tracking-[-0.04em] text-fg">Masuk ke toko</h1>
           <p className="text-balance text-body text-fg-secondary">Satu akun untuk cek stok dan catat penjualan.</p>
         </header>
@@ -159,7 +159,7 @@ export default function Login() {
               inputMode="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="rina@amalmulia.id"
+              placeholder="nadia@amalmulia.id"
               aria-invalid={errors.email ? "true" : undefined}
               aria-describedby={errors.email ? "email-error" : undefined}
               className="w-full bg-transparent text-title-sm font-semibold text-fg outline-none placeholder:font-normal placeholder:text-fg-placeholder"
