@@ -241,4 +241,9 @@ describe("Asis Amal Mulia Inventory API", () => {
     const deleted = await auth(request(app).delete(`/users/${userId}`));
     expect(deleted.status).toBe(200);
   });
+
+  it("POST /chatbot/public validates payload without requiring auth token", async () => {
+    const invalid = await request(app).post("/chatbot/public").send({ question: "" });
+    expect(invalid.status).toBe(400);
+  });
 });
