@@ -2,7 +2,7 @@
 
 **19 Desember 2026 · acuan `dev` `6179f0d` · data demo sintetis**
 
-Pemilik perlu menentukan apa yang diproduksi dan kapan. Buku kasir belum cukup rinci untuk menghitung kebutuhan setiap ukuran. Kami memakai data aplikasi untuk menguji alur keputusan, mencocokkan angka antarbagian sistem, dan memisahkan bukti dari buku asli.
+Pemilik perlu menentukan apa yang diproduksi dan kapan. Buku Kasir belum cukup rinci untuk menghitung kebutuhan setiap ukuran. Kami memakai data aplikasi untuk menguji alur keputusan, mencocokkan angka antarbagian sistem, dan memisahkan bukti dari buku asli.
 
 ## Mulai di sini
 
