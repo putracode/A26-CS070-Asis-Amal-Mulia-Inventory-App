@@ -103,6 +103,7 @@ const openapi = {
     { name: "Products", description: "Katalog produk dan status stok" },
     { name: "Stock Movements", description: "Pencatatan stok masuk, keluar, dan penyesuaian" },
     { name: "Transactions", description: "Pencatatan dan riwayat transaksi penjualan" },
+    { name: "Notifications", description: "Notifikasi stok menipis/kritis via Telegram (khusus super admin)" },
     { name: "Forecasts & Insights", description: "Prediksi stok, insight bisnis, dan asisten AI" },
   ],
   security: [{ bearerAuth: [] }],
@@ -982,6 +983,134 @@ const openapi = {
             additionalProperties: true,
           }),
           401: unauthorized,
+        },
+      },
+    },
+    "/notifications/telegram/alerts": {
+      put: {
+        tags: ["Notifications"],
+        summary: "Aktifkan atau nonaktifkan peringatan stok otomatis Telegram (super admin)",
+        description:
+          "Mengubah sakelar peringatan otomatis yang dipakai backend. Saat nonaktif, event penjualan/stok/prediksi tidak mengantrekan pesan baru; endpoint test dan ringkasan manual tetap dapat dipakai.",
+        requestBody: jsonBody({
+          type: "object",
+          required: ["enabled"],
+          properties: { enabled: { type: "boolean", example: true } },
+        }),
+        responses: {
+          200: ok("Pengaturan peringatan otomatis Telegram berhasil diperbarui.", {
+            type: "object",
+            additionalProperties: true,
+          }),
+          400: badRequest,
+          401: unauthorized,
+          403: forbidden,
+        },
+      },
+    },
+    "/notifications/telegram/status": {
+      get: {
+        tags: ["Notifications"],
+        summary: "Status integrasi notifikasi Telegram (super admin)",
+        description:
+          "Menampilkan apakah notifikasi Telegram aktif, chat ID yang disamarkan, dan ringkasan antrean outbox. Token bot tidak pernah dikembalikan.",
+        responses: {
+          200: ok("Status notifikasi Telegram berhasil diambil.", {
+            type: "object",
+            properties: {
+              enabled: { type: "boolean" },
+              configured: { type: "boolean" },
+              active: { type: "boolean" },
+              alertsEnabled: { type: "boolean", description: "Apakah peringatan otomatis stok diaktifkan dari pengaturan web." },
+              triggerActive: { type: "boolean", description: "true bila integrasi aktif dan peringatan otomatis diaktifkan." },
+              chatId: { type: "string", nullable: true, example: "***6789" },
+              appUrl: { type: "string" },
+              workerStarted: { type: "boolean" },
+              settingsUpdatedAt: { type: "string", format: "date-time", nullable: true },
+              outbox: {
+                type: "object",
+                properties: {
+                  pending: { type: "integer" },
+                  sending: { type: "integer" },
+                  sent: { type: "integer" },
+                  failed: { type: "integer" },
+                },
+              },
+            },
+          }),
+          401: unauthorized,
+          403: forbidden,
+        },
+      },
+    },
+    "/notifications/telegram/test": {
+      post: {
+        tags: ["Notifications"],
+        summary: "Kirim pesan uji Telegram (super admin)",
+        description:
+          "Mengirim pesan tes langsung ke chat tujuan. Konfigurasikan TELEGRAM_ENABLED=true, TELEGRAM_BOT_TOKEN, dan TELEGRAM_CHAT_ID di backend. Tetap berfungsi walau peringatan otomatis dinonaktifkan.",
+        responses: {
+          200: ok("Pesan uji Telegram berhasil dikirim.", {
+            type: "object",
+            properties: {
+              sent: { type: "boolean" },
+              chatId: { type: "string", example: "***6789" },
+              messageId: { type: "integer", nullable: true },
+              sentAt: { type: "string", format: "date-time" },
+            },
+          }),
+          401: unauthorized,
+          403: forbidden,
+          502: errorResponse("Telegram menolak atau tidak dapat dihubungi.", {
+            code: 502,
+            status: "failed",
+            message: "Gagal mengirim pesan uji Telegram",
+            data: { reason: "Tidak dapat terhubung ke Telegram" },
+          }),
+          503: errorResponse("Notifikasi Telegram belum aktif.", {
+            code: 503,
+            status: "failed",
+            message:
+              "Notifikasi Telegram belum aktif. Atur TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID lalu set TELEGRAM_ENABLED=true.",
+            data: null,
+          }),
+        },
+      },
+    },
+    "/notifications/telegram/low-stock": {
+      post: {
+        tags: ["Notifications"],
+        summary: "Kirim ringkasan stok menipis & kritis ke Telegram (super admin)",
+        description:
+          "Mengirim ringkasan kondisi stok terkini (ukuran menipis/kritis beserta saran pesan) ke chat Telegram yang dikonfigurasi. Tetap berfungsi walau peringatan otomatis dinonaktifkan.",
+        responses: {
+          200: ok("Ringkasan stok menipis & kritis berhasil dikirim ke Telegram.", {
+            type: "object",
+            properties: {
+              sent: { type: "boolean" },
+              chatId: { type: "string", example: "***6789" },
+              total: { type: "integer" },
+              critical: { type: "integer" },
+              warning: { type: "integer" },
+              messageId: { type: "integer", nullable: true },
+              sentAt: { type: "string", format: "date-time" },
+            },
+          }),
+          401: unauthorized,
+          403: forbidden,
+          502: errorResponse("Telegram menolak atau tidak dapat dihubungi.", {
+            code: 502,
+            status: "failed",
+            message: "Gagal mengirim ringkasan stok ke Telegram",
+            data: { reason: "Tidak dapat terhubung ke Telegram" },
+          }),
+          503: errorResponse("Notifikasi Telegram belum aktif.", {
+            code: 503,
+            status: "failed",
+            message:
+              "Notifikasi Telegram belum aktif. Atur TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID lalu set TELEGRAM_ENABLED=true.",
+            data: null,
+          }),
         },
       },
     },

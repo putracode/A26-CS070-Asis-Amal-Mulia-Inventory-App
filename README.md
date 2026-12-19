@@ -80,6 +80,8 @@ Di PowerShell gunakan `Copy-Item .env.example .env`. Buka `.env` di root dan ses
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Akun owner awal untuk login. Ganti password contoh. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Konfigurasi chatbot. Tanpa API key chatbot tidak tersedia, tetapi forecasting tetap dapat digunakan. |
 | `VITE_API_URL` | URL backend yang dapat diakses browser; default `http://localhost:3000`. |
+| `TELEGRAM_ENABLED`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Notifikasi stok menipis/kritis ke bot Telegram; default nonaktif. Token hanya disimpan di backend. |
+| `PUBLIC_APP_URL` | URL frontend untuk tautan di pesan notifikasi Telegram; default `http://localhost:5173`. |
 | `WATCH_POLLING` | Set `true` jika hot reload bind mount tidak bekerja, terutama di Windows. |
 
 Compose membaca `.env` root; file `.env` per service tidak diperlukan untuk Compose. Jangan commit atau membagikan `.env`, API key, dan password melalui kanal publik. Password contoh hanya untuk development, bukan deployment publik. Karena kredensial database disisipkan ke URL koneksi, gunakan karakter alfanumerik yang aman untuk URL.
@@ -108,6 +110,17 @@ docker compose exec backend npm run seed:ds
 ```
 
 Jalankan seed pada database lokal yang dituju, bukan database bersama. Data disimpan di volume PostgreSQL sehingga tetap ada setelah `docker compose down`.
+
+### Notifikasi stok via Telegram (opsional)
+
+Notifikasi stok menipis/kritis dapat dikirim ke grup internal toko melalui **Telegram Bot API** resmi. Fitur ini nonaktif secara default (`TELEGRAM_ENABLED=false`).
+
+1. Buat bot baru via `@BotFather`, lalu simpan token bot sebagai `TELEGRAM_BOT_TOKEN` di `.env` root.
+2. Tambahkan bot ke grup internal toko, lalu isi `TELEGRAM_CHAT_ID` dengan ID grup tersebut (ID grup biasanya negatif, misalnya `-100...`). `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` hanya dibaca backend; jangan pernah menaruh token di frontend.
+3. Set `TELEGRAM_ENABLED=true` dan `PUBLIC_APP_URL` (mis. `http://localhost:5173`) lalu jalankan ulang backend: `docker compose up -d backend`.
+4. Buka menu **Notifikasi Telegram** di sidebar sebagai super admin untuk mengaktifkan/menonaktifkan peringatan otomatis dan menjalankan tes manual. Alternatif lewat Swagger (`/docs`): `GET /notifications/telegram/status`, `PUT /notifications/telegram/alerts`, `POST /notifications/telegram/test`, dan `POST /notifications/telegram/low-stock`.
+
+Pesan otomatis dikirim ketika status stok memburuk (`AMAN -> MENIPIS -> KRITIS`) setelah penjualan, pergerakan stok turun, atau prediksi baru; pengiriman memakai antrean `telegram_notification_outbox` dengan retry sehingga kegagalan Telegram tidak menggagalkan transaksi toko. Sakelar **Kirim peringatan stok otomatis** di halaman pengaturan web hanya menghentikan antrean peringatan otomatis baru; tombol tes manual dan ringkasan stok tetap dapat dipakai selama integrasi Telegram aktif. Hindari mengirim data pribadi pelanggan melalui bot.
 
 ### 5.3 Perintah harian dan verifikasi
 
