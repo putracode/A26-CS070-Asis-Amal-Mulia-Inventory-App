@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle, MessageCircle, MessageSquare, RotateCcw, SendHorizontal, X } from "lucide-react";
 import api from "../services/api";
 import { cx } from "../lib/ui-helpers";
@@ -68,6 +68,12 @@ export default function PublicChatbot() {
   const [pending, setPending] = useState(false);
   const inputRef = useRef(null);
   const listRef = useRef(null);
+  const triggerRef = useRef(null);
+
+  const closePanel = useCallback(() => {
+    setOpen(false);
+    window.requestAnimationFrame(() => triggerRef.current?.focus());
+  }, []);
 
   useEffect(() => {
     saveHistory(messages);
@@ -77,11 +83,11 @@ export default function PublicChatbot() {
     if (!open) return;
     inputRef.current?.focus();
     const onKey = (e) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") closePanel();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, closePanel]);
 
   useEffect(() => {
     if (open && listRef.current) {
@@ -191,7 +197,7 @@ export default function PublicChatbot() {
             )}
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={closePanel}
               aria-label="Tutup asisten toko"
               className="grid size-8 place-items-center rounded-lg text-white/85 transition-colors hover:bg-white/15 hover:text-white"
             >
@@ -306,6 +312,7 @@ export default function PublicChatbot() {
       </section>
 
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
