@@ -103,7 +103,7 @@ Dari root repository, jalankan seluruh layanan (frontend, backend, AI service, P
 docker compose up -d
 ```
 
-Lalu buka **<http://localhost:5173>**. Folder `frontend/` di-mount ke container, sehingga perubahan kode langsung dimuat ulang (hot reload). Panduan lengkap ada di [`README.md`](../README.md#5-panduan-development-dengan-docker) dan [`docs/application-runbook.md`](../docs/application-runbook.md).
+Lalu buka **http://localhost:5173**. Folder `frontend/` di-mount ke container, sehingga perubahan kode langsung dimuat ulang (hot reload). Panduan lengkap ada di [`README.md`](../README.md#5-panduan-development-dengan-docker) dan [`docs/application-runbook.md`](../docs/application-runbook.md).
 
 Setelah `package.json` berubah, build ulang dan perbarui `node_modules` di container:
 
