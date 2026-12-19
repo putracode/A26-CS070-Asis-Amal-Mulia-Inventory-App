@@ -102,14 +102,18 @@ export default function Products() {
 
   return (
     <>
-      <PageHeader pretitle={pretitle} title="Produk & Stok">
+      <PageHeader
+        pretitle={pretitle}
+        title="Produk & Stok"
+        description="Cari katalog, cek stok tiap ukuran, dan kelola harga eceran serta grosir."
+      >
         <button type="button" className="btn-primary" disabled={!rows} onClick={() => setDialog({ open: true, preset: null, editing: null })}>
           <Plus size={16} aria-hidden />
           Tambah Produk
         </button>
       </PageHeader>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <Card className="flex flex-wrap items-center gap-3 p-4">
         <Segmented label="Jenjang" options={levelFilters} value={level} onChange={setLevel} className="relative max-w-full overflow-x-auto" />
         <div className="relative">
           <label htmlFor="jenis-produk" className="sr-only">
@@ -132,7 +136,7 @@ export default function Products() {
         <div className="sm:ml-auto">
           <Switch checked={lowOnly} onChange={(v) => setParam("stok", v ? "menipis" : "")} label="Hanya stok menipis" />
         </div>
-      </div>
+      </Card>
 
       <Card aria-label="Daftar produk" className="overflow-hidden">
         {loadError ? (

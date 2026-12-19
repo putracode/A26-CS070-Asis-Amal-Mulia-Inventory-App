@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Bell, Menu, MessageSquare, Search } from "lucide-react";
+import { Bell, Menu, MessageSquare, Search, Sparkles } from "lucide-react";
 import AccountMenu from "./AccountMenu";
 import AiAssistant from "./AiAssistant";
 import SignOutDialog from "./SignOutDialog";
@@ -345,6 +345,15 @@ export default function AppLayout() {
               >
                 <Search size={19} aria-hidden />
               </Link>
+              <button
+                type="button"
+                onClick={askAssistant}
+                aria-label="Buka Asisten AI"
+                title="Tanya Asisten AI"
+                className="grid size-10 place-items-center rounded-lg border border-line bg-surface text-fg-secondary transition-colors duration-150 hover:bg-subtle hover:text-fg lg:hidden"
+              >
+                <Sparkles size={19} aria-hidden />
+              </button>
               <Link
                 to="/produk?stok=menipis"
                 aria-label={
@@ -376,9 +385,9 @@ export default function AppLayout() {
           id="konten"
           ref={mainRef}
           tabIndex={-1}
-          className="flex w-full flex-1 flex-col gap-5 px-4 pb-[104px] pt-6 outline-none sm:px-6 lg:px-8"
+          className="flex w-full flex-1 flex-col gap-6 px-4 pb-[104px] pt-6 outline-none sm:px-6 lg:px-8"
         >
-          <div key={pathname} className="page-enter flex flex-col gap-5">
+          <div key={pathname} className="page-enter flex flex-col gap-6">
             <Outlet />
           </div>
         </main>

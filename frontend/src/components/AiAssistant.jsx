@@ -519,7 +519,7 @@ export default function AiAssistant() {
     serviceState === "offline"
       ? {
           text: "Layanan AI belum aktif",
-          dotClass: "bg-warning-bg",
+          dotClass: "bg-warning",
           offline: true,
         }
       : serviceState === "checking"
@@ -554,19 +554,19 @@ export default function AiAssistant() {
             close();
           }
         }}
-        className="assistant-panel fixed inset-x-4 bottom-24 z-40 flex max-h-[min(600px,calc(100dvh-7.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel sm:inset-x-auto sm:end-8 sm:w-[400px]"
+        className="assistant-panel fixed inset-x-4 bottom-24 z-40 flex max-h-[min(620px,calc(100dvh-7.5rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-panel sm:inset-x-auto sm:end-8 sm:w-[420px]"
       >
-        <header className="on-dark flex items-center gap-3 bg-brand-strong px-4 py-3.5">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/[0.12]">
-            <Sparkles size={17} strokeWidth={1.75} className="text-fg-on-brand" />
+        <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3.5">
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+            <Sparkles size={17} strokeWidth={1.75} />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
-            <h2 id={titleId} className="text-title-sm font-semibold text-fg-on-brand">
+            <h2 id={titleId} className="text-title-sm font-semibold text-fg">
               Asisten AI
             </h2>
-            <p className="flex items-center gap-1.5 text-small text-brand-tint">
+            <p className="flex items-center gap-1.5 text-small text-fg-secondary">
               {statusMeta.offline ? (
-                <WifiOff size={13} aria-hidden className="shrink-0 text-warning-bg" />
+                <WifiOff size={13} aria-hidden className="shrink-0 text-warning" />
               ) : (
                 <span aria-hidden className={cx("size-1.5 shrink-0 rounded-full", statusMeta.dotClass)} />
               )}
@@ -581,7 +581,7 @@ export default function AiAssistant() {
                 disabled={pending}
                 aria-label="Mulai percakapan baru"
                 title="Percakapan baru"
-                className="on-dark-hover grid size-10 place-items-center rounded-md text-brand-tint transition-colors duration-150 ease-out disabled:opacity-40"
+                className="row-hover grid size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 ease-out hover:text-fg disabled:opacity-40"
               >
                 <RotateCcw size={16} strokeWidth={1.75} aria-hidden />
               </button>
@@ -591,7 +591,7 @@ export default function AiAssistant() {
               onClick={close}
               aria-label="Kecilkan asisten"
               title="Kecilkan"
-              className="on-dark-hover grid size-10 place-items-center rounded-md text-brand-tint transition-colors duration-150 ease-out"
+              className="row-hover grid size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 ease-out hover:text-fg"
             >
               <Minus size={18} strokeWidth={1.75} aria-hidden />
             </button>

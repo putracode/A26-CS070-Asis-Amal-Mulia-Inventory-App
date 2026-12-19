@@ -555,7 +555,11 @@ export default function StockIn() {
 
   return (
     <>
-      <PageHeader pretitle="Inventaris · Pencatatan" title="Stok Masuk" />
+      <PageHeader
+        pretitle="Inventaris · Pencatatan"
+        title="Stok Masuk"
+        description="Catat barang masuk atau penyesuaian stok per ukuran; stok sistem langsung diperbarui."
+      />
 
       <div role="status" aria-live="polite">
         {banner && (

@@ -876,6 +876,7 @@ export default function Sales() {
             : "Transaksi · Pencatatan"
         }
         title="Penjualan"
+        description="Catat transaksi penjualan dan pantau riwayat nota toko."
       >
         <button
           type="button"

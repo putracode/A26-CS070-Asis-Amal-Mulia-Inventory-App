@@ -467,7 +467,11 @@ export default function Users() {
 
   return (
     <>
-      <PageHeader pretitle="Pengaturan · Akses" title="Kelola Pengguna">
+      <PageHeader
+        pretitle="Pengaturan · Akses"
+        title="Kelola Pengguna"
+        description="Tambah, ubah, atau hapus akun karyawan dan pemilik toko yang bisa masuk ke aplikasi."
+      >
         <button type="button" className="btn-primary" onClick={openCreate}>
           <UserPlus size={16} aria-hidden />
           Tambah Pengguna
