@@ -1,6 +1,12 @@
 import pool from "../../../config/database.js";
 import { nanoid } from "nanoid";
-import { STOCK_STATUS_COLUMNS, restockQtySql, statusSql } from "../../../utils/stock-status.js";
+import {
+  STOCK_STATUS_COLUMNS,
+  computeStatus,
+  isStatusWorse,
+  restockQtySql,
+  statusSql,
+} from "../../../utils/stock-status.js";
 import {
   buildDsRiskPredictionPayload,
   loadDsRiskPredictionsRaw,
@@ -97,6 +103,18 @@ class PredictionRepository {
 
       // Stok minimum & stok sasaran per SKU langsung ditulis ke products (dipakai status KRITIS/MENIPIS/AMAN).
       const recs = (result.sku_recommendations || []).filter((r) => r.product_id);
+      const productIds = [...new Set(recs.map((r) => r.product_id))];
+      const beforeById = new Map();
+      let stockChanges = [];
+
+      if (productIds.length) {
+        const beforeRes = await client.query(
+          "SELECT id, current_stock, min_stock FROM products WHERE id = ANY($1::text[])",
+          [productIds]
+        );
+        for (const row of beforeRes.rows) beforeById.set(row.id, row);
+      }
+
       for (let i = 0; i < recs.length; i += UPDATE_CHUNK) {
         const chunk = recs.slice(i, i + UPDATE_CHUNK);
         await client.query(
@@ -112,8 +130,27 @@ class PredictionRepository {
         );
       }
 
+      if (productIds.length) {
+        const afterRes = await client.query(
+          `SELECT id, sku_code, full_name, size, unit, current_stock, min_stock, order_up_to,
+                  ${STOCK_STATUS_COLUMNS}
+           FROM products WHERE id = ANY($1::text[])`,
+          [productIds]
+        );
+        stockChanges = afterRes.rows
+          .map((row) => {
+            const before = beforeById.get(row.id);
+            if (!before) return null;
+            const previousStatus = computeStatus(before.current_stock, before.min_stock);
+            const nextStatus = row.alert_status ?? computeStatus(row.current_stock, row.min_stock);
+            if (!isStatusWorse(previousStatus, nextStatus)) return null;
+            return { ...row, previous_status: previousStatus };
+          })
+          .filter(Boolean);
+      }
+
       await client.query("COMMIT");
-      return runId;
+      return { runId, stockChanges };
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;

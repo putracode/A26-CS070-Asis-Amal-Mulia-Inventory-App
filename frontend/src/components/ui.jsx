@@ -1,12 +1,13 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../lib/ui-helpers";
 
-export function PageHeader({ pretitle, title, children }) {
+export function PageHeader({ pretitle, title, description, children }) {
   return (
     <div className="flex flex-wrap items-end gap-2.5">
       <div className="flex min-w-[14rem] flex-1 flex-col gap-1">
         <p className="eyebrow">{pretitle}</p>
         <h1 className="text-heading font-bold tracking-[-0.014em] text-fg">{title}</h1>
+        {description && <p className="max-w-[68ch] text-body text-fg-secondary">{description}</p>}
       </div>
       {children}
     </div>
@@ -133,7 +134,7 @@ export function LegendItem({ color, label, size = 10 }) {
   );
 }
 
-export function Switch({ checked, onChange, label }) {
+export function Switch({ checked, onChange, label, disabled = false }) {
   const id = useId();
   return (
     <div className="inline-flex items-center gap-2">
@@ -141,10 +142,12 @@ export function Switch({ checked, onChange, label }) {
         id={id}
         type="button"
         role="switch"
+        aria-label={label}
         aria-checked={checked}
-        onClick={() => onChange(!checked)}
+        disabled={disabled}
+        onClick={() => !disabled && onChange(!checked)}
         className={cx(
-          "relative h-5 w-[34px] shrink-0 rounded-lg p-0.5 transition-colors duration-150 ease-out",
+          "relative h-5 w-[34px] shrink-0 rounded-lg p-0.5 transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50",
           checked ? "bg-brand" : "bg-line",
         )}
       >

@@ -240,21 +240,23 @@
     box-shadow: 0 0 0 3px rgb(217 27 24 / 0.12);
   }
 
-  .assistant-composer {
-    @apply flex items-end gap-1.5 rounded-lg border border-line bg-surface p-1.5;
-    transition-property: border-color;
-    transition-duration: 150ms;
-    transition-timing-function: var(--ease-out);
+  /* Numeric table inputs: no spinner arrows, so values and units read cleanly. */
+  .input-number {
+    appearance: textfield;
+    -moz-appearance: textfield;
   }
 
-  .assistant-composer:focus-within {
-    border-color: var(--brand);
+  .input-number::-webkit-outer-spin-button,
+  .input-number::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
   }
 
-  .assistant-composer:has(input:focus-visible),
-  .assistant-composer:has(textarea:focus-visible) {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
+  /* The quick search has its own clear button, so hide the native WebKit one. */
+  .quick-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
   }
 
   .assistant-chip {
@@ -379,10 +381,6 @@
   .on-dark-hover:not(:disabled):hover {
     background-color: rgb(255 255 255 / 0.14);
     color: var(--text-on-brand);
-  }
-
-  .fab-hover:not(:disabled):hover {
-    background-color: var(--brand);
   }
 
   .link-hover:hover {
@@ -648,14 +646,8 @@
   }
 }
 
-/* Leaving the app after sign-out: the page fades for 200ms before /login. */
-.app-leaving {
-  opacity: 0;
-  transition: opacity 200ms var(--ease-out);
-}
-
-/* AI Assistant floating panel: scales from trigger at bottom-end (250ms in, 150ms out).
-   Under reduced motion it fades cleanly without translate or scale. */
+/* Public chatbot floating panel: opens from the bottom-end trigger, closes cleanly
+   from either its header button, the FAB, or Escape. */
 .assistant-panel {
   transform-origin: bottom right;
   visibility: hidden;
@@ -688,3 +680,10 @@
     transform: translateY(0) scale(1);
   }
 }
+
+/* Leaving the app after sign-out: the page fades for 200ms before /login. */
+.app-leaving {
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+

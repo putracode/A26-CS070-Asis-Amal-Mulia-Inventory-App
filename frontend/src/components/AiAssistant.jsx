@@ -5,14 +5,15 @@ import {
   ArrowUp,
   ArrowUpRight,
   CircleCheck,
+  Copy,
   LoaderCircle,
-  Minus,
+  Plus,
   RotateCcw,
+  Search,
   Sparkles,
   Square,
   TriangleAlert,
   WifiOff,
-  X,
 } from "lucide-react";
 import api from "../services/api";
 import { alertLabel, alertTone, displayName, productBase } from "../lib/inventory";
@@ -283,24 +284,21 @@ export default function AiAssistant() {
   const user = useMemo(() => getSessionUser(), []);
   const storageKey = `amalmulia.assistant.${user?.id ?? "guest"}`;
 
-  const [open, setOpen] = useState(false);
   const [sessionId, setSessionId] = useState(() => loadStoredChat(storageKey)?.sessionId ?? makeSessionId());
   const [messages, setMessages] = useState(() => loadStoredChat(storageKey)?.messages ?? []);
   const [draft, setDraft] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [pending, setPending] = useState(false);
-  const [serviceState, setServiceState] = useState("idle");
+  const [serviceState, setServiceState] = useState("checking");
   const [announcement, setAnnouncement] = useState("");
-  // Icon cross-fade only after the first toggle, so nothing animates on page load.
-  const [toggled, setToggled] = useState(false);
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [showAllHistory, setShowAllHistory] = useState(false);
 
-  const fabRef = useRef(null);
   const inputRef = useRef(null);
   const logRef = useRef(null);
   const abortRef = useRef(null);
   const titleId = useId();
   const descId = useId();
-  const panelId = useId();
   const inputId = `${titleId}-question`;
   const errorId = `${titleId}-error`;
 
@@ -319,24 +317,21 @@ export default function AiAssistant() {
     }
   }, []);
 
-  const openPanel = useCallback(() => {
-    setOpen(true);
-    setToggled(true);
-    if (serviceState === "idle" || serviceState === "offline") {
-      checkHealth();
-    }
-  }, [serviceState, checkHealth]);
-
   useEffect(() => {
-    if (!open) return;
     inputRef.current?.focus();
-  }, [open]);
-
-  // The mobile drawer's "Asisten AI" item opens the panel through this event.
-  useEffect(() => {
-    window.addEventListener("asisten:buka", openPanel);
-    return () => window.removeEventListener("asisten:buka", openPanel);
-  }, [openPanel]);
+    let alive = true;
+    api
+      .get("/chatbot/health", { timeout: 5000 })
+      .then(({ data }) => {
+        if (alive) setServiceState(data?.data?.online ? "online" : "offline");
+      })
+      .catch(() => {
+        if (alive) setServiceState("offline");
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -347,12 +342,18 @@ export default function AiAssistant() {
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, pending, open]);
+  }, [messages, pending]);
 
-  function close() {
-    setOpen(false);
-    setToggled(true);
-    fabRef.current?.focus();
+  function copyText(text, successMessage) {
+    if (!text) return;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => toast.success(successMessage))
+        .catch(() => toast.error("Tidak dapat menyalin teks."));
+    } else {
+      toast.error("Tidak dapat menyalin teks.");
+    }
   }
 
   function cancelPending() {
@@ -515,11 +516,33 @@ export default function AiAssistant() {
 
   const followUpSuggestions = lastAiMessage?.suggestions?.length ? lastAiMessage.suggestions : [];
 
+  const userQuestions = useMemo(() => {
+    const seen = new Set();
+    return messages
+      .filter((m) => m.from === "user" && m.text)
+      .map((m) => m.text.trim())
+      .filter((q) => {
+        if (!q || seen.has(q)) return false;
+        seen.add(q);
+        return true;
+      })
+      .reverse();
+  }, [messages]);
+
+  const historyTerm = historyQuery.trim().toLowerCase();
+  const filteredStarters = historyTerm
+    ? STARTER_PROMPTS.filter((prompt) => prompt.toLowerCase().includes(historyTerm))
+    : STARTER_PROMPTS;
+  const filteredQuestions = historyTerm
+    ? userQuestions.filter((q) => q.toLowerCase().includes(historyTerm))
+    : userQuestions;
+  const visibleQuestions = showAllHistory ? filteredQuestions : filteredQuestions.slice(0, 6);
+
   const statusMeta =
     serviceState === "offline"
       ? {
           text: "Layanan AI belum aktif",
-          dotClass: "bg-warning-bg",
+          dotClass: "bg-warning",
           offline: true,
         }
       : serviceState === "checking"
@@ -541,300 +564,403 @@ export default function AiAssistant() {
       </div>
 
       <section
-        id={panelId}
-        role="dialog"
         aria-labelledby={titleId}
-        aria-describedby={descId}
-        aria-hidden={!open}
-        inert={!open}
-        data-open={open ? "true" : "false"}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            close();
-          }
-        }}
-        className="assistant-panel fixed inset-x-4 bottom-24 z-40 flex max-h-[min(600px,calc(100dvh-7.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel sm:inset-x-auto sm:end-8 sm:w-[400px]"
+        className="flex min-h-0 w-full flex-1 overflow-hidden bg-surface text-start"
       >
-        <header className="on-dark flex items-center gap-3 bg-brand-strong px-4 py-3.5">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/[0.12]">
-            <Sparkles size={17} strokeWidth={1.75} className="text-fg-on-brand" />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
-            <h2 id={titleId} className="text-title-sm font-semibold text-fg-on-brand">
-              Asisten AI
-            </h2>
-            <p className="flex items-center gap-1.5 text-small text-brand-tint">
-              {statusMeta.offline ? (
-                <WifiOff size={13} aria-hidden className="shrink-0 text-warning-bg" />
-              ) : (
-                <span aria-hidden className={cx("size-1.5 shrink-0 rounded-full", statusMeta.dotClass)} />
+        <div className="flex min-h-0 w-full flex-1">
+          <div className="flex min-w-0 flex-1 flex-col bg-surface">
+            <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line bg-surface px-4 sm:px-5">
+              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+                <Sparkles size={16} strokeWidth={1.75} />
+              </span>
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
+                <h2 id={titleId} className="truncate text-title-sm font-semibold text-fg">
+                  Asisten AI
+                </h2>
+                <span aria-hidden className="hidden h-4 w-px shrink-0 bg-line sm:block" />
+                <p className="flex min-w-0 items-center gap-1.5 truncate text-small text-fg-secondary">
+                  {statusMeta.offline ? (
+                    <WifiOff size={13} aria-hidden className="shrink-0 text-warning" />
+                  ) : (
+                    <span aria-hidden className={cx("size-1.5 shrink-0 rounded-full", statusMeta.dotClass)} />
+                  )}
+                  <span className="truncate">{statusMeta.text}</span>
+                </p>
+              </div>
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={resetConversation}
+                  disabled={pending}
+                  aria-label="Mulai percakapan baru"
+                  title="Percakapan baru"
+                  className="row-hover grid size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 ease-out hover:text-fg disabled:opacity-40 lg:hidden"
+                >
+                  <RotateCcw size={17} strokeWidth={1.75} aria-hidden />
+                </button>
               )}
-              <span>{statusMeta.text}</span>
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={resetConversation}
-                disabled={pending}
-                aria-label="Mulai percakapan baru"
-                title="Percakapan baru"
-                className="on-dark-hover grid size-10 place-items-center rounded-md text-brand-tint transition-colors duration-150 ease-out disabled:opacity-40"
-              >
-                <RotateCcw size={16} strokeWidth={1.75} aria-hidden />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={close}
-              aria-label="Kecilkan asisten"
-              title="Kecilkan"
-              className="on-dark-hover grid size-10 place-items-center rounded-md text-brand-tint transition-colors duration-150 ease-out"
-            >
-              <Minus size={18} strokeWidth={1.75} aria-hidden />
-            </button>
-          </div>
-        </header>
+            </header>
 
-        <div
-          ref={logRef}
-          tabIndex={0}
-          role="log"
-          aria-live="polite"
-          aria-relevant="additions text"
-          aria-busy={pending}
-          aria-label="Riwayat percakapan asisten"
-          className="flex min-h-[240px] flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-subtle p-4"
-        >
-          {serviceState === "offline" && (
             <div
-              role="alert"
-              className="appear flex items-start gap-2.5 rounded-lg border border-warning/25 bg-warning-bg p-3 text-start text-warning"
+              ref={logRef}
+              tabIndex={0}
+              role="log"
+              aria-live="polite"
+              aria-relevant="additions text"
+              aria-busy={pending}
+              aria-label="Riwayat percakapan asisten"
+              className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain bg-surface px-4 py-5 sm:px-6"
             >
-              <WifiOff size={16} aria-hidden className="mt-0.5 shrink-0" />
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <p className="text-small font-semibold">Layanan asisten AI belum aktif</p>
-                <p className="text-small leading-[1.45]">
-                  Jalankan server AI di port 8000, lalu periksa ulang agar asisten dapat membaca stok terbaru.
-                </p>
-                <div>
-                  <button
-                    type="button"
-                    onClick={checkHealth}
-                    className="link-hover text-small font-semibold underline-offset-2"
-                  >
-                    Periksa ulang koneksi
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {messages.length === 0 ? (
-            <div className="flex flex-1 flex-col justify-end gap-4">
-              <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3.5 text-start">
-                <p className="text-body font-semibold text-fg">Tanya stok dan penjualan toko</p>
-                <p className="text-pretty text-body-sm leading-[1.5] text-fg-secondary">
-                  Asisten membaca katalog 401 SKU, produk kritis, transaksi penjualan, dan prediksi mingguan secara langsung.
-                </p>
-              </div>
-              <div className="flex flex-col gap-2">
-                <p className="eyebrow">Mulai cepat</p>
-                <div className="flex flex-wrap gap-2">
-                  {STARTER_PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      disabled={pending}
-                      onClick={() => ask(prompt)}
-                      className="assistant-chip"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <>
-              {messages.map((m) =>
-                m.from === "user" ? (
-                  <div key={m.id} className="appear flex flex-col items-end gap-1 ps-10">
-                    <p className="max-w-full break-words rounded-[14px_14px_4px_14px] bg-brand px-3.5 py-2.5 text-start text-body-sm leading-[1.5] text-fg-on-brand text-pretty">
-                      {m.text}
+              {serviceState === "offline" && (
+                <div
+                  role="alert"
+                  className="appear flex items-start gap-2.5 rounded-xl border border-warning/25 bg-warning-bg p-3 text-start text-warning"
+                >
+                  <WifiOff size={16} aria-hidden className="mt-0.5 shrink-0" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <p className="text-small font-semibold">Layanan asisten AI belum aktif</p>
+                    <p className="text-small leading-[1.45]">
+                      Jalankan server AI di port 8000, lalu periksa ulang agar asisten dapat membaca stok terbaru.
                     </p>
-                    {m.createdAt && (
-                      <span className="tabular text-caption text-fg-secondary">
-                        {formatTime(m.createdAt)}
-                      </span>
-                    )}
+                    <div>
+                      <button
+                        type="button"
+                        onClick={checkHealth}
+                        className="link-hover text-small font-semibold underline-offset-2"
+                      >
+                        Periksa ulang koneksi
+                      </button>
+                    </div>
                   </div>
-                ) : (
-                  <div key={m.id} className="appear flex flex-col gap-1.5 pe-6">
-                    <div
-                      className={cx(
-                        "flex flex-col gap-2.5 rounded-[14px_14px_14px_4px] border bg-surface p-3",
-                        m.error ? "border-danger" : "border-line",
-                      )}
-                    >
-                      {m.error && (
-                        <p className="flex items-center gap-1.5 text-small font-semibold text-danger">
-                          <TriangleAlert size={14} aria-hidden className="shrink-0" />
-                          Gagal memproses pertanyaan
-                        </p>
-                      )}
-                      <FormattedAnswer text={m.text} isError={m.error} />
+                </div>
+              )}
 
-                      {!m.error && Array.isArray(m.highlights) && m.highlights.length > 0 && (
-                        <div className="flex flex-col gap-1.5">
-                          {m.highlights.map((item) => (
-                            <HighlightCard
-                              key={item.sku_code}
-                              item={item}
-                              onNavigate={() => setOpen(false)}
-                            />
-                          ))}
+              {messages.length === 0 ? (
+                <div className="flex flex-1 flex-col justify-center gap-5 py-3">
+                  <div className="flex max-w-[52ch] flex-col gap-1.5">
+                    <p className="text-title font-semibold tracking-[-0.015em] text-fg">Ada yang bisa dibantu soal toko?</p>
+                    <p className="text-pretty text-body leading-[1.55] text-fg-secondary">
+                      Tanya stok, penjualan, atau rekomendasi restock. Asisten membaca katalog 401 SKU, produk kritis,
+                      transaksi penjualan, dan prediksi mingguan secara langsung.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2 lg:hidden">
+                    <p className="eyebrow">Saran cepat</p>
+                    <div className="flex flex-wrap gap-2">
+                      {filteredStarters.map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          disabled={pending}
+                          onClick={() => ask(prompt)}
+                          className="assistant-chip"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {messages.map((m) =>
+                    m.from === "user" ? (
+                      <div key={m.id} className="appear flex flex-col items-end gap-1.5 ps-8 sm:ps-20">
+                        <div className="max-w-[min(100%,560px)] rounded-2xl bg-muted px-4 py-3 text-start text-body leading-[1.55] text-fg">
+                          <p className="break-words text-pretty">{m.text}</p>
                         </div>
-                      )}
-
-                      {m.error && m.retryQuestion && (
-                        <div>
+                        <div className="flex items-center gap-1.5 text-caption text-fg-secondary">
+                          {m.createdAt && <span className="tabular">{formatTime(m.createdAt)}</span>}
                           <button
                             type="button"
-                            disabled={pending}
-                            onClick={() => ask(m.retryQuestion)}
-                            className="btn-secondary min-h-[34px] gap-1.5 px-3 py-1.5 text-small"
+                            onClick={() => copyText(m.text, "Pertanyaan disalin.")}
+                            aria-label="Salin pertanyaan"
+                            title="Salin pertanyaan"
+                            className="row-hover grid size-7 place-items-center rounded-md text-fg-secondary transition-colors duration-150 hover:text-fg"
                           >
-                            <RotateCcw size={13} aria-hidden />
-                            Coba kirim ulang
+                            <Copy size={13} aria-hidden />
                           </button>
                         </div>
-                      )}
+                      </div>
+                    ) : (
+                      <div key={m.id} className="appear flex flex-col gap-2 pe-2 sm:pe-12">
+                        <p className="flex items-center gap-1.5 text-small font-medium text-fg-secondary">
+                          <Sparkles
+                            size={15}
+                            aria-hidden
+                            className={cx("shrink-0", m.error ? "text-danger" : "text-brand")}
+                          />
+                          <span>{m.error ? "Asisten AI · gagal" : "Asisten AI"}</span>
+                        </p>
+
+                        <div
+                          className={cx(
+                            "flex flex-col gap-2.5 text-body leading-[1.6] text-fg",
+                            m.error && "rounded-xl border border-danger/40 bg-danger-bg px-3.5 py-2.5",
+                          )}
+                        >
+                          {m.error && (
+                            <p className="flex items-center gap-1.5 text-small font-semibold text-danger">
+                              <TriangleAlert size={14} aria-hidden className="shrink-0" />
+                              Gagal memproses pertanyaan
+                            </p>
+                          )}
+                          <FormattedAnswer text={m.text} isError={m.error} />
+
+                          {!m.error && Array.isArray(m.highlights) && m.highlights.length > 0 && (
+                            <div className="flex flex-col gap-1.5 pt-0.5">
+                              {m.highlights.map((item) => (
+                                <HighlightCard key={item.sku_code} item={item} />
+                              ))}
+                            </div>
+                          )}
+
+                          {m.error && m.retryQuestion && (
+                            <div className="pt-0.5">
+                              <button
+                                type="button"
+                                disabled={pending}
+                                onClick={() => ask(m.retryQuestion)}
+                                className="btn-secondary min-h-[34px] gap-1.5 px-3 py-1.5 text-small"
+                              >
+                                <RotateCcw size={13} aria-hidden />
+                                Coba kirim ulang
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 text-caption text-fg-secondary">
+                          {!m.error && (
+                            <button
+                              type="button"
+                              onClick={() => copyText(m.text, "Jawaban disalin.")}
+                              aria-label="Salin jawaban"
+                              title="Salin jawaban"
+                              className="row-hover grid size-7 place-items-center rounded-md text-fg-secondary transition-colors duration-150 hover:text-fg"
+                            >
+                              <Copy size={13} aria-hidden />
+                            </button>
+                          )}
+                          {(m.sources?.length > 0 || m.createdAt) && (
+                            <span className="tabular">
+                              {m.sources?.length > 0 ? `Sumber: ${m.sources.join(", ")}` : "Asisten AI"}
+                              {m.createdAt ? ` · ${formatTime(m.createdAt)}` : ""}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ),
+                  )}
+
+                  {pending && (
+                    <div className="appear flex items-center gap-2 text-small text-fg-secondary">
+                      <Sparkles size={15} aria-hidden className="shrink-0 text-brand" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <LoaderCircle size={14} aria-hidden className="animate-spin text-brand" />
+                        Mengecek data toko…
+                      </span>
                     </div>
+                  )}
 
-                    {(m.sources?.length > 0 || m.createdAt) && (
-                      <p className="tabular text-start text-caption text-fg-secondary">
-                        {m.sources?.length > 0 ? `Sumber: ${m.sources.join(", ")}` : "Asisten AI"}
-                        {m.createdAt ? ` · ${formatTime(m.createdAt)}` : ""}
-                      </p>
-                    )}
-                  </div>
-                ),
+                  {!pending && followUpSuggestions.length > 0 && (
+                    <div className="appear flex flex-wrap gap-2">
+                      {followUpSuggestions.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => ask(s)}
+                          className="assistant-chip"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
+            </div>
 
-              {pending && (
-                <div className="appear flex items-center gap-2 pe-8">
-                  <div className="flex items-center gap-2 rounded-[14px_14px_14px_4px] border border-line bg-surface px-3.5 py-2.5 text-body-sm text-fg-secondary">
-                    <LoaderCircle size={15} aria-hidden className="shrink-0 animate-spin text-brand" />
-                    <span>Mengecek data toko…</span>
-                  </div>
-                </div>
-              )}
-
-              {!pending && followUpSuggestions.length > 0 && (
-                <div className="appear flex flex-wrap gap-2 pt-1">
-                  {followUpSuggestions.map((s) => (
+            <div className="shrink-0 border-t border-line bg-surface px-3 pb-3 pt-3 sm:px-5 sm:pb-4">
+              <form
+                noValidate
+                aria-busy={pending}
+                className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-2.5 shadow-[0_2px_10px_rgb(0_43_102_/_0.05)] transition-[border-color,box-shadow] duration-150 ease-out focus-within:border-brand focus-within:shadow-[0_0_0_3px_rgb(0_74_173_/_0.08)]"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (pending) return cancelPending();
+                  ask(draft);
+                }}
+              >
+                <label htmlFor={inputId} className="sr-only">
+                  Pertanyaan untuk asisten AI
+                </label>
+                <textarea
+                  id={inputId}
+                  name="question"
+                  ref={inputRef}
+                  rows={2}
+                  value={draft}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    if (fieldError) setFieldError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      if (e.nativeEvent?.isComposing) return;
+                      e.preventDefault();
+                      if (!pending) ask(draft);
+                    }
+                  }}
+                  placeholder="Tulis pertanyaan untuk Asisten AI…"
+                  autoComplete="off"
+                  enterKeyHint="send"
+                  aria-invalid={fieldError ? "true" : undefined}
+                  aria-describedby={`${descId}${fieldError ? ` ${errorId}` : ""}`}
+                  className="min-h-[64px] w-full resize-none bg-transparent px-1.5 py-1 text-body leading-[1.55] text-fg outline-none placeholder:text-fg-placeholder"
+                />
+                <div className="flex items-center gap-2">
+                  <span
+                    title="Asisten memakai data stok, penjualan, dan prediksi terkini"
+                    className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-line bg-subtle px-2.5 py-1.5 text-small font-medium text-fg-secondary"
+                  >
+                    <Sparkles size={14} aria-hidden className="shrink-0 text-brand" />
+                    <span className="truncate">Data stok &amp; penjualan</span>
+                  </span>
+                  <span
+                    title="Model: Asisten AI toko"
+                    className="ms-auto inline-flex shrink-0 items-center rounded-lg border border-line bg-subtle px-2.5 py-1.5 text-small font-medium text-fg-secondary"
+                  >
+                    Asisten AI
+                  </span>
+                  {pending ? (
                     <button
-                      key={s}
                       type="button"
-                      onClick={() => ask(s)}
-                      className="assistant-chip"
+                      onClick={cancelPending}
+                      aria-label="Hentikan permintaan"
+                      title="Hentikan"
+                      className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-surface text-fg transition-colors duration-150 hover:bg-subtle"
                     >
-                      {s}
+                      <Square size={14} fill="currentColor" aria-hidden className="icon-in" />
                     </button>
-                  ))}
+                  ) : (
+                    <button
+                      type="submit"
+                      aria-label="Kirim pertanyaan"
+                      title="Kirim"
+                      className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-strong text-fg-on-brand transition-[background-color,transform] duration-150 ease-out hover:bg-brand active:scale-95"
+                    >
+                      <ArrowUp size={16} strokeWidth={2} aria-hidden />
+                    </button>
+                  )}
                 </div>
+              </form>
+
+              <p id={descId} className="px-1 pt-2 text-caption text-fg-secondary">
+                Menggunakan data stok, penjualan, dan insight toko terkini.
+              </p>
+              {fieldError && (
+                <p id={errorId} role="alert" className="px-1 pt-1 text-small font-medium text-danger">
+                  {fieldError}
+                </p>
               )}
-            </>
-          )}
-        </div>
+            </div>
+          </div>
 
-        <div className="flex flex-col gap-1.5 border-t border-line bg-surface px-3 pb-3 pt-2.5">
-          <form
-            noValidate
-            className="assistant-composer"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (pending) return cancelPending();
-              ask(draft);
-            }}
+          <aside
+            aria-label="Riwayat chat"
+            className="hidden w-[384px] shrink-0 flex-col gap-4 overflow-y-auto border-s border-line bg-surface p-5 xl:flex"
           >
-            <label htmlFor={inputId} className="sr-only">
-              Pertanyaan untuk asisten AI
-            </label>
-            <input
-              id={inputId}
-              name="question"
-              ref={inputRef}
-              type="text"
-              value={draft}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                if (fieldError) setFieldError("");
-              }}
-              placeholder="Mis. Stok rok biru SMP ukuran L?"
-              autoComplete="off"
-              enterKeyHint="send"
-              aria-invalid={fieldError ? "true" : undefined}
-              aria-describedby={fieldError ? errorId : descId}
-              className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-base text-fg outline-none placeholder:text-fg-placeholder sm:text-body"
-            />
-            {pending ? (
-              <button
-                type="button"
-                onClick={cancelPending}
-                aria-label="Hentikan permintaan"
-                className="btn-secondary size-9 shrink-0 rounded-sm p-0 text-fg"
-              >
-                <Square size={14} fill="currentColor" aria-hidden className="icon-in" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                aria-label="Kirim pertanyaan"
-                className="btn-primary size-9 shrink-0 rounded-sm p-0"
-              >
-                <ArrowUp size={16} strokeWidth={2} aria-hidden />
-              </button>
-            )}
-          </form>
+            <button
+              type="button"
+              onClick={resetConversation}
+              disabled={pending || messages.length === 0}
+              title={messages.length ? "Mulai percakapan baru" : "Belum ada percakapan untuk direset"}
+              className="btn-primary min-h-[42px] w-full rounded-xl shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Plus size={16} aria-hidden />
+              Chat baru
+            </button>
 
-          {fieldError ? (
-            <p id={errorId} className="text-start text-small font-medium text-danger">
-              {fieldError}
-            </p>
-          ) : (
-            <p id={descId} className="text-start text-caption text-fg-secondary">
-              Menggunakan data stok, penjualan, dan insight toko terkini.
-            </p>
-          )}
+            <div className="relative">
+              <Search size={15} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-placeholder" />
+              <label htmlFor={`${titleId}-history-search`} className="sr-only">
+                Cari riwayat atau saran
+              </label>
+              <input
+                id={`${titleId}-history-search`}
+                type="search"
+                value={historyQuery}
+                onChange={(e) => setHistoryQuery(e.target.value)}
+                placeholder="Cari riwayat…"
+                autoComplete="off"
+                className="input h-10 w-full pl-9 pr-3 text-body-sm text-fg placeholder:text-fg-placeholder"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <h3 className="eyebrow px-1 pb-1">Saran cepat</h3>
+              {filteredStarters.length === 0 ? (
+                <p className="px-2.5 py-2 text-small text-fg-secondary">Tidak ada saran yang cocok.</p>
+              ) : (
+                <ul className="flex flex-col gap-0.5">
+                  {filteredStarters.map((prompt) => (
+                    <li key={prompt}>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => ask(prompt)}
+                        className="w-full rounded-lg px-2.5 py-2 text-start text-body-sm font-medium text-fg transition-colors duration-150 hover:bg-subtle disabled:opacity-50"
+                      >
+                        {prompt}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <h3 className="eyebrow px-1 pb-1">Riwayat</h3>
+              {filteredQuestions.length === 0 ? (
+                <p className="px-2.5 py-2 text-small leading-[1.45] text-fg-secondary">
+                  {historyTerm
+                    ? "Tidak ada riwayat yang cocok."
+                    : "Pertanyaan yang Anda kirim akan tersimpan di sini."}
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-0.5">
+                  {visibleQuestions.map((q) => (
+                    <li key={q}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraft(q);
+                          setFieldError("");
+                          inputRef.current?.focus();
+                        }}
+                        title="Isi ulang pertanyaan"
+                        className="w-full rounded-lg px-2.5 py-2 text-start text-body-sm text-fg-secondary transition-colors duration-150 hover:bg-subtle hover:text-fg"
+                      >
+                        <span className="line-clamp-2">{q}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {filteredQuestions.length > 6 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllHistory((v) => !v)}
+                  className="px-2.5 py-1.5 text-start text-small font-medium text-brand transition-colors duration-150 hover:underline"
+                >
+                  {showAllHistory ? "Tampilkan lebih sedikit" : `Tampilkan semua (${filteredQuestions.length})`}
+                </button>
+              )}
+            </div>
+          </aside>
         </div>
       </section>
-
-      <button
-        ref={fabRef}
-        type="button"
-        onClick={() => {
-          if (open) return close();
-          openPanel();
-        }}
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={open ? "Tutup asisten AI" : "Tanya asisten AI"}
-        title={open ? undefined : "Tanya asisten AI"}
-        className={cx(
-          "btn on-dark fab-hover fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] end-4 z-40 rounded-full border border-transparent bg-brand-strong text-fg-on-brand shadow-fab sm:bottom-8 sm:end-8",
-          "size-[52px] p-0",
-        )}
-      >
-        {open ? (
-          <X size={21} strokeWidth={2} aria-hidden className={cx(toggled && "icon-in")} />
-        ) : (
-          <Sparkles size={21} strokeWidth={1.75} aria-hidden className={cx(toggled && "icon-in")} />
-        )}
-      </button>
     </>
   );
 }

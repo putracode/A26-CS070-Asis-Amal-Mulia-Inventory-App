@@ -236,6 +236,14 @@ async function main() {
 
     console.log("DS handoff seed complete:", counts.rows[0]);
     console.log("Stok minimum produk masih default (1). Jalankan 'Hitung prediksi' di halaman Prediksi untuk mengisinya.");
+
+    const { initProductSearch } = await import("../src/services/products/search/product-search.js");
+    const searchReady = await initProductSearch();
+    console.log(
+      searchReady
+        ? "Indeks Elasticsearch produk diperbarui."
+        : "Elasticsearch tidak dikonfigurasi/tidak aktif; pencarian memakai PostgreSQL."
+    );
   } catch (error) {
     await client.query("ROLLBACK");
     console.error("Error seeding DS handoff data:", error);

@@ -409,6 +409,9 @@ export default function AnalysisSection({ onInsight }) {
           <h2 id="judul-analisis" className="text-heading font-bold tracking-[-0.018em] text-fg">
             Insight bisnis
           </h2>
+          <p className="text-small text-fg-secondary">
+            Ringkasan otomatis penjualan, stok, dan pembayaran untuk periode terpilih.
+          </p>
         </div>
 
         <DateRange

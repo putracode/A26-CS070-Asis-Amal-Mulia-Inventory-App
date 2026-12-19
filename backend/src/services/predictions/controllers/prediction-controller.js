@@ -1,4 +1,5 @@
 import PredictionRepository from "../repositories/prediction-repository.js";
+import { queueStockAlert } from "../../notifications/notification-service.js";
 import response from "../../../utils/response.js";
 
 const getAiBaseUrl = () => (process.env.AI_SERVICE_URL || "").replace(/\/$/, "");
@@ -85,7 +86,15 @@ export const generate = async (req, res) => {
   }
 
   const result = await aiRes.json();
-  const runId = await PredictionRepository.saveRun({ userId: req.user?.id, result });
+  const { runId, stockChanges = [] } = await PredictionRepository.saveRun({ userId: req.user?.id, result });
+  if (stockChanges.length) {
+    await queueStockAlert({
+      eventKey: `forecast:${runId}`,
+      source: "FORECAST",
+      reference: runId,
+      items: stockChanges,
+    });
+  }
   const saved = await PredictionRepository.findRun(runId);
   return response(
     res,

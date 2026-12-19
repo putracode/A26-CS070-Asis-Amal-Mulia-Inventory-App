@@ -1,4 +1,5 @@
 import TransactionRepository from "../repositories/transaction-repository.js";
+import { queueStockAlert } from "../../notifications/notification-service.js";
 import response from "../../../utils/response.js";
 
 export const create = async (req, res) => {
@@ -6,7 +7,16 @@ export const create = async (req, res) => {
     ...req.validated,
     userId: req.user.id,
   });
-  return response(res, 201, "Transaksi penjualan berhasil dicatat", result);
+  const { stockChanges = [], ...data } = result;
+  if (stockChanges.length) {
+    await queueStockAlert({
+      eventKey: `sale:${data.transaction.id}`,
+      source: "SALE",
+      reference: data.transaction.transaction_code,
+      items: stockChanges,
+    });
+  }
+  return response(res, 201, "Transaksi penjualan berhasil dicatat", data);
 };
 
 export const findAll = async (req, res) => {

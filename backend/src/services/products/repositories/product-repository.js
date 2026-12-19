@@ -3,6 +3,11 @@ import { nanoid } from "nanoid";
 import NotFoundError from "../../../exceptions/not-found-error.js";
 import InvariantError from "../../../exceptions/invariant-error.js";
 import { STOCK_STATUS_COLUMNS, STATUS_FILTER_SQL } from "../../../utils/stock-status.js";
+import {
+  indexProductInSearch,
+  removeProductFromSearch,
+  searchProductIds,
+} from "../search/product-search.js";
 
 const EDITABLE_FIELDS = [
   "sku_code",
@@ -62,7 +67,9 @@ class ProductRepository {
     };
 
     const result = await this._pool.query(query);
-    return result.rows[0];
+    const product = result.rows[0];
+    await indexProductInSearch(product);
+    return product;
   }
 
   async findAll({ search, category, school_level, size, alert_status, lowStockOnly, limit = 100, offset = 0 }) {
@@ -70,10 +77,18 @@ class ProductRepository {
     const values = [];
 
     if (search) {
-      values.push(`%${search}%`);
-      conditions.push(
-        `(full_name ILIKE $${values.length} OR sku_code ILIKE $${values.length} OR variant_name ILIKE $${values.length})`
-      );
+      // Elasticsearch narrows down IDs; PostgreSQL hydrates full rows and live stock status.
+      const matchedIds = await searchProductIds(search, 500);
+      if (matchedIds !== null) {
+        if (!matchedIds.length) return [];
+        values.push(matchedIds);
+        conditions.push(`id = ANY($${values.length}::text[])`);
+      } else {
+        values.push(`%${search}%`);
+        conditions.push(
+          `(full_name ILIKE $${values.length} OR sku_code ILIKE $${values.length} OR variant_name ILIKE $${values.length})`
+        );
+      }
     }
     if (category) {
       values.push(`%${category}%`);
@@ -112,6 +127,40 @@ class ProductRepository {
 
     const result = await this._pool.query(query);
     return result.rows;
+  }
+
+  /** Fast relevance-ordered search for the header picker; ES IDs hydrate from live product rows. */
+  async search(query, { limit = 6 } = {}) {
+    const term = String(query ?? "").trim();
+    const safeLimit = Math.min(Math.max(Number(limit) || 6, 1), 50);
+    if (!term) return { products: [], engine: "postgresql" };
+
+    const matchedIds = await searchProductIds(term, safeLimit);
+    let ids;
+    let engine = "postgresql";
+
+    if (matchedIds !== null) {
+      ids = matchedIds;
+      engine = "elasticsearch";
+    } else {
+      const result = await this._pool.query({
+        text: `SELECT id FROM products
+               WHERE full_name ILIKE $1 OR sku_code ILIKE $1 OR variant_name ILIKE $1
+               ORDER BY sku_code ASC
+               LIMIT $2`,
+        values: [`%${term}%`, safeLimit],
+      });
+      ids = result.rows.map((row) => row.id);
+    }
+
+    if (!ids.length) return { products: [], engine };
+
+    const result = await this._pool.query({
+      text: `SELECT *, ${STOCK_STATUS_COLUMNS} FROM products WHERE id = ANY($1::text[])`,
+      values: [ids],
+    });
+    const byId = new Map(result.rows.map((row) => [row.id, row]));
+    return { products: ids.map((id) => byId.get(id)).filter(Boolean), engine };
   }
 
   async findById(id) {
@@ -157,7 +206,9 @@ class ProductRepository {
     };
 
     const result = await this._pool.query(query);
-    return result.rows[0];
+    const product = result.rows[0];
+    await indexProductInSearch(product);
+    return product;
   }
 
   async deleteById(id) {
@@ -168,6 +219,7 @@ class ProductRepository {
     if (!result.rows.length) {
       throw new NotFoundError("Produk tidak ditemukan");
     }
+    await removeProductFromSearch(result.rows[0].id);
     return result.rows[0];
   }
 }
