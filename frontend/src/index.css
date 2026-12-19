@@ -132,7 +132,7 @@
     }
   }
 
-  /* Landing on mobile: keep focused items clear of the fixed WhatsApp bar. */
+  /* Keep focused items clear of the floating store assistant on small screens. */
   @media (max-width: 767px) {
     html:has(.landing) {
       scroll-padding-bottom: 6rem;

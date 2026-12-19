@@ -192,7 +192,7 @@ function Header() {
           setOpen(false);
           toggleRef.current?.focus();
         }}
-        className="pointer-events-auto relative mx-auto flex max-w-5xl items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 py-2 sm:rounded-full sm:border sm:border-black/5 sm:bg-white/95 sm:py-2.5 sm:pl-5 sm:pr-3 sm:backdrop-blur-md md:pl-6"
+        className="pointer-events-auto relative mx-auto flex max-w-5xl items-center justify-between gap-1 border-b border-zinc-200 bg-white px-4 py-2 sm:gap-4 sm:rounded-full sm:border sm:border-black/5 sm:bg-white/95 sm:py-2.5 sm:pl-5 sm:pr-3 sm:backdrop-blur-md md:pl-6"
       >
         <Link to="/" aria-label="Asis Amal Mulia Family, beranda" className="inline-flex min-h-11 shrink-0 items-center">
           <Logo />
@@ -207,6 +207,10 @@ function Header() {
           ))}
         </ul>
         <div className="flex items-center gap-2">
+          <a href={waLink("Halo, saya mau tanya stok dan ukuran seragam.")} target="_blank" rel="noreferrer" aria-label="Hubungi toko lewat WhatsApp" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-asis-blue px-2 text-sm font-semibold text-white hover:bg-asis-blue-dark md:hidden">
+            <MessageCircle size={18} aria-hidden />
+            <span className="hidden min-[390px]:inline">WhatsApp</span>
+          </a>
           <div className="hidden md:block">
             <WaButton arrow message="Halo, saya mau tanya seragam sekolah.">Chat WhatsApp</WaButton>
           </div>
@@ -828,13 +832,7 @@ export default function Landing() {
 
       <Footer onPick={setLevel} />
 
-      <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-2 items-center gap-2 border-t border-zinc-100 bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 md:inset-x-auto md:bottom-6 md:right-6 md:block md:border-0 md:bg-transparent md:p-0">
-        <a href={waLink("Halo, saya mau tanya stok dan ukuran seragam.")} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-asis-blue text-sm font-semibold text-white hover:bg-asis-blue-dark md:hidden">
-          <MessageCircle size={18} aria-hidden />
-          WhatsApp
-        </a>
-        <PublicChatbot />
-      </div>
+      <PublicChatbot />
     </div>
   );
 }

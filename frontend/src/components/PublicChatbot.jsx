@@ -166,13 +166,13 @@ export default function PublicChatbot() {
   const followUps = lastAssistant?.suggestions?.length ? lastAssistant.suggestions : [];
 
   return (
-    <>
+    <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 md:bottom-6 md:right-6">
       <section
         id="tanya-toko-panel"
         aria-label="Asisten informasi toko Asis Amal Mulia"
         data-open={open ? "true" : "false"}
         inert={!open}
-        className="assistant-panel absolute bottom-[calc(100%+0.5rem)] right-4 flex h-[min(500px,calc(100dvh-6rem-env(safe-area-inset-bottom)))] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-asis-blue-line bg-white shadow-panel md:right-0"
+        className="assistant-panel absolute bottom-[calc(100%+0.5rem)] right-0 flex h-[min(500px,calc(100dvh-6rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-asis-blue-line bg-white shadow-panel"
       >
         <header className="flex items-center justify-between gap-2 bg-asis-blue px-4 py-3 text-white">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -320,11 +320,11 @@ export default function PublicChatbot() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls="tanya-toko-panel"
-        className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-asis-blue-line bg-white px-4 text-sm font-semibold text-asis-blue transition-[background-color,transform] duration-150 ease-out hover:bg-asis-blue-soft active:scale-[0.96] md:rounded-full md:border-transparent md:bg-asis-blue md:text-white md:shadow-fab md:hover:bg-asis-blue-dark"
+        className="flex h-12 items-center justify-center gap-2 rounded-full bg-asis-blue px-4 text-sm font-semibold text-white shadow-fab transition-[background-color,transform] duration-150 ease-out hover:bg-asis-blue-dark active:scale-[0.96]"
       >
         {open ? <X size={18} aria-hidden /> : <MessageSquare size={18} aria-hidden />}
         <span>{open ? "Tutup" : "Tanya Toko"}</span>
       </button>
-    </>
+    </div>
   );
 }
