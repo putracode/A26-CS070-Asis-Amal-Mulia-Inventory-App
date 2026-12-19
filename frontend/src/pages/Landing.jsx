@@ -43,6 +43,7 @@ const navLinks = [
 ];
 
 const section = "mt-16 px-4 sm:mt-20 sm:px-6 lg:mt-28 lg:px-8";
+const stockInquiryUrl = waLink("Halo, saya mau tanya stok seragam sekolah. Ukuran apa saja yang tersedia?");
 
 // Every WhatsApp action: wa.me link with a message that fits where it was clicked.
 // `arrow` is the template's pill with a white circle on the right.
@@ -208,15 +209,15 @@ function Header() {
         </ul>
         <div className="flex items-center gap-1 sm:gap-2">
           <a
-            href={waLink("Halo, saya mau tanya stok seragam sekolah. Ukuran apa saja yang tersedia?")}
+            href={stockInquiryUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-2.5 py-1.5 text-white hover:bg-emerald-900 sm:px-4"
+            className="hidden min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 py-1.5 text-white hover:bg-emerald-900 md:inline-flex"
           >
-            <MessageCircle size={18} aria-hidden className="hidden sm:block" />
+            <MessageCircle size={18} aria-hidden />
             <span className="flex flex-col items-start">
               <span className="text-xs leading-tight">WhatsApp</span>
-              <span className="whitespace-nowrap text-sm font-semibold leading-tight"><span className="sr-only sm:not-sr-only">Tanya </span>stok &amp; ukuran</span>
+              <span className="whitespace-nowrap text-sm font-semibold leading-tight">Tanya stok &amp; ukuran</span>
             </span>
           </a>
           <button
@@ -229,7 +230,7 @@ function Header() {
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-zinc-200 px-2 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 lg:hidden"
           >
             {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
-            <span className="hidden min-[360px]:inline">Menu</span>
+            Menu
           </button>
         </div>
         {open && (
@@ -837,7 +838,24 @@ export default function Landing() {
 
       <Footer onPick={setLevel} />
 
-      <PublicChatbot />
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-end gap-2 md:inset-x-auto md:bottom-6 md:right-6">
+        <PublicChatbot />
+        <a
+          href={stockInquiryUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="group pointer-events-auto flex w-full items-center justify-between gap-2 border-t border-zinc-200 bg-white py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-zinc-900 focus-visible:outline-offset-[-3px] md:hidden"
+        >
+          <span className="flex min-w-0 flex-col">
+            <span className="text-sm font-semibold">Tanya stok &amp; ukuran</span>
+            <span className="text-xs text-zinc-600">Dibalas saat toko buka</span>
+          </span>
+          <span className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-emerald-800 px-3 text-sm font-semibold text-white group-hover:bg-emerald-900">
+            <MessageCircle size={16} aria-hidden />
+            WhatsApp
+          </span>
+        </a>
+      </div>
     </div>
   );
 }
