@@ -192,7 +192,7 @@ function Header() {
           setOpen(false);
           toggleRef.current?.focus();
         }}
-        className="pointer-events-auto relative mx-auto flex max-w-5xl items-center justify-between gap-1 border-b border-zinc-200 bg-white px-4 py-2 sm:gap-4 sm:rounded-full sm:border sm:border-black/5 sm:bg-white/95 sm:py-2.5 sm:pl-5 sm:pr-3 sm:backdrop-blur-md md:pl-6"
+        className="pointer-events-auto relative mx-auto flex max-w-5xl items-center justify-between gap-1 border-b border-zinc-200 bg-white px-2 py-2 min-[400px]:px-4 sm:gap-4 sm:rounded-full sm:border sm:border-black/5 sm:bg-white/95 sm:py-2.5 sm:pl-5 sm:pr-3 sm:backdrop-blur-md md:pl-6"
       >
         <Link to="/" aria-label="Asis Amal Mulia Family, beranda" className="inline-flex min-h-11 shrink-0 items-center">
           <Logo />
@@ -206,14 +206,19 @@ function Header() {
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-2">
-          <a href={waLink("Halo, saya mau tanya stok dan ukuran seragam.")} target="_blank" rel="noreferrer" aria-label="Hubungi toko lewat WhatsApp" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-asis-blue px-2 text-sm font-semibold text-white hover:bg-asis-blue-dark md:hidden">
-            <MessageCircle size={18} aria-hidden />
-            <span className="hidden min-[390px]:inline">WhatsApp</span>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <a
+            href={waLink("Halo, saya mau tanya stok seragam sekolah. Ukuran apa saja yang tersedia?")}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-2.5 py-1.5 text-white hover:bg-emerald-900 sm:px-4"
+          >
+            <MessageCircle size={18} aria-hidden className="hidden sm:block" />
+            <span className="flex flex-col items-start">
+              <span className="text-xs leading-tight">WhatsApp</span>
+              <span className="whitespace-nowrap text-sm font-semibold leading-tight"><span className="sr-only sm:not-sr-only">Tanya </span>stok &amp; ukuran</span>
+            </span>
           </a>
-          <div className="hidden md:block">
-            <WaButton arrow message="Halo, saya mau tanya seragam sekolah.">Chat WhatsApp</WaButton>
-          </div>
           <button
             ref={toggleRef}
             type="button"
@@ -221,10 +226,10 @@ function Header() {
             aria-controls={open ? "menu-mobile" : undefined}
             aria-label={open ? "Tutup menu" : "Buka menu"}
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-200 px-3 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 lg:hidden"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-zinc-200 px-2 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 lg:hidden"
           >
             {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
-            Menu
+            <span className="hidden min-[360px]:inline">Menu</span>
           </button>
         </div>
         {open && (
