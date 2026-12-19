@@ -569,15 +569,16 @@ export default function AiAssistant() {
       >
         <div className="flex min-h-0 w-full flex-1">
           <div className="flex min-w-0 flex-1 flex-col bg-surface">
-            <header className="flex h-[68px] shrink-0 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
-              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
-                <Sparkles size={17} strokeWidth={1.75} />
+            <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line bg-surface px-4 sm:px-5">
+              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+                <Sparkles size={16} strokeWidth={1.75} />
               </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
                 <h2 id={titleId} className="truncate text-title-sm font-semibold text-fg">
                   Asisten AI
                 </h2>
-                <p className="flex items-center gap-1.5 text-small text-fg-secondary">
+                <span aria-hidden className="hidden h-4 w-px shrink-0 bg-line sm:block" />
+                <p className="flex min-w-0 items-center gap-1.5 truncate text-small text-fg-secondary">
                   {statusMeta.offline ? (
                     <WifiOff size={13} aria-hidden className="shrink-0 text-warning" />
                   ) : (
@@ -794,22 +795,29 @@ export default function AiAssistant() {
                 <label htmlFor={inputId} className="sr-only">
                   Pertanyaan untuk asisten AI
                 </label>
-                <input
+                <textarea
                   id={inputId}
                   name="question"
                   ref={inputRef}
-                  type="text"
+                  rows={2}
                   value={draft}
                   onChange={(e) => {
                     setDraft(e.target.value);
                     if (fieldError) setFieldError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      if (e.nativeEvent?.isComposing) return;
+                      e.preventDefault();
+                      if (!pending) ask(draft);
+                    }
                   }}
                   placeholder="Tulis pertanyaan untuk Asisten AI…"
                   autoComplete="off"
                   enterKeyHint="send"
                   aria-invalid={fieldError ? "true" : undefined}
                   aria-describedby={`${descId}${fieldError ? ` ${errorId}` : ""}`}
-                  className="w-full bg-transparent px-1.5 py-1 text-body text-fg outline-none placeholder:text-fg-placeholder"
+                  className="min-h-[64px] w-full resize-none bg-transparent px-1.5 py-1 text-body leading-[1.55] text-fg outline-none placeholder:text-fg-placeholder"
                 />
                 <div className="flex items-center gap-2">
                   <span
@@ -861,7 +869,7 @@ export default function AiAssistant() {
 
           <aside
             aria-label="Riwayat chat"
-            className="hidden w-[280px] shrink-0 flex-col gap-4 overflow-y-auto border-s border-line bg-surface p-4 lg:flex"
+            className="hidden w-[384px] shrink-0 flex-col gap-4 overflow-y-auto border-s border-line bg-surface p-5 xl:flex"
           >
             <button
               type="button"

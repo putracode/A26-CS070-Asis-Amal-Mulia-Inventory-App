@@ -25,9 +25,15 @@ const sizeText = (p) => p.skus.map((s) => `${s.size}: ${s.stock}`).join(" · ");
 const skuRange = (p) => (p.skus.length > 1 ? `${p.skus[0].sku} – ${p.skus.at(-1).sku}` : p.skus[0].sku);
 
 const chipTone = {
-  danger: "bg-danger-bg text-danger",
-  warning: "bg-warning-bg text-warning",
-  ok: "border border-line bg-subtle text-fg-secondary",
+  danger: "border-danger/30 bg-danger-bg text-danger",
+  warning: "border-warning/30 bg-warning-bg text-warning",
+  ok: "border-line bg-subtle text-fg-secondary",
+};
+
+const chipDot = {
+  danger: "bg-danger",
+  warning: "bg-warning",
+  ok: "bg-brand-accent",
 };
 
 function SizeChips({ product, onOpenDetail }) {
@@ -35,26 +41,31 @@ function SizeChips({ product, onOpenDetail }) {
   const ordered = [...product.skus].sort((a, b) => severity[b.status] - severity[a.status]);
   const visible = ordered.slice(0, 3);
   const rest = ordered.length - visible.length;
+  const unit = product.unit || "pcs";
 
   return (
     <ul className="flex flex-wrap items-center gap-1.5" aria-label={`Stok ${product.name} per ukuran`}>
       {visible.map((s) => (
         <li
           key={s.id}
-          title={`Stok minimum ${s.min} ${product.unit} (dari prediksi)`}
-          className={cx("inline-flex items-center gap-[5px] rounded-sm px-2 py-[3px]", chipTone[s.status])}
+          title={`Ukuran ${s.size}: stok ${s.stock} ${unit} · minimum ${s.min} ${unit} (dari prediksi) · ${alertLabel[s.status]}`}
+          className={cx(
+            "inline-flex min-w-[54px] flex-col gap-0.5 rounded-lg border px-2 py-1 leading-none",
+            chipTone[s.status],
+          )}
         >
-          <span className="text-caption">
-            <span className="sr-only">Ukuran </span>
-            {s.size}
-          </span>
-          <span className={cx("tabular text-small font-bold", s.status === "ok" && "text-fg")}>
-            <span className="sr-only">: </span>
-            {s.stock}
-            <span className="sr-only">
-              {" "}
-              {product.unit}, {alertLabel[s.status]}
+          <span className="inline-flex items-center gap-1 whitespace-nowrap text-caption font-medium leading-none">
+            <span aria-hidden className={cx("size-1.5 shrink-0 rounded-full", chipDot[s.status])} />
+            <span>
+              <span className="sr-only">Ukuran </span>
+              Uk. {s.size}
             </span>
+          </span>
+          <span className={cx("tabular whitespace-nowrap text-small font-bold leading-none", s.status === "ok" && "text-fg")}>
+            {s.stock} <span className="text-caption font-medium">{unit}</span>
+          </span>
+          <span className="sr-only">
+            , {alertLabel[s.status]}, minimum {s.min} {unit}
           </span>
         </li>
       ))}
@@ -63,9 +74,11 @@ function SizeChips({ product, onOpenDetail }) {
           <button
             type="button"
             onClick={() => onOpenDetail?.(product)}
-            className="rounded-sm border border-line bg-surface px-2 py-[3px] text-caption font-semibold text-brand hover:bg-brand-soft"
+            title={`Lihat semua ${ordered.length} ukuran ${product.name}`}
+            aria-label={`Lihat ${rest} ukuran lainnya untuk ${product.name}`}
+            className="inline-flex min-h-[34px] items-center rounded-lg border border-line bg-surface px-2 py-1 text-caption font-semibold text-brand transition-colors duration-150 hover:bg-brand-soft"
           >
-            +{rest}
+            +{rest} ukuran
           </button>
         </li>
       )}
@@ -192,9 +205,24 @@ export default function ProductTable({ products, search, onOpenDetail }) {
       columns: [
         { name: "name", data: "name", title: "Produk", className: "all", responsivePriority: 1 },
         { name: "level", data: "level", title: "Jenjang", responsivePriority: 4 },
-        { name: "sizes", data: "sizes", title: "Stok per ukuran", orderable: false, responsivePriority: 3, className: "dt-sizes" },
+        {
+          name: "sizes",
+          data: "sizes",
+          title: "Stok per ukuran",
+          orderable: false,
+          responsivePriority: 3,
+          className: "dt-sizes",
+          width: "300px",
+        },
         { name: "total", data: "total", title: "Total", type: "num", className: "tabular whitespace-nowrap", responsivePriority: 5 },
-        { name: "price", data: "retailMin", title: "Harga", type: "num", className: "tabular", responsivePriority: 6 },
+        {
+          name: "price",
+          data: "retailMin",
+          title: "Harga",
+          type: "num",
+          className: "tabular whitespace-nowrap",
+          responsivePriority: 6,
+        },
         { name: "status", data: "rank", title: "Status", type: "num", responsivePriority: 2 },
         {
           name: "actions",

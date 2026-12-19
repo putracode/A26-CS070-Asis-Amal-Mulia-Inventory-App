@@ -243,7 +243,13 @@ export default function AppLayout() {
   const assistantPage = pathname === "/asisten";
 
   return (
-    <div className={cx("flex min-h-screen bg-page", leaving && "app-leaving")}>
+    <div
+      className={cx(
+        "flex bg-page",
+        assistantPage ? "h-dvh overflow-hidden" : "min-h-screen",
+        leaving && "app-leaving",
+      )}
+    >
       <a
         href="#konten"
         className="sr-only z-50 rounded-md bg-brand px-3 py-2 text-body font-semibold text-fg-on-brand focus:not-sr-only focus:fixed focus:left-4 focus:top-3"
@@ -281,7 +287,7 @@ export default function AppLayout() {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
           <div className="flex h-[68px] items-center gap-2 px-4 sm:gap-3 sm:px-6">
             <button
@@ -358,11 +364,11 @@ export default function AppLayout() {
           ref={mainRef}
           tabIndex={-1}
           className={cx(
-            "flex w-full flex-1 flex-col outline-none",
-            assistantPage ? "min-h-[calc(100dvh-68px)]" : "gap-6 px-4 pb-[104px] pt-6 sm:px-6 lg:px-8",
+            "flex min-h-0 w-full flex-1 flex-col outline-none",
+            assistantPage ? "overflow-hidden" : "gap-6 px-4 pb-[104px] pt-6 sm:px-6 lg:px-8",
           )}
         >
-          <div key={pathname} className={cx("page-enter flex flex-1 flex-col", !assistantPage && "gap-6")}>
+          <div key={pathname} className={cx("page-enter flex min-h-0 flex-1 flex-col", !assistantPage && "gap-6")}>
             <Outlet />
           </div>
         </main>
