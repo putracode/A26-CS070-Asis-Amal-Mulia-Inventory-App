@@ -4,7 +4,9 @@ import toast from "react-hot-toast";
 import { ArrowDownToLine, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, LoaderCircle, RefreshCw, Search, SlidersHorizontal, TriangleAlert, Undo2, X } from "lucide-react";
 import api from "../../services/api";
 import { Badge, Card, CardHeader, PageHeader, Segmented } from "../../components/ui";
+import StockMeter from "../../components/StockMeter";
 import { cx, statusTone, td, th } from "../../lib/ui-helpers";
+import useMediaQuery from "../../lib/use-media-query";
 import {
   alertLabel,
   announceStockChange,
@@ -280,6 +282,7 @@ function ProductPicker({ groups, selected, disabled, onSelect }) {
 
 export default function StockIn() {
   const [params, setParams] = useSearchParams();
+  const isDesktop = useMediaQuery("(min-width: 768px)");
   const [rows, setRows] = useState(null);
   const [history, setHistory] = useState(null);
   const [month, setMonth] = useState(null);
@@ -357,6 +360,42 @@ export default function StockIn() {
   const skus = product?.skus ?? [];
   const errors = Object.fromEntries(skus.map((s) => [s.id, sizeError(qty[s.id] ?? "", isAdjust)]));
   const errorCount = Object.values(errors).filter(Boolean).length;
+
+  function setSizeQty(id, value) {
+    setQty((q) => ({ ...q, [id]: value }));
+    if (formError) setFormError("");
+  }
+
+  const sizeRows = skus.map((s) => {
+    const raw = qty[s.id] ?? "";
+    const err = errors[s.id];
+    const valid = raw !== "" && !err;
+    const num = valid ? Number(raw) : 0;
+    const delta = valid ? (isAdjust ? num - s.stock : num) : 0;
+    return { ...s, raw, err, valid, num, delta };
+  });
+
+  function afterInfo(s) {
+    if (s.err) return null;
+    if (isAdjust) {
+      if (s.delta !== 0) {
+        return {
+          tone: s.delta > 0 ? "brand" : "danger",
+          main: `${s.delta > 0 ? "+" : "−"}${formatNumber(Math.abs(s.delta))} ${product.unit}`,
+          sub: `menjadi ${formatNumber(s.num)} ${product.unit}`,
+        };
+      }
+      return { tone: "muted", main: s.valid ? "Sama" : "—", sub: null };
+    }
+    if (s.delta > 0) {
+      return {
+        tone: "brand",
+        main: `${formatNumber(s.stock + s.delta)} ${product.unit}`,
+        sub: `+${formatNumber(s.delta)} dari ${formatNumber(s.stock)}`,
+      };
+    }
+    return { tone: "muted", main: "—", sub: null };
+  }
 
   // In "IN" mode, delta = +entered. In "ADJUSTMENT" mode, entered is target physical stock, so delta = entered - current.
   const pendingChanges = skus
@@ -598,10 +637,10 @@ export default function StockIn() {
               <Segmented label="Jenis pencatatan stok" options={MOVEMENT_OPTIONS} value={movementType} onChange={changeMode} size="sm" />
             </CardHeader>
 
-            <div className="flex flex-1 flex-col gap-5 p-5">
+            <div className="flex min-w-0 flex-1 flex-col gap-5 p-5">
               <ProductPicker groups={groups} selected={product} disabled={!rows} onSelect={chooseProduct} />
 
-              <fieldset className="flex flex-col gap-2.5" aria-describedby={formError ? "qty-summary-error" : undefined}>
+              <fieldset className="flex min-w-0 flex-col gap-2.5" aria-describedby={formError ? "qty-summary-error" : undefined}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-col gap-0.5 text-start">
                     <legend className="text-body-sm font-medium text-fg">{isAdjust ? "Stok fisik per ukuran" : "Jumlah masuk per ukuran"}</legend>
@@ -617,21 +656,20 @@ export default function StockIn() {
 
                 {!rows ? (
                   <p className="rounded-md border border-line bg-subtle px-4 py-8 text-center text-body-sm text-fg-secondary">Memuat daftar ukuran…</p>
-                ) : (
+                ) : sizeRows.length === 0 ? (
+                  <p className="rounded-md border border-line bg-subtle px-4 py-8 text-center text-body-sm text-fg-secondary">Produk ini belum memiliki ukuran.</p>
+                ) : isDesktop ? (
                   <div className="overflow-x-auto rounded-lg border border-line">
-                    <table className="w-full min-w-[460px] border-collapse text-body-sm">
+                    <table className="w-full border-collapse text-body-sm">
                       <thead className="bg-subtle">
                         <tr>
                           <th scope="col" className={cx(th, "pl-4")}>
-                            Ukuran
-                          </th>
-                          <th scope="col" className={th}>
-                            Status
+                            Ukuran &amp; status
                           </th>
                           <th scope="col" className={th}>
                             Stok sistem
                           </th>
-                          <th scope="col" className={cx(th, "w-[136px] text-right")}>
+                          <th scope="col" className={cx(th, "w-[124px] text-right")}>
                             {isAdjust ? "Stok fisik baru" : "Jumlah masuk"}
                           </th>
                           <th scope="col" className={cx(th, "pr-4 text-right")}>
@@ -640,91 +678,62 @@ export default function StockIn() {
                         </tr>
                       </thead>
                       <tbody>
-                        {skus.map((s) => {
-                          const raw = qty[s.id] ?? "";
-                          const err = errors[s.id];
-                          const valid = raw !== "" && !err;
-                          const num = valid ? Number(raw) : 0;
-                          const delta = valid ? (isAdjust ? num - s.stock : num) : 0;
+                        {sizeRows.map((s) => {
+                          const info = afterInfo(s);
                           return (
-                            <tr key={s.id} className={cx("border-t border-line transition-colors duration-150 ease-out", err ? "bg-danger-bg-subtle" : delta > 0 ? "bg-brand-soft/60" : delta < 0 ? "bg-warning-bg/50" : "bg-surface")}>
-                              <td className={cx(td, "pl-4")}>
-                                <label htmlFor={`qty-${s.id}`} className="font-semibold text-fg">
-                                  Uk. {s.size}
-                                </label>
-                                <span className="block font-mono text-caption text-fg-secondary">{s.sku}</span>
+                            <tr key={s.id} className={cx("border-t border-line transition-colors duration-150 ease-out", s.err ? "bg-danger-bg-subtle" : s.delta > 0 ? "bg-brand-soft/60" : s.delta < 0 ? "bg-warning-bg/50" : "bg-surface")}>
+                              <td className={cx(td, "pl-4 align-top")}>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <label htmlFor={`qty-${s.id}`} className="font-semibold text-fg">
+                                    Uk. {s.size}
+                                  </label>
+                                  <Badge tone={statusTone[s.status]}>{alertLabel[s.status]}</Badge>
+                                </div>
+                                <span className="mt-0.5 block font-mono text-caption text-fg-secondary">{s.sku}</span>
                               </td>
-                              <td className={td}>
-                                <Badge tone={statusTone[s.status]}>{alertLabel[s.status]}</Badge>
+                              <td className={cx(td, "align-top")}>
+                                <StockMeter current={s.stock} min={s.min} status={s.status} unit={product.unit} className="w-[122px]" />
+                                {!isAdjust && s.restock > 0 && (
+                                  <button type="button" onClick={() => setSizeQty(s.id, String(s.restock))} className="mt-1 whitespace-nowrap text-caption font-semibold text-brand hover:underline">
+                                    Saran +{formatNumber(s.restock)}
+                                  </button>
+                                )}
                               </td>
-                              <td className={cx(td, "tabular whitespace-nowrap")}>
-                                <span className="font-medium text-fg">
-                                  {formatNumber(s.stock)} {product.unit}
-                                </span>
-                                <span className="block text-caption text-fg-secondary">
-                                  min {formatNumber(s.min)}
-                                  {!isAdjust && s.restock > 0 && (
-                                    <>
-                                      {" · "}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setQty((q) => ({ ...q, [s.id]: String(s.restock) }));
-                                          if (formError) setFormError("");
-                                        }}
-                                        className="font-semibold text-brand hover:underline"
-                                      >
-                                        saran +{formatNumber(s.restock)}
-                                      </button>
-                                    </>
-                                  )}
-                                </span>
+                              <td className={cx(td, "whitespace-nowrap text-right align-top")}>
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <input
+                                    id={`qty-${s.id}`}
+                                    name={`qty-${s.sku}`}
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={isAdjust ? "0" : "1"}
+                                    step="1"
+                                    placeholder={isAdjust ? String(s.stock) : "0"}
+                                    value={s.raw}
+                                    onChange={(e) => setSizeQty(s.id, e.target.value)}
+                                    aria-invalid={s.err ? "true" : undefined}
+                                    aria-describedby={`hasil-${s.id}`}
+                                    className={cx(
+                                      "input-number tabular min-h-[38px] w-[72px] rounded-md border bg-surface px-2 py-1.5 text-right text-body font-semibold placeholder:text-fg-placeholder",
+                                      s.err ? "border-danger text-danger" : s.delta > 0 ? "border-brand text-fg" : s.delta < 0 ? "border-warning text-fg" : "border-line text-fg",
+                                    )}
+                                  />
+                                  <span className="w-6 text-left text-small font-medium text-fg-secondary">{product.unit}</span>
+                                </div>
                               </td>
-                              <td className={cx(td, "text-right")}>
-                                <input
-                                  id={`qty-${s.id}`}
-                                  name={`qty-${s.sku}`}
-                                  type="number"
-                                  inputMode="numeric"
-                                  min={isAdjust ? "0" : "1"}
-                                  step="1"
-                                  placeholder={isAdjust ? String(s.stock) : "0"}
-                                  value={raw}
-                                  onChange={(e) => {
-                                    setQty((q) => ({ ...q, [s.id]: e.target.value }));
-                                    if (formError) setFormError("");
-                                  }}
-                                  aria-invalid={err ? "true" : undefined}
-                                  aria-describedby={`hasil-${s.id}`}
-                                  className={cx(
-                                    "tabular min-h-[38px] w-24 rounded-md border bg-surface px-2.5 py-1.5 text-right text-body font-semibold placeholder:text-fg-placeholder",
-                                    err ? "border-danger text-danger" : delta > 0 ? "border-brand text-fg" : delta < 0 ? "border-warning text-fg" : "border-line text-fg",
-                                  )}
-                                />
-                              </td>
-                              <td id={`hasil-${s.id}`} className={cx(td, "tabular whitespace-nowrap pr-4 text-right")}>
-                                {err ? (
+                              <td id={`hasil-${s.id}`} className={cx(td, "tabular whitespace-nowrap pr-4 text-right align-top")}>
+                                {s.err ? (
                                   <span className="inline-flex items-center justify-end gap-1 text-small font-medium text-danger">
                                     <TriangleAlert size={13} aria-hidden className="shrink-0" />
-                                    {err}
-                                  </span>
-                                ) : isAdjust ? (
-                                  delta !== 0 ? (
-                                    <span className={cx("font-semibold", delta > 0 ? "text-brand" : "text-danger")}>
-                                      {delta > 0 ? "+" : "−"}
-                                      {formatNumber(Math.abs(delta))} {product.unit}
-                                    </span>
-                                  ) : valid ? (
-                                    <span className="text-caption text-fg-secondary">Sama</span>
-                                  ) : (
-                                    <span className="text-fg-secondary">—</span>
-                                  )
-                                ) : delta > 0 ? (
-                                  <span className="font-semibold text-brand">
-                                    {formatNumber(s.stock + delta)} {product.unit}
+                                    {s.err}
                                   </span>
                                 ) : (
-                                  <span className="text-fg-secondary">—</span>
+                                  <>
+                                    <span className={cx("font-semibold", info.tone === "brand" ? "text-brand" : info.tone === "danger" ? "text-danger" : "text-fg-secondary")}>
+                                      {info.main}
+                                    </span>
+                                    {info.sub && <span className="block text-caption font-medium text-fg-secondary">{info.sub}</span>}
+                                  </>
                                 )}
                               </td>
                             </tr>
@@ -733,6 +742,72 @@ export default function StockIn() {
                       </tbody>
                     </table>
                   </div>
+                ) : (
+                  <ul className="flex min-w-0 flex-col gap-2.5" aria-label="Stok per ukuran">
+                    {sizeRows.map((s) => {
+                      const info = afterInfo(s);
+                      return (
+                        <li key={s.id} className={cx("min-w-0 rounded-xl border p-3.5 transition-colors duration-150 ease-out", s.err ? "border-danger/40 bg-danger-bg-subtle" : s.delta > 0 ? "border-brand/30 bg-brand-soft/50" : s.delta < 0 ? "border-warning/30 bg-warning-bg/50" : "border-line bg-surface")}>
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-body font-semibold text-fg">Uk. {s.size}</p>
+                              <p className="font-mono text-caption text-fg-secondary">{s.sku}</p>
+                            </div>
+                            <Badge tone={statusTone[s.status]}>{alertLabel[s.status]}</Badge>
+                          </div>
+                          <div className="mt-3 rounded-lg border border-line bg-surface p-3">
+                            <StockMeter current={s.stock} min={s.min} status={s.status} unit={product.unit} />
+                            {!isAdjust && s.restock > 0 && (
+                              <button type="button" onClick={() => setSizeQty(s.id, String(s.restock))} className="mt-2 text-small font-semibold text-brand hover:underline">
+                                Isi saran +{formatNumber(s.restock)} {product.unit}
+                              </button>
+                            )}
+                          </div>
+                          <div className="mt-3 flex items-end justify-between gap-3">
+                            <label htmlFor={`qty-${s.id}`} className="text-small font-medium text-fg">
+                              {isAdjust ? "Stok fisik baru" : "Jumlah masuk"}
+                            </label>
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                id={`qty-${s.id}`}
+                                name={`qty-${s.sku}`}
+                                type="number"
+                                inputMode="numeric"
+                                min={isAdjust ? "0" : "1"}
+                                step="1"
+                                placeholder={isAdjust ? String(s.stock) : "0"}
+                                value={s.raw}
+                                onChange={(e) => setSizeQty(s.id, e.target.value)}
+                                aria-invalid={s.err ? "true" : undefined}
+                                aria-describedby={`hasil-${s.id}`}
+                                className={cx(
+                                  "input-number tabular min-h-[42px] w-24 rounded-md border bg-surface px-2.5 py-1.5 text-right text-body font-semibold placeholder:text-fg-placeholder",
+                                  s.err ? "border-danger text-danger" : s.delta > 0 ? "border-brand text-fg" : s.delta < 0 ? "border-warning text-fg" : "border-line text-fg",
+                                )}
+                              />
+                              <span className="w-6 text-left text-small font-medium text-fg-secondary">{product.unit}</span>
+                            </div>
+                          </div>
+                          <p id={`hasil-${s.id}`} className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-small">
+                            {s.err ? (
+                              <>
+                                <TriangleAlert size={14} aria-hidden className="shrink-0 text-danger" />
+                                <span className="font-medium text-danger">{s.err}</span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-fg-secondary">{isAdjust ? "Selisih:" : "Sesudah:"}</span>
+                                <span className={cx("tabular font-semibold", info.tone === "brand" ? "text-brand" : info.tone === "danger" ? "text-danger" : "text-fg-secondary")}>
+                                  {info.main}
+                                </span>
+                                {info.sub && <span className="tabular text-caption text-fg-secondary">· {info.sub}</span>}
+                              </>
+                            )}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
 
                 {formError && (

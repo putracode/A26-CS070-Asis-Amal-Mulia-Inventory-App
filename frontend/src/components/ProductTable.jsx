@@ -44,6 +44,39 @@ const chipDot = {
   ok: "bg-brand-accent",
 };
 
+const chipTrack = {
+  danger: "bg-danger/15",
+  warning: "bg-warning/20",
+  ok: "bg-brand/10",
+};
+
+const chipBar = {
+  danger: "bg-danger",
+  warning: "bg-warning",
+  ok: "bg-brand",
+};
+
+const sizeStockPct = (stock, min) => {
+  const cur = Math.max(0, Number(stock) || 0);
+  const target = Math.max(1, Number(min) || 0);
+  if (cur <= 0) return 0;
+  return Math.min(100, Math.max(6, Math.round((cur / target) * 100)));
+};
+
+// HTML string for DataTables' mobile child row (built outside React).
+function sizeChipsHtml(row) {
+  const ordered = [...(row.skus ?? [])].sort((a, b) => severity[b.status] - severity[a.status]);
+  if (!ordered.length) return escapeHtml(row.sizes ?? "—");
+  const unit = escapeHtml(row.unit || "pcs");
+  const items = ordered
+    .map((s) => {
+      const title = `Ukuran ${s.size}: stok ${s.stock} ${row.unit || "pcs"} · minimum ${s.min} ${row.unit || "pcs"} · ${alertLabel[s.status]}`;
+      return `<li title="${escapeHtml(title)}" class="inline-flex flex-col gap-1 rounded-lg border px-2 py-1.5 leading-none ${chipTone[s.status]}"><span class="inline-flex items-center gap-1 whitespace-nowrap text-caption font-medium"><span class="size-1.5 shrink-0 rounded-full ${chipDot[s.status]}"></span>Uk. ${escapeHtml(s.size)}</span><span class="tabular whitespace-nowrap text-small font-bold ${s.status === "ok" ? "text-fg" : ""}">${formatNumber(s.stock)} <span class="text-caption font-medium">${unit}</span></span><span class="block h-1 w-full overflow-hidden rounded-full ${chipTrack[s.status]}"><span class="block h-full rounded-full ${chipBar[s.status]}" style="width:${sizeStockPct(s.stock, s.min)}%"></span></span></li>`;
+    })
+    .join("");
+  return `<ul class="flex flex-wrap gap-1.5" aria-label="Stok per ukuran">${items}</ul>`;
+}
+
 function SizeChips({ product, onOpenDetail }) {
   // Prioritaskan ukuran kritis/menipis di depan, tampilkan maksimal 3 agar tabel tidak melebar.
   const ordered = [...product.skus].sort((a, b) => severity[b.status] - severity[a.status]);
@@ -58,7 +91,7 @@ function SizeChips({ product, onOpenDetail }) {
           key={s.id}
           title={`Ukuran ${s.size}: stok ${s.stock} ${unit} · minimum ${s.min} ${unit} (dari prediksi) · ${alertLabel[s.status]}`}
           className={cx(
-            "inline-flex min-w-[54px] flex-col gap-0.5 rounded-lg border px-2 py-1 leading-none",
+            "inline-flex min-w-[58px] flex-col gap-1 rounded-lg border px-2 py-1.5 leading-none",
             chipTone[s.status],
           )}
         >
@@ -70,10 +103,13 @@ function SizeChips({ product, onOpenDetail }) {
             </span>
           </span>
           <span className={cx("tabular whitespace-nowrap text-small font-bold leading-none", s.status === "ok" && "text-fg")}>
-            {s.stock} <span className="text-caption font-medium">{unit}</span>
+            {formatNumber(s.stock)} <span className="text-caption font-medium">{unit}</span>
+          </span>
+          <span aria-hidden className={cx("block h-1 w-full overflow-hidden rounded-full", chipTrack[s.status])}>
+            <span className={cx("block h-full rounded-full", chipBar[s.status])} style={{ width: `${sizeStockPct(s.stock, s.min)}%` }} />
           </span>
           <span className="sr-only">
-            , {alertLabel[s.status]}, minimum {s.min} {unit}
+            , minimum {s.min} {unit}, status {alertLabel[s.status]}
           </span>
         </li>
       ))}
@@ -139,15 +175,11 @@ export default function ProductTable({ products, search, onOpenDetail }) {
   const data = useMemo(
     () =>
       products.map((p) => {
-        const unit = p.unit || "pcs";
         return {
           ...p,
           rank: severity[p.status],
           sizes: sizeText(p),
           range: skuRange(p),
-          sizeDetails: p.skus
-            .map((s) => `Uk. ${s.size}: ${s.stock} ${unit} (${alertLabel[s.status]})`)
-            .join(" · "),
           priceSummary: `${priceRange(p.retailMin, p.retailMax)} · Grosir ${priceRange(p.priceMin, p.priceMax)}`,
         };
       }),
@@ -267,16 +299,16 @@ export default function ProductTable({ products, search, onOpenDetail }) {
             const row = api.row(rowIdx).data() ?? {};
             const hidden = new Set(columns.filter((c) => c.hidden).map((c) => c.title));
             const rows = [];
-            if (hidden.has("Jenjang")) rows.push(["Jenjang", row.level]);
-            if (hidden.has("Stok per ukuran")) rows.push(["Stok per ukuran", row.sizeDetails || row.sizes]);
-            if (hidden.has("Total")) rows.push(["Total", `${formatNumber(row.total)} ${row.unit || "pcs"}`]);
-            if (hidden.has("Harga")) rows.push(["Harga", row.priceSummary]);
-            if (hidden.has("Status")) rows.push(["Status", alertLabel[row.status] ?? row.status]);
+            if (hidden.has("Jenjang")) rows.push({ label: "Jenjang", text: row.level });
+            if (hidden.has("Stok per ukuran")) rows.push({ label: "Stok per ukuran", html: sizeChipsHtml(row) });
+            if (hidden.has("Total")) rows.push({ label: "Total", text: `${formatNumber(row.total)} ${row.unit || "pcs"}` });
+            if (hidden.has("Harga")) rows.push({ label: "Harga", text: row.priceSummary });
+            if (hidden.has("Status")) rows.push({ label: "Status", text: alertLabel[row.status] ?? row.status });
             if (!rows.length) return false;
             return `<dl class="flex flex-col gap-1.5 py-1">${rows
               .map(
-                ([label, value]) =>
-                  `<div class="flex items-start gap-3"><dt class="w-24 shrink-0 text-caption font-semibold uppercase tracking-[0.04em] text-fg-secondary">${escapeHtml(label)}</dt><dd class="min-w-0 flex-1 whitespace-normal text-body-sm leading-snug text-fg">${escapeHtml(value)}</dd></div>`,
+                ({ label, text, html }) =>
+                  `<div class="flex items-start gap-3"><dt class="w-24 shrink-0 text-caption font-semibold uppercase tracking-[0.04em] text-fg-secondary">${escapeHtml(label)}</dt><dd class="min-w-0 flex-1 whitespace-normal text-body-sm leading-snug text-fg">${html ?? escapeHtml(text)}</dd></div>`,
               )
               .join("")}</dl>`;
           },

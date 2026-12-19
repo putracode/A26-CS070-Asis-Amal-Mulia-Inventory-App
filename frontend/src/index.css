@@ -240,6 +240,18 @@
     box-shadow: 0 0 0 3px rgb(217 27 24 / 0.12);
   }
 
+  /* Numeric table inputs: no spinner arrows, so values and units read cleanly. */
+  .input-number {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  .input-number::-webkit-outer-spin-button,
+  .input-number::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
   .assistant-chip {
     @apply inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-start text-small font-medium text-brand;
     transition-property: background-color, border-color, color, scale;

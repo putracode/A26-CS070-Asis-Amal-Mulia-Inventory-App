@@ -508,6 +508,12 @@ export default function Forecast() {
               </div>
 
               {plan.length > 0 && (
+                <p className="text-small text-fg-secondary">
+                  Bandingkan stok saat ini dengan stok minimum tiap ukuran. Bar warna mengikuti status stok; centang ukuran untuk memasukkannya ke draf pesanan.
+                </p>
+              )}
+
+              {plan.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter status stok">
                   {statusTabs.map((tab) => {
                     const active = statusFilter === tab.value;

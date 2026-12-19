@@ -207,49 +207,56 @@ function StockSizeMatrix({ products }) {
       {sizes.length === 0 ? (
         <p className="px-5 py-8 text-body-sm text-fg-secondary">Belum ada data ukuran untuk dipetakan.</p>
       ) : (
-        <div className="overflow-x-auto px-5 py-4">
-          <table className="w-full min-w-[420px] border-separate border-spacing-1.5 text-center text-small">
-            <thead>
-              <tr>
-                <th scope="col" className="w-20 text-left text-caption font-semibold text-fg-secondary">
-                  Jenjang
-                </th>
-                {sizes.map((sz) => (
-                  <th key={sz} scope="col" className="pb-1 text-caption font-semibold text-fg-secondary">
-                    {sz}
+        <div className="px-5 pb-4 pt-3">
+          <p className="mb-3 text-small leading-snug text-fg-secondary">
+            Total stok tiap jenjang dan ukuran. Warna sel mengikuti status terburuk.
+          </p>
+          <div className="overflow-x-auto pb-1">
+            <table className="w-full min-w-[440px] border-separate border-spacing-1.5 text-center text-small">
+              <thead>
+                <tr>
+                  <th scope="col" className="sticky left-0 z-10 w-20 bg-surface pr-2 text-left text-caption font-semibold text-fg-secondary">
+                    Jenjang
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {LEVEL_ROWS.map((row) => (
-                <tr key={row.key}>
-                  <th scope="row" className="text-left text-body-sm font-medium text-fg">
-                    {row.label}
-                  </th>
-                  {sizes.map((sz) => {
-                    const cell = cells.get(`${row.key}:${sz}`);
-                    const title = cell
-                      ? `${row.label} ukuran ${sz}: total stok ${formatNumber(cell.stock)} unit · ${cell.kritis} kritis, ${cell.menipis} menipis, ${cell.aman} aman`
-                      : `${row.label} ukuran ${sz}: tidak ada varian`;
-                    return (
-                      <td key={sz}>
-                        <span
-                          title={title}
-                          className={cx(
-                            "tabular inline-flex h-9 w-full min-w-[38px] items-center justify-center rounded-md px-1.5 font-semibold",
-                            matrixCellTone(cell),
-                          )}
-                        >
-                          {cell ? formatNumber(cell.stock) : "—"}
-                        </span>
-                      </td>
-                    );
-                  })}
+                  {sizes.map((sz) => (
+                    <th key={sz} scope="col" className="pb-1 text-caption font-semibold text-fg-secondary">
+                      {sz}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {LEVEL_ROWS.map((row) => (
+                  <tr key={row.key}>
+                    <th scope="row" className="sticky left-0 z-10 bg-surface pr-2 text-left text-body-sm font-medium text-fg">
+                      {row.label}
+                    </th>
+                    {sizes.map((sz) => {
+                      const cell = cells.get(`${row.key}:${sz}`);
+                      const title = cell
+                        ? `${row.label} ukuran ${sz}: total stok ${formatNumber(cell.stock)} unit · ${cell.kritis} kritis, ${cell.menipis} menipis, ${cell.aman} aman`
+                        : `${row.label} ukuran ${sz}: tidak ada varian`;
+                      return (
+                        <td key={sz} className="p-0">
+                          <span
+                            role="img"
+                            aria-label={title}
+                            title={title}
+                            className={cx(
+                              "tabular inline-flex h-10 w-full min-w-[44px] items-center justify-center rounded-lg px-1.5 font-semibold",
+                              matrixCellTone(cell),
+                            )}
+                          >
+                            {cell ? formatNumber(cell.stock) : "—"}
+                          </span>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-5 py-3 text-caption text-fg-secondary">
