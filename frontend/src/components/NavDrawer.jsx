@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { ChevronRight, LogOut, MessageSquare, X } from "lucide-react";
+import { ChevronRight, LogOut, X } from "lucide-react";
 import { Badge } from "./ui";
 import { navGroups } from "../data/nav";
 import api from "../services/api";
@@ -14,7 +14,7 @@ const CLOSE_MS = 200;
  * A modal <dialog>: the browser traps focus, makes the page inert, handles
  * Escape and returns focus to the menu button on close.
  */
-export default function NavDrawer({ id, open, onClose, onClosed, user, items, onAskAssistant, onSignOut }) {
+export default function NavDrawer({ id, open, onClose, onClosed, user, items, onSignOut }) {
   const ref = useRef(null);
   const [today, setToday] = useState(null);
 
@@ -108,7 +108,6 @@ export default function NavDrawer({ id, open, onClose, onClosed, user, items, on
         <nav aria-label="Menu utama" className="-mx-1 flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto overscroll-contain px-1">
           {navGroups.map((group) => {
             const groupItems = items.filter((i) => i.group === group);
-            if (group === "Analisis") groupItems.push({ assistant: true });
             if (!groupItems.length) return null;
             return (
               <section key={group} aria-labelledby={`laci-${group}`} className="flex flex-col gap-1.5">
@@ -116,52 +115,38 @@ export default function NavDrawer({ id, open, onClose, onClosed, user, items, on
                   {group}
                 </h2>
                 <ul className="flex flex-col gap-0.5">
-                  {groupItems.map((i) =>
-                    i.assistant ? (
-                      <li key="asisten">
-                        <button type="button" onClick={onAskAssistant} className={cx(item, "row-hover font-medium")}>
-                          <span aria-hidden className={cx(iconTile, "bg-subtle text-fg-secondary")}>
-                            <MessageSquare size={18} />
-                          </span>
-                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="text-body-sm font-semibold">Asisten AI</span>
-                            <span className="text-small leading-snug text-fg-secondary">Tanya stok lewat obrolan.</span>
-                          </span>
-                        </button>
-                      </li>
-                    ) : (
-                      <li key={i.to}>
-                        <NavLink
-                          to={i.to}
-                          onClick={onClose}
-                          title={i.hint}
-                          className={({ isActive }) => cx(item, isActive ? "bg-brand-soft font-bold text-brand" : "row-hover font-medium")}
-                        >
-                          {({ isActive }) => (
-                            <>
-                              <span aria-hidden className={cx(iconTile, isActive ? "bg-brand text-fg-on-brand" : "bg-subtle text-fg-secondary")}>
-                                <i.icon size={18} />
-                              </span>
-                              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <span className="truncate text-body-sm font-semibold">{i.drawerLabel ?? i.label}</span>
-                                {i.hint && (
-                                  <span className={cx("text-small leading-snug", isActive ? "text-brand-strong" : "text-fg-secondary")}>
-                                    {i.hint}
-                                  </span>
-                                )}
-                              </span>
-                              {i.badge && (
-                                <Badge tone={i.badge.tone}>
-                                  <span aria-hidden>{i.badge.text}</span>
-                                  <span className="sr-only">{i.badge.srText}</span>
-                                </Badge>
+                  {groupItems.map((i) => (
+                    <li key={i.to}>
+                      <NavLink
+                        to={i.to}
+                        onClick={onClose}
+                        title={i.hint}
+                        className={({ isActive }) => cx(item, isActive ? "bg-brand-soft font-bold text-brand" : "row-hover font-medium")}
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <span aria-hidden className={cx(iconTile, isActive ? "bg-brand text-fg-on-brand" : "bg-subtle text-fg-secondary")}>
+                              <i.icon size={18} />
+                            </span>
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <span className="truncate text-body-sm font-semibold">{i.drawerLabel ?? i.label}</span>
+                              {i.hint && (
+                                <span className={cx("text-small leading-snug", isActive ? "text-brand-strong" : "text-fg-secondary")}>
+                                  {i.hint}
+                                </span>
                               )}
-                            </>
-                          )}
-                        </NavLink>
-                      </li>
-                    ),
-                  )}
+                            </span>
+                            {i.badge && (
+                              <Badge tone={i.badge.tone}>
+                                <span aria-hidden>{i.badge.text}</span>
+                                <span className="sr-only">{i.badge.srText}</span>
+                              </Badge>
+                            )}
+                          </>
+                        )}
+                      </NavLink>
+                    </li>
+                  ))}
                 </ul>
               </section>
             );

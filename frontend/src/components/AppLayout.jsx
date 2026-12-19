@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Bell, Menu, MessageSquare, Search, Sparkles } from "lucide-react";
+import { Bell, Menu, Search } from "lucide-react";
 import AccountMenu from "./AccountMenu";
-import AiAssistant from "./AiAssistant";
 import SignOutDialog from "./SignOutDialog";
 import NavDrawer from "./NavDrawer";
 import { Badge } from "./ui";
@@ -75,12 +74,11 @@ function QuickSearch() {
   );
 }
 
-function SidebarNav({ items, collapsed, onAskAssistant }) {
+function SidebarNav({ items, collapsed }) {
   return (
     <nav aria-label="Menu utama" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
       {navGroups.map((group, groupIndex) => {
         const groupItems = items.filter((i) => i.group === group);
-        if (group === "Analisis") groupItems.push({ assistant: true });
         if (!groupItems.length) return null;
         return (
           <section key={group} aria-label={group} className="flex flex-col gap-1">
@@ -90,57 +88,40 @@ function SidebarNav({ items, collapsed, onAskAssistant }) {
               groupIndex > 0 && <span aria-hidden className="mx-auto mb-1.5 h-px w-8 bg-line" />
             )}
             <ul className="flex flex-col gap-0.5">
-              {groupItems.map((i) =>
-                i.assistant ? (
-                  <li key="asisten">
-                    <button
-                      type="button"
-                      onClick={onAskAssistant}
-                      title={collapsed ? "Asisten AI" : "Tanya stok dan penjualan lewat obrolan."}
-                      className={cx(
-                        "group flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-body font-medium text-fg-secondary transition-colors duration-150 ease-out hover:bg-subtle hover:text-fg",
+              {groupItems.map((i) => (
+                <li key={i.to}>
+                  <NavLink
+                    to={i.to}
+                    title={collapsed ? i.label : i.hint}
+                    className={({ isActive }) =>
+                      cx(
+                        "group flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2.5 text-body transition-colors duration-150 ease-out",
+                        isActive
+                          ? "bg-brand-soft font-semibold text-brand"
+                          : "font-medium text-fg-secondary hover:bg-subtle hover:text-fg",
                         collapsed && "justify-center px-0",
-                      )}
-                    >
-                      <MessageSquare size={19} aria-hidden className="shrink-0 text-fg-secondary group-hover:text-fg" />
-                      <span className={cx("min-w-0 flex-1 truncate", collapsed && "sr-only")}>Asisten AI</span>
-                    </button>
-                  </li>
-                ) : (
-                  <li key={i.to}>
-                    <NavLink
-                      to={i.to}
-                      title={collapsed ? i.label : i.hint}
-                      className={({ isActive }) =>
-                        cx(
-                          "group flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2.5 text-body transition-colors duration-150 ease-out",
-                          isActive
-                            ? "bg-brand-soft font-semibold text-brand"
-                            : "font-medium text-fg-secondary hover:bg-subtle hover:text-fg",
-                          collapsed && "justify-center px-0",
-                        )
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <i.icon
-                            size={19}
-                            aria-hidden
-                            className={cx("shrink-0", isActive ? "text-brand" : "text-fg-secondary group-hover:text-fg")}
-                          />
-                          <span className={cx("min-w-0 flex-1 truncate", collapsed && "sr-only")}>{i.label}</span>
-                          {!collapsed && i.badge && (
-                            <Badge tone={i.badge.tone} className="ml-auto rounded-full px-1.5 py-0 text-caption font-bold">
-                              <span aria-hidden>{i.badge.text}</span>
-                              <span className="sr-only">{i.badge.srText}</span>
-                            </Badge>
-                          )}
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                ),
-              )}
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <i.icon
+                          size={19}
+                          aria-hidden
+                          className={cx("shrink-0", isActive ? "text-brand" : "text-fg-secondary group-hover:text-fg")}
+                        />
+                        <span className={cx("min-w-0 flex-1 truncate", collapsed && "sr-only")}>{i.label}</span>
+                        {!collapsed && i.badge && (
+                          <Badge tone={i.badge.tone} className="ml-auto rounded-full px-1.5 py-0 text-caption font-bold">
+                            <span aria-hidden>{i.badge.text}</span>
+                            <span className="sr-only">{i.badge.srText}</span>
+                          </Badge>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
             </ul>
           </section>
         );
@@ -259,7 +240,7 @@ export default function AppLayout() {
     else mainRef.current?.focus();
   }, [pathname]);
 
-  const askAssistant = () => window.dispatchEvent(new Event("asisten:buka"));
+  const assistantPage = pathname === "/asisten";
 
   return (
     <div className={cx("flex min-h-screen bg-page", leaving && "app-leaving")}>
@@ -288,7 +269,7 @@ export default function AppLayout() {
           {!sidebarCollapsed && <span className="truncate">Amal Mulia</span>}
         </Link>
 
-        <SidebarNav items={items} collapsed={sidebarCollapsed} onAskAssistant={askAssistant} />
+        <SidebarNav items={items} collapsed={sidebarCollapsed} />
 
         <div
           className={cx(
@@ -345,15 +326,6 @@ export default function AppLayout() {
               >
                 <Search size={19} aria-hidden />
               </Link>
-              <button
-                type="button"
-                onClick={askAssistant}
-                aria-label="Buka Asisten AI"
-                title="Tanya Asisten AI"
-                className="grid size-10 place-items-center rounded-lg border border-line bg-surface text-fg-secondary transition-colors duration-150 hover:bg-subtle hover:text-fg lg:hidden"
-              >
-                <Sparkles size={19} aria-hidden />
-              </button>
               <Link
                 to="/produk?stok=menipis"
                 aria-label={
@@ -385,9 +357,12 @@ export default function AppLayout() {
           id="konten"
           ref={mainRef}
           tabIndex={-1}
-          className="flex w-full flex-1 flex-col gap-6 px-4 pb-[104px] pt-6 outline-none sm:px-6 lg:px-8"
+          className={cx(
+            "flex w-full flex-1 flex-col outline-none",
+            assistantPage ? "min-h-[calc(100dvh-68px)]" : "gap-6 px-4 pb-[104px] pt-6 sm:px-6 lg:px-8",
+          )}
         >
-          <div key={pathname} className="page-enter flex flex-col gap-6">
+          <div key={pathname} className={cx("page-enter flex flex-1 flex-col", !assistantPage && "gap-6")}>
             <Outlet />
           </div>
         </main>
@@ -403,10 +378,6 @@ export default function AppLayout() {
         }}
         user={user}
         items={items}
-        onAskAssistant={() => {
-          afterDrawer.current = askAssistant;
-          setMenuOpen(false);
-        }}
         onSignOut={() => {
           afterDrawer.current = () => setSignOutOpen(true);
           setMenuOpen(false);
@@ -414,8 +385,6 @@ export default function AppLayout() {
       />
 
       <SignOutDialog open={signOutOpen} busy={signingOut} onCancel={() => setSignOutOpen(false)} onConfirm={confirmSignOut} />
-
-      <AiAssistant key={pathname} />
     </div>
   );
 }

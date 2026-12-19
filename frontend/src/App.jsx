@@ -10,6 +10,7 @@ import StockIn from "./pages/app/StockIn";
 import Sales from "./pages/app/Sales";
 import Forecast from "./pages/app/Forecast";
 import Users from "./pages/app/Users";
+import AiAssistant from "./components/AiAssistant";
 
 export default function App() {
   return (
@@ -33,6 +34,7 @@ export default function App() {
           {/* Insight sudah digabung ke Dasbor (bagian Analisis). */}
           <Route path="/insight" element={<Navigate to="/dasbor#analisis" replace />} />
           <Route path="/prediksi" element={<Forecast />} />
+          <Route path="/asisten" element={<AiAssistant />} />
           <Route element={<RequireRole role="owner" />}>
             <Route path="/pengguna" element={<Users />} />
           </Route>

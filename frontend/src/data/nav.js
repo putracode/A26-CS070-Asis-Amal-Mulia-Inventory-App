@@ -1,4 +1,4 @@
-import { House, Package, PackagePlus, ReceiptText, TrendingUp, Users } from "lucide-react";
+import { House, Package, PackagePlus, ReceiptText, Sparkles, TrendingUp, Users } from "lucide-react";
 
 /**
  * App navigation. `label` is the desktop tab, `drawerLabel` the mobile drawer
@@ -47,6 +47,14 @@ export const appNav = [
     hint: "Hitung prediksi dan daftar restock.",
     icon: TrendingUp,
     title: "Prediksi & Restock",
+    group: "Analisis",
+  },
+  {
+    to: "/asisten",
+    label: "Asisten AI",
+    hint: "Tanya stok, penjualan, dan restock lewat chat.",
+    icon: Sparkles,
+    title: "Asisten AI",
     group: "Analisis",
   },
   {

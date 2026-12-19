@@ -14,7 +14,6 @@ import {
   Square,
   TriangleAlert,
   WifiOff,
-  X,
 } from "lucide-react";
 import api from "../services/api";
 import { alertLabel, alertTone, displayName, productBase } from "../lib/inventory";
@@ -285,27 +284,21 @@ export default function AiAssistant() {
   const user = useMemo(() => getSessionUser(), []);
   const storageKey = `amalmulia.assistant.${user?.id ?? "guest"}`;
 
-  const [open, setOpen] = useState(false);
   const [sessionId, setSessionId] = useState(() => loadStoredChat(storageKey)?.sessionId ?? makeSessionId());
   const [messages, setMessages] = useState(() => loadStoredChat(storageKey)?.messages ?? []);
   const [draft, setDraft] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [pending, setPending] = useState(false);
-  const [serviceState, setServiceState] = useState("idle");
+  const [serviceState, setServiceState] = useState("checking");
   const [announcement, setAnnouncement] = useState("");
   const [historyQuery, setHistoryQuery] = useState("");
   const [showAllHistory, setShowAllHistory] = useState(false);
-  // Icon cross-fade only after the first toggle, so nothing animates on page load.
-  const [toggled, setToggled] = useState(false);
 
-  const fabRef = useRef(null);
-  const openerRef = useRef(null);
   const inputRef = useRef(null);
   const logRef = useRef(null);
   const abortRef = useRef(null);
   const titleId = useId();
   const descId = useId();
-  const panelId = useId();
   const inputId = `${titleId}-question`;
   const errorId = `${titleId}-error`;
 
@@ -324,26 +317,21 @@ export default function AiAssistant() {
     }
   }, []);
 
-  const openPanel = useCallback(() => {
-    const active = document.activeElement;
-    if (active && active !== document.body) openerRef.current = active;
-    setOpen(true);
-    setToggled(true);
-    if (serviceState === "idle" || serviceState === "offline") {
-      checkHealth();
-    }
-  }, [serviceState, checkHealth]);
-
   useEffect(() => {
-    if (!open) return;
     inputRef.current?.focus();
-  }, [open]);
-
-  // The mobile drawer's "Asisten AI" item opens the panel through this event.
-  useEffect(() => {
-    window.addEventListener("asisten:buka", openPanel);
-    return () => window.removeEventListener("asisten:buka", openPanel);
-  }, [openPanel]);
+    let alive = true;
+    api
+      .get("/chatbot/health", { timeout: 5000 })
+      .then(({ data }) => {
+        if (alive) setServiceState(data?.data?.online ? "online" : "offline");
+      })
+      .catch(() => {
+        if (alive) setServiceState("offline");
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -354,16 +342,7 @@ export default function AiAssistant() {
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, pending, open]);
-
-  function close() {
-    setOpen(false);
-    setToggled(true);
-    const opener = openerRef.current;
-    openerRef.current = null;
-    if (opener?.isConnected) opener.focus();
-    else fabRef.current?.focus();
-  }
+  }, [messages, pending]);
 
   function copyText(text, successMessage) {
     if (!text) return;
@@ -585,24 +564,12 @@ export default function AiAssistant() {
       </div>
 
       <section
-        id={panelId}
-        role="dialog"
         aria-labelledby={titleId}
-        aria-describedby={descId}
-        aria-hidden={!open}
-        inert={!open}
-        data-open={open ? "true" : "false"}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            close();
-          }
-        }}
-        className="assistant-panel fixed inset-x-3 bottom-3 top-[76px] z-40 flex overflow-hidden rounded-2xl border border-line bg-surface text-start shadow-panel sm:inset-x-6 sm:bottom-4 lg:left-auto lg:end-6 lg:bottom-6 lg:w-[min(1040px,calc(100vw-304px))]"
+        className="flex min-h-0 w-full flex-1 overflow-hidden bg-surface text-start"
       >
         <div className="flex min-h-0 w-full flex-1">
           <div className="flex min-w-0 flex-1 flex-col bg-surface">
-            <header className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-3 sm:px-5">
+            <header className="flex h-[68px] shrink-0 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
               <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
                 <Sparkles size={17} strokeWidth={1.75} />
               </span>
@@ -619,29 +586,18 @@ export default function AiAssistant() {
                   <span className="truncate">{statusMeta.text}</span>
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
-                {messages.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={resetConversation}
-                    disabled={pending}
-                    aria-label="Mulai percakapan baru"
-                    title="Percakapan baru"
-                    className="row-hover grid size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 ease-out hover:text-fg disabled:opacity-40"
-                  >
-                    <RotateCcw size={17} strokeWidth={1.75} aria-hidden />
-                  </button>
-                )}
+              {messages.length > 0 && (
                 <button
                   type="button"
-                  onClick={close}
-                  aria-label="Tutup asisten"
-                  title="Tutup"
-                  className="row-hover grid size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 ease-out hover:text-fg"
+                  onClick={resetConversation}
+                  disabled={pending}
+                  aria-label="Mulai percakapan baru"
+                  title="Percakapan baru"
+                  className="row-hover grid size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 ease-out hover:text-fg disabled:opacity-40 lg:hidden"
                 >
-                  <X size={19} strokeWidth={1.75} aria-hidden />
+                  <RotateCcw size={17} strokeWidth={1.75} aria-hidden />
                 </button>
-              </div>
+              )}
             </header>
 
             <div
@@ -753,11 +709,7 @@ export default function AiAssistant() {
                           {!m.error && Array.isArray(m.highlights) && m.highlights.length > 0 && (
                             <div className="flex flex-col gap-1.5 pt-0.5">
                               {m.highlights.map((item) => (
-                                <HighlightCard
-                                  key={item.sku_code}
-                                  item={item}
-                                  onNavigate={() => setOpen(false)}
-                                />
+                                <HighlightCard key={item.sku_code} item={item} />
                               ))}
                             </div>
                           )}
@@ -1001,26 +953,6 @@ export default function AiAssistant() {
           </aside>
         </div>
       </section>
-
-      <button
-        ref={fabRef}
-        type="button"
-        onClick={() => {
-          if (open) return close();
-          openPanel();
-        }}
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label="Tanya asisten AI"
-        title="Tanya asisten AI"
-        className={cx(
-          "btn on-dark fab-hover fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] end-4 z-40 rounded-full border border-transparent bg-brand-strong text-fg-on-brand shadow-fab sm:bottom-8 sm:end-8",
-          "size-[52px] p-0",
-          open && "hidden",
-        )}
-      >
-        <Sparkles size={21} strokeWidth={1.75} aria-hidden className={cx(toggled && "icon-in")} />
-      </button>
     </>
   );
 }
