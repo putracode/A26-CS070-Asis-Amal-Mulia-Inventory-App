@@ -646,6 +646,41 @@
   }
 }
 
+/* Public chatbot floating panel: opens from the bottom-end trigger, closes cleanly
+   from either its header button, the FAB, or Escape. */
+.assistant-panel {
+  transform-origin: bottom right;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition-property: opacity, transform, visibility;
+  transition-duration: 150ms, 150ms, 0s;
+  transition-delay: 0s, 0s, 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+[dir="rtl"] .assistant-panel {
+  transform-origin: bottom left;
+}
+
+.assistant-panel[data-open="true"] {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: 250ms, 250ms, 0s;
+  transition-delay: 0s, 0s, 0s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-panel[data-open="false"] {
+    transform: translateY(8px) scale(0.98);
+  }
+
+  .assistant-panel[data-open="true"] {
+    transform: translateY(0) scale(1);
+  }
+}
+
 /* Leaving the app after sign-out: the page fades for 200ms before /login. */
 .app-leaving {
   opacity: 0;
