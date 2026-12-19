@@ -152,7 +152,7 @@ export default function AppLayout() {
       </a>
 
       <header className="sticky top-0 z-30">
-        <div className="flex h-[60px] items-center gap-3 border-b border-line bg-surface px-4 sm:gap-[18px] sm:px-8">
+        <div className="flex h-[60px] items-center gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur-md sm:gap-[18px] sm:px-8">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
@@ -160,23 +160,29 @@ export default function AppLayout() {
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
             aria-controls="laci-menu"
-            className="grid size-10 shrink-0 place-items-center rounded-md border border-line bg-surface text-fg lg:hidden"
+            className="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-surface text-fg transition-colors duration-150 hover:bg-subtle lg:hidden"
           >
             <Menu size={19} aria-hidden />
           </button>
-          <span className="text-title-sm font-bold tracking-[-0.019em] text-fg">Amal Mulia</span>
+          <Link to="/dasbor" className="inline-flex items-center gap-2.5 rounded-md py-1 text-title-sm font-bold tracking-[-0.019em] text-fg transition-colors hover:text-brand">
+            <span aria-hidden className="inline-flex h-6 items-center overflow-hidden rounded-sm text-[10px] font-extrabold tracking-wider">
+              <span className="bg-asis-blue px-1.5 py-0.5 text-white">ASIS</span>
+              <span className="bg-asis-red px-1.5 py-0.5 text-white">AM</span>
+            </span>
+            <span>Amal Mulia</span>
+          </Link>
           <div className="ml-auto flex items-center gap-1.5">
             <Link
               to="/produk"
               aria-label="Cari produk"
-              className="hidden size-10 place-items-center rounded-md text-fg-secondary sm:grid xl:hidden"
+              className="hidden size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 hover:bg-subtle hover:text-fg sm:grid xl:hidden"
             >
               <Search size={19} aria-hidden />
             </Link>
             <Link
               to="/produk?stok=menipis"
               aria-label={lowCount ? `Notifikasi: ${lowCount} ukuran stok menipis` : "Notifikasi: tidak ada stok menipis"}
-              className="relative grid size-10 place-items-center rounded-md text-fg-secondary"
+              className="relative grid size-10 place-items-center rounded-lg text-fg-secondary transition-colors duration-150 hover:bg-subtle hover:text-fg"
             >
               <Bell size={19} aria-hidden />
               {lowCount > 0 && (
@@ -189,8 +195,8 @@ export default function AppLayout() {
           </div>
         </div>
 
-        <nav aria-label="Menu utama" className="hidden h-[54px] items-center gap-0.5 border-b border-line bg-surface px-6 lg:flex">
-          <ul className="-mb-px flex h-full min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]">
+        <nav aria-label="Menu utama" className="hidden h-[54px] items-center gap-0.5 border-b border-line bg-surface/95 px-6 backdrop-blur-md lg:flex">
+          <ul className="-mb-px flex h-full min-w-0 flex-1 items-stretch gap-1 overflow-x-auto [scrollbar-width:none]">
             {items.map(({ to, label, icon: Icon }) => (
               <li key={to} className="flex">
                 <NavLink
@@ -198,7 +204,9 @@ export default function AppLayout() {
                   className={({ isActive }) =>
                     cx(
                       "flex items-center gap-2 whitespace-nowrap border-b-2 px-3 text-body transition-colors duration-150 ease-out",
-                      isActive ? "border-brand font-semibold text-fg" : "border-transparent font-medium text-fg-secondary",
+                      isActive
+                        ? "border-brand font-semibold text-brand"
+                        : "border-transparent font-medium text-fg-secondary hover:border-line hover:text-fg",
                     )
                   }
                 >
@@ -222,7 +230,9 @@ export default function AppLayout() {
         tabIndex={-1}
         className="flex w-full flex-1 flex-col gap-5 px-4 pb-[104px] pt-7 outline-none sm:px-8"
       >
-        <Outlet />
+        <div key={pathname} className="page-enter flex flex-col gap-5">
+          <Outlet />
+        </div>
       </main>
 
       <NavDrawer

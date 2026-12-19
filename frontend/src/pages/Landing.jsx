@@ -52,7 +52,7 @@ function WaButton({ message, children, tone = "dark", arrow, className }) {
       href={href}
       {...external(href)}
       className={cx(
-        "group inline-flex w-fit items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-colors active:scale-[0.97]",
+        "group inline-flex w-fit items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
         arrow ? "py-2.5 pl-5 pr-2.5" : "px-6 py-3",
         tone === "dark" && "bg-asis-blue text-white hover:bg-asis-blue-dark",
         tone === "light" && "bg-white text-asis-blue hover:bg-asis-blue-soft",
@@ -79,7 +79,7 @@ function OutlineLink({ href, children, className }) {
       href={href}
       {...external(href)}
       className={cx(
-        "inline-flex w-fit items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200/90 bg-white/90 px-6 py-3 text-sm text-zinc-800 transition-colors hover:border-asis-blue-line hover:bg-white",
+        "group inline-flex w-fit items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-zinc-200/90 bg-white/90 px-6 py-3 text-sm text-zinc-800 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-asis-blue-line hover:bg-white active:scale-[0.97]",
         className,
       )}
     >
@@ -139,7 +139,7 @@ function Tabs({ items, value, onChange, label, idPrefix }) {
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.id)}
             className={cx(
-              "rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200",
+              "rounded-full px-4 py-2 text-sm font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
               on ? "bg-gradient-to-r from-asis-blue-deep to-asis-blue text-white" : "text-zinc-500 hover:text-zinc-900",
             )}
           >
@@ -231,13 +231,13 @@ function Hero() {
         src="/images/ornaments/hero-stitch-ornament.webp"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute right-2 top-24 w-28 select-none opacity-65 sm:right-8 sm:top-28 sm:w-44 lg:right-16 lg:top-32 lg:w-52"
+        className="ornament-float pointer-events-none absolute right-2 top-24 w-28 select-none opacity-65 sm:right-8 sm:top-28 sm:w-44 lg:right-16 lg:top-32 lg:w-52"
       />
       <img
         src="/images/ornaments/hero-stitch-ornament.webp"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute left-10 top-52 hidden w-36 -scale-x-100 -rotate-12 select-none opacity-40 lg:block xl:left-20"
+        className="ornament-float-delayed pointer-events-none absolute left-10 top-52 hidden w-36 -scale-x-100 -rotate-12 select-none opacity-40 lg:block xl:left-20"
       />
 
       <div className="relative z-10 mx-auto max-w-5xl text-center">
@@ -258,12 +258,12 @@ function Hero() {
         </div>
       </div>
       <div className="enter enter-3 relative mx-auto mt-12 max-w-6xl md:mt-16">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-t-3xl border-x border-t border-zinc-200 bg-zinc-50 sm:aspect-[16/9] lg:aspect-[2.2/1]">
-          {/* The group stands in the lower half of a square photo, so crop from below the middle. */}
+        <div className="relative aspect-[4/3] overflow-hidden rounded-t-3xl border-x border-t border-zinc-200 bg-zinc-50 sm:aspect-[16/9] lg:aspect-[2/1]">
+          {/* The group stands from ~29% to ~85% of the square photo; keep headroom above the tallest heads. */}
           <img
             src={photoSrc(heroPhoto, 1600, 900)}
             alt={heroPhoto.alt}
-            className="absolute inset-0 size-full object-cover object-[50%_85%] sm:object-[50%_62%]"
+            className="absolute inset-0 size-full object-cover object-[50%_70%] sm:object-[50%_54%] lg:object-[50%_52%]"
             fetchPriority="high"
           />
           {/* Fade into the section below, like the template's dashboard preview. */}
@@ -318,8 +318,10 @@ function Catalog({ level, setLevel }) {
                 aria-controls="katalog-panel"
                 tabIndex={on ? 0 : -1}
                 onClick={() => setLevel(x.id)}
+                data-reveal
+                style={{ "--reveal-delay": `${i * 45}ms` }}
                 className={cx(
-                  "group flex w-[44vw] max-w-[220px] shrink-0 snap-start flex-col gap-3 rounded-2xl border bg-white p-2 text-left transition-[border-color,box-shadow] duration-200 sm:w-[200px] lg:w-auto lg:max-w-none",
+                  "group flex w-[44vw] max-w-[220px] shrink-0 snap-start flex-col gap-3 rounded-2xl border bg-white p-2 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.98] sm:w-[200px] lg:w-auto lg:max-w-none",
                   on ? "border-asis-blue shadow-sm ring-4 ring-asis-blue-soft" : "border-zinc-100 hover:shadow-sm",
                 )}
               >
@@ -405,6 +407,8 @@ function SizeGuide() {
             alt=""
             aria-hidden="true"
             loading="lazy"
+            data-reveal="spot"
+            style={{ "--reveal-delay": "140ms" }}
             className="pointer-events-none absolute -right-4 -top-12 z-10 hidden w-24 rotate-6 select-none sm:block md:-right-8 md:-top-14 md:w-28"
           />
           <div id="ukuran-panel" role="tabpanel" aria-labelledby={`ukuran-tab-${g.id}`} className="w-full overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
@@ -467,6 +471,8 @@ function Wholesale() {
         <div className="relative flex flex-col items-start gap-6 p-6 sm:p-10 lg:p-14" data-reveal>
           <div
             aria-hidden="true"
+            data-reveal="spot"
+            style={{ "--reveal-delay": "160ms" }}
             className="pointer-events-none absolute bottom-5 right-5 hidden rotate-3 select-none rounded-2xl bg-white p-2.5 shadow-lg ring-1 ring-black/5 md:block lg:bottom-7 lg:right-8"
           >
             <img
@@ -573,6 +579,8 @@ function AboutLocation() {
             alt=""
             aria-hidden="true"
             loading="lazy"
+            data-reveal="peek"
+            style={{ "--reveal-delay": "180ms" }}
             className="pointer-events-none absolute bottom-[calc(100%-4px)] right-4 z-20 w-24 select-none sm:right-6 sm:w-28 md:right-8 md:w-32"
           />
           <div className="relative size-full overflow-hidden rounded-2xl border border-zinc-200 bg-asis-blue-soft">
@@ -633,6 +641,8 @@ function Cta() {
           alt=""
           aria-hidden="true"
           loading="lazy"
+          data-reveal="spot"
+          style={{ "--reveal-delay": "140ms" }}
           className="pointer-events-none absolute -top-12 right-8 z-20 hidden w-28 -rotate-6 select-none md:block lg:right-14 lg:w-32"
         />
         <img

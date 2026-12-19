@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { ChevronRight, LogOut, Sparkles, X } from "lucide-react";
+import { ChevronRight, LogOut, MessageSquare, X } from "lucide-react";
 import { Badge } from "./ui";
 import { navGroups } from "../data/nav";
 import api from "../services/api";
@@ -80,13 +80,17 @@ export default function NavDrawer({ id, open, onClose, onClosed, user, items, on
             type="button"
             onClick={onClose}
             aria-label="Tutup menu"
-            className="grid size-[34px] shrink-0 place-items-center rounded-md bg-muted text-fg"
+            className="grid size-[34px] shrink-0 place-items-center rounded-lg bg-muted text-fg transition-colors duration-150 hover:bg-brand-soft hover:text-brand"
           >
             <X size={17} aria-hidden />
           </button>
         </div>
 
-        <Link to="/penjualan" onClick={onClose} className="on-dark flex items-center gap-3 rounded-lg bg-brand-strong p-3.5">
+        <Link
+          to="/penjualan"
+          onClick={onClose}
+          className="on-dark flex items-center gap-3 rounded-xl bg-brand-strong p-3.5 transition-colors duration-150 hover:bg-brand"
+        >
           <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
             <span className="flex items-center gap-1.5 text-small font-semibold text-brand-accent">
               <span aria-hidden className="size-[7px] rounded-full bg-brand-accent" />
@@ -115,7 +119,7 @@ export default function NavDrawer({ id, open, onClose, onClosed, user, items, on
                     i.assistant ? (
                       <li key="asisten">
                         <button type="button" onClick={onAskAssistant} className={cx(item, "row-hover font-medium")}>
-                          <Sparkles size={19} aria-hidden className="shrink-0 text-fg-secondary" />
+                          <MessageSquare size={19} aria-hidden className="shrink-0 text-fg-secondary" />
                           Asisten AI
                         </button>
                       </li>

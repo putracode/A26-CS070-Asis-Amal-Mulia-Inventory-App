@@ -47,7 +47,7 @@ function DashboardSkeleton() {
             ))}
           </div>
         </Card>
-        <div className="h-[260px] rounded-xl bg-fg/90 p-5 xl:w-[400px] xl:shrink-0">
+        <div className="h-[260px] rounded-xl bg-brand-strong/90 p-5 xl:w-[400px] xl:shrink-0">
           <div className="h-3.5 w-36 rounded bg-white/15 motion-safe:animate-pulse" />
           <div className="mt-3 h-7 w-44 rounded bg-white/20 motion-safe:animate-pulse" />
           <div className="mt-6 flex flex-col gap-3">
@@ -61,12 +61,16 @@ function DashboardSkeleton() {
   );
 }
 
-function StatCard({ label, value, delta, sub, period = "30 hari", goodWhenUp = true }) {
+function StatCard({ label, value, delta, sub, period = "30 hari", goodWhenUp = true, delay = 0 }) {
   const up = delta != null && delta >= 0;
   const good = delta == null ? true : up === goodWhenUp;
   const TrendIcon = up ? TrendingUp : TrendingDown;
   return (
-    <Card as="article" className="flex flex-col gap-2.5 p-5">
+    <Card
+      as="article"
+      style={{ "--stagger-delay": `${delay}ms` }}
+      className="stagger-item flex flex-col gap-2.5 p-5 transition-colors duration-150 hover:border-brand-accent/70"
+    >
       <div className="flex items-center gap-2">
         <h2 className="eyebrow flex-1">{label}</h2>
         <span className="text-small text-fg-secondary">{period}</span>
@@ -279,7 +283,7 @@ function ForecastRestockCard({ forecast }) {
   return (
     <section
       aria-labelledby="rencana-restock"
-      className="on-dark flex flex-col gap-4 rounded-xl bg-fg p-5 text-fg-on-brand xl:w-[400px] xl:shrink-0"
+      className="on-dark flex flex-col gap-4 rounded-xl bg-brand-strong p-5 text-fg-on-brand xl:w-[400px] xl:shrink-0"
     >
       <div className="flex flex-col gap-1">
         <p className="text-caption font-semibold uppercase tracking-[0.06em] text-brand-accent">Rekomendasi restock · 4 minggu</p>
@@ -319,7 +323,7 @@ function ForecastRestockCard({ forecast }) {
 
       <Link
         to="/prediksi"
-        className="mt-auto inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-surface px-4 py-2.5 text-body-sm font-semibold text-fg transition-colors hover:bg-brand-soft"
+        className="mt-auto inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-surface px-4 py-2.5 text-body-sm font-semibold text-brand-strong transition-[background-color,transform] duration-150 ease-out hover:bg-brand-soft active:scale-[0.97]"
       >
         Lihat detail prediksi
         <ArrowRight size={15} aria-hidden />
@@ -481,7 +485,7 @@ export default function Dashboard() {
                 if (location.hash) window.history.replaceState(null, "", "/dasbor");
               }}
               className={cx(
-                "inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-body-sm font-medium transition-colors duration-150",
+                "inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-body-sm font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
                 active ? "bg-brand text-fg-on-brand" : "text-fg-secondary hover:bg-subtle hover:text-fg",
               )}
             >
@@ -509,12 +513,14 @@ export default function Dashboard() {
             <h2 className="eyebrow -mb-1">Hari ini · 30 hari terakhir</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
+                delay={0}
                 label="Omzet"
                 value={compactRupiah(data.now.totalRevenue)}
                 delta={change(data.now.totalRevenue, data.before.totalRevenue)}
                 sub={`vs ${compactRupiah(data.before.totalRevenue)} 30 hari sebelumnya`}
               />
               <StatCard
+                delay={50}
                 label="Unit terjual"
                 value={formatUnits(data.now.totalItems)}
                 delta={change(data.now.totalItems, data.before.totalItems)}
@@ -523,12 +529,14 @@ export default function Dashboard() {
                   .join(" · ")}
               />
               <StatCard
+                delay={100}
                 label="Nota"
                 value={formatNumber(data.now.total)}
                 delta={change(data.now.total, data.before.total)}
                 sub={`${formatNumber(data.now.partnerCount)} nota dari mitra / sekolah`}
               />
               <StatCard
+                delay={150}
                 label="Perlu dipesan"
                 period="saat ini"
                 value={`${formatNumber(data.low.length)} ukuran`}
