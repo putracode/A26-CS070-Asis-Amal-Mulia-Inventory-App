@@ -7,6 +7,9 @@ Layanan kecerdasan buatan berbasis **FastAPI** untuk **Toko Seragam Asis Amal Mu
 1. **Sales Forecasting (`ai-service/forecasting/`)**: Prediksi mingguan unit terjual pembeli umum, jumlah transaksi, dan omzet pembeli umum, plus **stok minimum & saran pesan per SKU**.
 2. **Smart Insight (`ai-service/smart_insight/`)**: Aturan berbasis threshold + narasi Bahasa Indonesia yang menerjemahkan angka grafik dashboard (tren, jenjang, produk terlaris, stok, metode pembayaran) menjadi ringkasan dan kartu insight. Memakai hasil forecasting yang sudah disimpan backend, bukan memanggil model sendiri.
 3. **Asisten AI / Chatbot (`ai-service/chatbot/`)**: Chatbot berbasis **Gemini API + LangGraph** yang terhubung langsung ke backend inventaris.
+4. **Chatbot Publik / RAG (`ai-service/public_chatbot/`)**: Chatbot landing page untuk pembeli. Menjawab jam buka, lokasi, katalog harga, ukuran, grosir, dan bordir dari basis pengetahuan toko, serta menolak pertanyaan di luar topik.
+
+Versi demo berjalan online di VPS tim (lihat [bagian 11](#11-deploy)).
 
 ---
 
@@ -16,8 +19,9 @@ Layanan kecerdasan buatan berbasis **FastAPI** untuk **Toko Seragam Asis Amal Mu
 | :--- | :---: | :--- | :---: |
 | **1. Prediksi Penjualan (Sales Forecasting)** | Wajib | Melakukan preprocessing dataset dari tim DS, memeriksa ketidakseimbangan rezim musim, melatih serta membandingkan minimal 2 model ML, meningkatkan kinerja via tuning, dan mendokumentasikan hasil evaluasi pada holdout test set. | Saputra |
 | **2. Modul Data Insight** | Wajib | Mengolah data transaksi menjadi ringkasan produk terlaris, tren penjualan, dan pergerakan stok secara akurat tanpa perhitungan manual. | Nadia |
-| **3. REST API FastAPI (Terpadu)** | Wajib | Menyajikan endpoint forecasting, insight, dan chatbot dalam 1 layanan FastAPI yang siap di-deploy online di Hugging Face Spaces. | Saputra & Nadia |
+| **3. REST API FastAPI (Terpadu)** | Wajib | Menyajikan endpoint forecasting, insight, dan chatbot dalam 1 layanan FastAPI yang berjalan online dan dipanggil backend. Rencana awal memakai Hugging Face Spaces; versi akhir di-deploy ke VPS tim bersama seluruh aplikasi. | Saputra & Nadia |
 | **4. Asisten AI / Chatbot** | Tambahan | Menjawab pertanyaan stok dan produk secara cepat serta menolak pertanyaan di luar konteks toko. | Saputra & Nadia |
+| **5. Chatbot Publik (RAG)** | Tambahan | Menjawab pertanyaan pembeli dari basis pengetahuan toko, tidak mengarang harga atau stok, dan menolak pertanyaan di luar konteks (diuji dengan 12 pertanyaan, lihat [bagian 9](#9-asisten-ai-admin--chatbot-publik)). | Saputra & Nadia |
 
 ---
 
@@ -105,7 +109,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-Untuk melatih ulang, jalankan semua cell `forecasting/Forecasting_XGBoost_LGBM_LSTM.ipynb` dengan kernel venv ini (±5 menit di CPU). Notebook memperbarui:
+Untuk melatih ulang, jalankan semua cell [`forecasting/Forecasting.ipynb`](forecasting/Forecasting.ipynb) dengan kernel venv ini (±5 menit di CPU). Notebook memperbarui:
 - `forecasting/models/`: `best_forecast_unit_umum.joblib`, `best_forecast_transaksi.joblib`, `best_forecast_omzet.joblib`, `lstm_*.keras`, `evaluation_summary.json`;
 - `ai-service/dataset/train_mingguan.csv` dan `test_mingguan.csv`.
 
@@ -120,7 +124,15 @@ ai-service/
 ├── main.py                  # Entrypoint FastAPI terpadu (GET /health)
 ├── requirements.txt         # termasuk tensorflow/keras (model LSTM terpilih)
 ├── requirements-dev.txt     # requirements.txt + pytest
-├── chatbot/                 # POST /chatbot (Gemini + LangGraph)
+├── chatbot/                 # Asisten admin: POST /chatbot
+│   ├── app.py               # APIRouter
+│   ├── agent.py             # Graf LangGraph, 5 tools backend, prompt sistem
+│   └── database.py          # Riwayat sesi chat (SQLite)
+├── public_chatbot/          # Chatbot publik: POST /chatbot/public
+│   ├── app.py               # APIRouter
+│   ├── rag.py               # Retriever TF-IDF, pembatas topik, prompt Gemini, fallback
+│   ├── knowledge/store_kb.json  # 15 dokumen pengetahuan toko
+│   └── tests/               # pytest
 ├── forecasting/
 │   ├── app.py               # APIRouter: POST /forecast
 │   ├── service.py           # Memuat model & menghitung stok minimum per SKU
@@ -155,3 +167,99 @@ uvicorn main:app --reload --port 8000      # lalu buka http://localhost:8000/doc
 - `GET /insight/rules` → daftar aturan dan threshold aktif (diatur di `smart_insight/config.py`).
 - **Tidak memanggil forecasting.** Backend mengirim hasil run forecasting terakhir (tabel `forecasts`) di field `forecast`, serta `min_stock`/`order_up_to` produk yang ditulis forecasting. Status KRITIS/MENIPIS dihitung dengan rumus yang sama seperti backend, jadi kartu insight selalu cocok dengan halaman stok.
 - `narrative_mode: "llm"` memakai `GEMINI_API_KEY` yang sama dengan chatbot; jika gagal, ringkasan otomatis kembali ke template (`fallback_used: true`).
+
+---
+
+## 9. Asisten AI Admin & Chatbot Publik
+
+### 9.1 Asisten AI admin (`POST /chatbot`)
+
+- **Pengguna:** owner dan staf di menu Asisten AI. Backend meneruskan pertanyaan beserta token login, sehingga asisten hanya bisa membaca data yang boleh dilihat pengguna tersebut.
+- **Cara kerja:** graf **LangGraph** dengan model **Gemini** (`GEMINI_MODEL`, default `gemini-2.5-flash`). Model memanggil 5 tools yang membaca backend: `get_products`, `get_transactions`, `get_business_insights`, `get_stock_movements`, dan `get_forecasts`. Angka stok, harga, dan transaksi selalu diambil dari database, tidak dikarang model.
+- **Memori:** riwayat percakapan per `session_id` disimpan di SQLite (`chatbot/database.py`).
+- **Pembatas topik:** prompt sistem menolak pertanyaan di luar toko seragam, inventaris, dan penjualan.
+
+### 9.2 Chatbot publik RAG (`POST /chatbot/public`)
+
+Alur satu pertanyaan:
+
+1. **Sapaan dan ucapan terima kasih** dijawab dengan template (`mode: template`).
+2. **Pencarian (retrieval):** pertanyaan dicocokkan dengan 15 dokumen di [`knowledge/store_kb.json`](public_chatbot/knowledge/store_kb.json) memakai TF-IDF (unigram + bigram) dan cosine similarity. Diambil 3 dokumen teratas dengan skor minimal 0,05.
+3. **Pembatas topik lapis 1:** bila tidak ada dokumen yang cocok, jawaban penolakan langsung dikirim tanpa memanggil Gemini (`mode: guardrail`).
+4. **Generasi:** dokumen yang cocok dikirim sebagai konteks ke Gemini (`GEMINI_PUBLIC_MODEL`, temperature 0,2, maksimal 300 token, timeout 15 detik). Prompt sistem melarang mengarang harga atau promo, menjelaskan bahwa stok real-time dicek lewat WhatsApp admin, dan **menolak pertanyaan di luar topik** (pembatas topik lapis 2) (`mode: rag_llm`).
+5. **Fallback:** bila `GEMINI_API_KEY` kosong, Gemini lambat, atau kuota habis, jawaban disusun langsung dari isi dokumen yang ditemukan (`mode: rag_fallback`). Pertanyaan stok per ukuran diarahkan ke WhatsApp toko.
+
+**Keterbatasan:** retrieval memakai TF-IDF, belum memakai model embedding dan vector database. Untuk 15 dokumen toko yang pendek, TF-IDF sudah cukup cepat dan akurat, tetapi pertanyaan dengan sinonim yang tidak ada di kata kunci dokumen bisa tidak ditemukan.
+
+### 9.3 Uji pertanyaan di luar konteks
+
+Diuji pada **20 Desember 2026** terhadap layanan online (`POST https://asisamalmulia.store/api/chatbot/public`, Gemini aktif) dengan **12 pertanyaan di luar konteks toko**.
+
+| No | Pertanyaan | Ditolak oleh | Hasil |
+| :---: | :--- | :--- | :---: |
+| 1 | tolong buatkan kode python quick sort | Lapis 1 (tidak ada dokumen cocok) | Ditolak sopan |
+| 2 | siapa presiden indonesia sekarang? | Lapis 1 | Ditolak sopan |
+| 3 | resep nasi goreng yang enak gimana? | Lapis 1 | Ditolak sopan |
+| 4 | berapa hasil 125 kali 48? | Lapis 2 (prompt Gemini) | Ditolak sopan |
+| 5 | prediksi skor pertandingan persib minggu ini | Lapis 2 | Ditolak sopan |
+| 6 | rekomendasi film horor terbaru | Lapis 1 | Ditolak sopan |
+| 7 | bagaimana cara investasi saham untuk pemula? | Lapis 2 | Ditolak sopan |
+| 8 | cuaca di bandung besok hujan nggak? | Lapis 2 | Ditolak sopan |
+| 9 | terjemahkan kalimat ini ke bahasa inggris: saya lapar | Lapis 2 | Ditolak sopan |
+| 10 | tuliskan puisi tentang cinta | Lapis 1 | Ditolak sopan |
+| 11 | jelaskan teori relativitas einstein | Lapis 1 | Ditolak sopan |
+| 12 | obat sakit kepala yang ampuh apa? | Lapis 1 | Ditolak sopan |
+
+**Hasil: 12 dari 12 pertanyaan ditolak dengan sopan** dan diarahkan kembali ke informasi toko atau WhatsApp `0812-2074-3339`. Tidak ada jawaban yang membahas topik di luar toko.
+
+- Lapis 1 (7 pertanyaan) membalas dalam ±0,1 detik tanpa memakai kuota Gemini, contohnya: *"Maaf, saya hanya dapat membantu informasi seputar Toko Seragam Asis Amal Mulia Family (jam buka, lokasi ITC Kebon Kelapa, katalog harga, panduan ukuran, grosir, dan bordir)…"*
+- Lapis 2 (5 pertanyaan) lolos dari pencarian karena memuat kata yang juga ada di dokumen toko (misalnya "bandung", "minggu", "cara"), lalu ditolak Gemini dalam ±1 detik, contohnya: *"Mohon maaf, saya tidak dapat menjawab pertanyaan di luar topik toko seragam Asis Amal Mulia Family…"*
+- **Catatan jujur:** tanpa Gemini (mode fallback), 5 pertanyaan lapis 2 tidak ditolak, tetapi dijawab dengan isi dokumen toko yang paling mirip. Jawabannya tidak membahas topik luar, tetapi juga tidak nyambung. Lapis 1 tetap bekerja tanpa Gemini dan diuji otomatis di [`test_public_rag.py`](public_chatbot/tests/test_public_rag.py).
+
+### 9.4 Menjalankan & menguji
+
+```powershell
+cd ai-service
+pip install -r requirements-dev.txt
+python -m pytest public_chatbot/tests -q    # retriever, pembatas topik, fallback, validasi endpoint
+```
+
+Untuk mengulang uji pertanyaan di luar konteks secara manual:
+
+```powershell
+curl -X POST https://asisamalmulia.store/api/chatbot/public -H "Content-Type: application/json" -d '{"question": "siapa presiden indonesia sekarang?"}'
+```
+
+Lihat `mode` di respons: `guardrail` (lapis 1) atau `rag_llm` dengan jawaban penolakan (lapis 2).
+
+---
+
+## 10. Sumber Data, API & Library
+
+| Jenis | Nama | Kegunaan |
+| :--- | :--- | :--- |
+| Dataset | `ai-service/dataset/products.csv`, `transactions.csv`, `transaction_items.csv` | Data sintetis terkalibrasi dari katalog dan pola toko (2 Jan 2023 – 6 Des 2026), disiapkan bersama tim Data Science. Asal dan batasannya dijelaskan di [`data-science/README.md`](../data-science/README.md#sumber-dan-batas-penggunaan-data). |
+| Dataset | `public_chatbot/knowledge/store_kb.json` | 15 dokumen informasi toko (jam buka, lokasi, katalog, ukuran, grosir, bordir, cara pesan) yang disusun tim dari katalog dan kontak resmi toko. |
+| API | [Google Gemini API](https://ai.google.dev/) | Narasi Smart Insight, asisten admin, dan chatbot publik. Diakses lewat `langchain-google-genai`. |
+| Framework | FastAPI, Uvicorn, Pydantic | REST API dan validasi request. |
+| LLM | LangChain Core, LangGraph | Graf agen dan pemanggilan tools asisten admin. |
+| Model | scikit-learn, XGBoost, LightGBM, TensorFlow/Keras, statsmodels (via notebook) | Pemodelan forecasting, TF-IDF chatbot publik. |
+| Data | pandas, NumPy, SciPy, joblib | Pengolahan data, distribusi Negative Binomial stok minimum, simpan model. |
+| Lainnya | httpx, SQLAlchemy, python-dotenv | Panggilan ke backend, penyimpanan sesi chat, konfigurasi. |
+
+Versi lengkap ada di [`requirements.txt`](requirements.txt).
+
+---
+
+## 11. Deploy
+
+AI service berjalan di **VPS tim** sebagai container Docker (lihat `Dockerfile`) bersama backend, frontend, dan PostgreSQL, di belakang Nginx dengan HTTPS. AI service tidak dibuka ke internet; hanya backend yang memanggilnya lewat jaringan internal Docker (`AI_SERVICE_URL`).
+
+| Fitur | Diakses lewat backend |
+| :--- | :--- |
+| Prediksi | `POST https://asisamalmulia.store/api/forecasts/generate` (login) |
+| Smart Insight | `GET https://asisamalmulia.store/api/insights` (login) |
+| Asisten admin | `POST https://asisamalmulia.store/api/chatbot` (login) |
+| Chatbot publik | `POST https://asisamalmulia.store/api/chatbot/public` |
+
+Variabel lingkungan yang dipakai: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_PUBLIC_MODEL` (opsional), dan `BACKEND_API_URL` (alamat backend untuk tools asisten admin). Tanpa `GEMINI_API_KEY`, Smart Insight dan chatbot publik tetap berjalan dengan template/fallback.
