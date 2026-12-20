@@ -145,7 +145,7 @@ Sebelum membuat pull request, jalankan `npm run lint` dan `npm run build`, lalu 
 
 - Semua request lewat `src/services/api.js`. Access token dikirim di header `Authorization: Bearer …`.
 - Bila backend membalas `401`, Axios memperbarui access token memakai refresh token (`PUT /authentications`) lalu mengulang request. Bila gagal, sesi dihapus dan pengguna diarahkan ke login.
-- Kontrak endpoint mengikuti [`docs/api-contract.md`](../docs/api-contract.md). Bila kontrak berubah, sesuaikan halaman yang memakainya.
+- Kontrak endpoint mengikuti [`docs/api-contract.md`](../docs/api-contract.md) dan spesifikasi OpenAPI backend di [`backend/src/docs/openapi.js`](../backend/src/docs/openapi.js). Bila kontrak berubah, sesuaikan halaman yang memakainya.
 
 ---
 

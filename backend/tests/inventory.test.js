@@ -168,6 +168,16 @@ describe("Aturan stok & harga (tanpa database)", () => {
       else process.env.DS_RISK_PREDICTIONS_PATH = prev;
     }
   });
+
+  it("GET /openapi.json mendokumentasikan POST /chatbot/public sebagai endpoint publik", async () => {
+    const res = await request(app).get("/openapi.json");
+    expect(res.status).toBe(200);
+    const publicChatbotOp = res.body?.paths?.["/chatbot/public"]?.post;
+    expect(publicChatbotOp).toBeDefined();
+    expect(publicChatbotOp.security).toEqual([]);
+    expect(res.body?.components?.schemas?.PublicChatbotRequest).toBeDefined();
+    expect(res.body?.components?.schemas?.PublicChatbotHistoryItem).toBeDefined();
+  });
 });
 
 describe("Asis Amal Mulia Inventory API", () => {

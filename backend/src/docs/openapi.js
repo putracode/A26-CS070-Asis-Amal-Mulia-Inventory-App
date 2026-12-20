@@ -458,6 +458,31 @@ const openapi = {
           },
         },
       },
+      PublicChatbotHistoryItem: {
+        type: "object",
+        required: ["role", "content"],
+        properties: {
+          role: { type: "string", enum: ["user", "assistant"] },
+          content: { type: "string", minLength: 1, maxLength: 500 },
+        },
+      },
+      PublicChatbotRequest: {
+        type: "object",
+        required: ["question"],
+        properties: {
+          question: {
+            type: "string",
+            minLength: 1,
+            maxLength: 300,
+            example: "Jam buka toko hari ini sampai jam berapa?",
+          },
+          history: {
+            type: "array",
+            maxItems: 6,
+            items: ref("PublicChatbotHistoryItem"),
+          },
+        },
+      },
     },
   },
   paths: {
@@ -1176,6 +1201,35 @@ const openapi = {
           }),
           400: badRequest,
           401: unauthorized,
+          503: { $ref: "#/components/responses/ServiceUnavailable" },
+        },
+      },
+    },
+    "/chatbot/public": {
+      post: {
+        tags: ["Forecasts & Insights"],
+        summary: "Tanya chatbot publik toko (RAG tanpa login)",
+        security: [],
+        requestBody: jsonBody(ref("PublicChatbotRequest")),
+        responses: {
+          200: ok("Jawaban asisten toko berhasil diambil", {
+            type: "object",
+            properties: {
+              answer: { type: "string" },
+              sources: { type: "array", items: {} },
+              suggestions: { type: "array", items: { type: "string" } },
+              mode: { type: "string" },
+              suggestWhatsapp: { type: "boolean" },
+            },
+          }),
+          400: badRequest,
+          429: errorResponse("Terlalu banyak pertanyaan dalam beberapa menit terakhir.", {
+            code: 429,
+            status: "failed",
+            message:
+              "Terlalu banyak pertanyaan dalam beberapa menit terakhir. Coba lagi sebentar lagi atau hubungi WhatsApp 0812-2074-3339.",
+            data: null,
+          }),
           503: { $ref: "#/components/responses/ServiceUnavailable" },
         },
       },
