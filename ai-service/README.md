@@ -11,6 +11,8 @@ Layanan kecerdasan buatan berbasis **FastAPI** untuk **Toko Seragam Asis Amal Mu
 
 Versi demo berjalan online di VPS tim (lihat [bagian 11](#11-deploy)).
 
+**Berkas model terlatih:** [Google Drive – Model AI A26-CS070](https://drive.google.com/drive/folders/16Py7ImArkU1nZw3uddJhyIToUc4upGE_?usp=sharing). Rincian berkasnya ada di [bagian 6](#6-cara-menjalankan).
+
 ---
 
 ## 1. Cakupan Fitur & Hasil Kerja
@@ -112,6 +114,18 @@ uvicorn main:app --reload --port 8000
 Untuk melatih ulang, jalankan semua cell [`forecasting/Forecasting.ipynb`](forecasting/Forecasting.ipynb) dengan kernel venv ini (±5 menit di CPU). Notebook memperbarui:
 - `forecasting/models/`: `best_forecast_unit_umum.joblib`, `best_forecast_transaksi.joblib`, `best_forecast_omzet.joblib`, `lstm_*.keras`, `evaluation_summary.json`;
 - `ai-service/dataset/train_mingguan.csv` dan `test_mingguan.csv`.
+
+**Unduh model terlatih.** Salinan model ada di [Google Drive](https://drive.google.com/drive/folders/16Py7ImArkU1nZw3uddJhyIToUc4upGE_?usp=sharing). Untuk memakai model tanpa melatih ulang, letakkan berkas berikut di `ai-service/forecasting/models/`:
+
+| Berkas | Isi |
+| :--- | :--- |
+| `best_forecast_unit_umum.joblib` | Model terpilih untuk unit terjual pembeli umum |
+| `best_forecast_transaksi.joblib` | Model terpilih untuk jumlah transaksi |
+| `best_forecast_omzet.joblib` | Model terpilih untuk omzet pembeli umum |
+| `lstm_units_umum.keras`, `lstm_transactions.keras`, `lstm_revenue.keras` | Bobot LSTM yang dipanggil oleh ketiga model Ensemble di atas |
+| `evaluation_summary.json` | Hasil evaluasi dan perbandingan model |
+
+Asisten AI dan Chatbot Publik tidak memiliki berkas model karena memakai Gemini API. Smart Insight berbasis aturan sehingga juga tidak memiliki model terlatih.
 
 Endpoint `POST /forecast` tidak menyimpan data. Backend mengirim katalog dan histori mingguan pada setiap permintaan; kontraknya ada di [`docs/api-contract.md`](../docs/api-contract.md).
 
