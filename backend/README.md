@@ -31,7 +31,7 @@ Aturan status stok di [`src/utils/stock-status.js`](src/utils/stock-status.js) s
 
 ## 2. Endpoint
 
-Kontrak lengkap (request, response, dan kode error) ada di [`docs/api-contract.md`](../docs/api-contract.md) dan bisa dicoba di Swagger.
+Spesifikasi OpenAPI lengkap (skema request, response, dan kode error REST API) didefinisikan di [`src/docs/openapi.js`](src/docs/openapi.js) dan bisa dicoba di Swagger, sedangkan kontrak integrasi lintas layanan tersedia di [`docs/api-contract.md`](../docs/api-contract.md).
 
 | Grup | Endpoint | Akses |
 | --- | --- | --- |

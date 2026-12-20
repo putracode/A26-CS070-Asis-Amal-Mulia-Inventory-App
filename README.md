@@ -9,8 +9,8 @@
 
 | No | Nama Anggota | ID Peserta | Learning Path | Tanggung Jawab Utama |
 | :-: | :--- | :---: | :--- | :--- |
-| 1 | **Saputra** | `ae009b6y1631` | Next-Gen AI Engineer | Model Prediksi Stok Penjualan (Forecasting), FastAPI, Chatbot Gemini & Deploy Hugging Face |
-| 2 | **Nadia Rahya Harahap** | `ae009b6x1314` | Next-Gen AI Engineer | Smart Insight, FastAPI, Chatbot Gemini & Deploy Hugging Face |
+| 1 | **Saputra** | `ae009b6y1631` | Next-Gen AI Engineer | Model Prediksi Stok Penjualan (Forecasting), FastAPI, Chatbot Gemini & Deploy Layanan AI (VPS) |
+| 2 | **Nadia Rahya Harahap** | `ae009b6x1314` | Next-Gen AI Engineer | Smart Insight, FastAPI, Chatbot Gemini & Deploy Layanan AI (VPS) |
 | 3 | **Adam Himawan** | `ds009b6y0030` | Data Science Specialist | EDA, Visualisasi & Insight, Dasbor Streamlit |
 | 4 | **Reza Prasetiyo Syahputra** | `ds009b6y1550` | Data Science Specialist | Data Wrangling (Digitalisasi Nota), Data Dictionary & Dataset Siap Latih |
 | 5 | **Daffi Arvyn Prakasa** | `fs009b6y0399` | AI Full-Stack Developer | Frontend React, Login, Integrasi AI & Deploy |
@@ -22,10 +22,10 @@
 
 ```text
 asis-inventory-app/
-├── frontend/               # [Full-Stack] React + Vite + Tailwind CSS — Deploy Vercel
-├── backend/                # [Full-Stack] Node.js + Express REST API, PostgreSQL + Prisma, JWT + bcrypt — Deploy Railway
-├── data-science/           # [Data Science] Data Wrangling, Data Dictionary, EDA & Dasbor Streamlit
-├── ai-service/             # [Next-Gen AI] FastAPI, Forecasting, Data Insight & Chatbot Gemini — Deploy Hugging Face Spaces
+├── frontend/               # [Full-Stack] React + Vite + Tailwind CSS — Deploy VPS (Docker Compose + Nginx)
+├── backend/                # [Full-Stack] Node.js + Express REST API, PostgreSQL (pg + node-pg-migrate), Joi, JWT + bcrypt — Deploy VPS
+├── data-science/           # [Data Science] Data Wrangling, Kamus Data, EDA, Klasifikasi Risiko SKU & Dasbor
+├── ai-service/             # [Next-Gen AI] FastAPI, Forecasting, Smart Insight & Chatbot Gemini — Deploy VPS
 ├── docs/                   # [Semua] Kontrak API dan panduan menjalankan aplikasi
 ├── .gitignore              # Unified Git ignore rules (Node.js + Python + Secrets)
 └── README.md               # Dokumentasi utama proyek
