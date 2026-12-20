@@ -7,7 +7,7 @@
 | Audiens | Developer, QA, dan operator lingkungan lokal |
 | Status | Aktif |
 | Cakupan | Setup dari nol, startup, verifikasi, dan troubleshooting lokal |
-| Terakhir diperbarui | 2026-12-04 |
+| Terakhir diperbarui | 2026-12-20 |
 
 Dokumen ini menjelaskan cara menjalankan aplikasi dari repository yang baru di-clone sampai seluruh layanan aktif dan dapat diakses di browser. Dokumen ini mencakup lingkungan development dan mode mirip produksi lokal, bukan panduan deployment publik. Ada dua jalur:
 
@@ -36,12 +36,13 @@ Gunakan salah satu jalur saja. Jangan menyalakan jalur Docker dan jalur manual b
 | Layanan | Alamat | Keterangan |
 | --- | --- | --- |
 | Frontend | <http://localhost:5173> | Antarmuka aplikasi (mode development) |
- | Backend | <http://localhost:3000/health> | REST API Express |
- | Backend Swagger | <http://localhost:3000/docs> | Kontrak API backend (OpenAPI 3, anotasi super admin) |
- | AI Service | <http://localhost:8000/health> | FastAPI terpadu (forecasting dan chatbot) |
- | Swagger AI | <http://localhost:8000/docs> | Dokumentasi endpoint AI |
+| Backend | <http://localhost:3000/health> | REST API Express |
+| Backend Swagger | <http://localhost:3000/docs> | Kontrak API backend (OpenAPI 3, anotasi super admin) |
+| AI Service | <http://localhost:8000/health> | FastAPI terpadu (forecasting, smart insight, dan chatbot) |
+| Swagger AI | <http://localhost:8000/docs> | Dokumentasi endpoint AI |
 | PostgreSQL Docker | `localhost:5433` | Port host default; dapat diubah lewat `POSTGRES_PORT` |
 | PostgreSQL manual | `localhost:5432` | Port default instalasi PostgreSQL lokal |
+| Elasticsearch | `localhost:9200` | Port host default; dapat diubah lewat `ELASTICSEARCH_PORT` |
 
 ## 2. Prasyarat
 
@@ -50,7 +51,7 @@ Gunakan salah satu jalur saja. Jangan menyalakan jalur Docker dan jalur manual b
 - Git.
 - Docker Desktop (macOS/Windows) atau OrbStack/Docker Engine (Linux) dengan **Docker Compose v2**.
 - Koneksi internet untuk build pertama dan pengunduhan image.
-- Port `3000`, `5173`, `8000`, dan `5433` belum dipakai proses lain.
+- Port `3000`, `5173`, `8000`, `5433`, dan `9200` belum dipakai proses lain.
 
 Periksa instalasi:
 
@@ -123,6 +124,7 @@ Buka `.env` di root repository dan sesuaikan nilai berikut:
 | `POSTGRES_PASSWORD` | **Ya** | `asis_password` | Wajib diisi; gunakan password development yang kuat dan aman untuk URL. |
 | `POSTGRES_DB` | Tidak | `asis_inventory` | Nama database. |
 | `POSTGRES_PORT` | Tidak | `5433` | Port PostgreSQL di host; ubah jika bentrok. |
+| `ELASTICSEARCH_PORT` | Tidak | `9200` | Port Elasticsearch di host untuk pencarian stok cepat; ubah jika bentrok. |
 | `ACCESS_TOKEN_KEY` | **Ya** | `ganti_dengan_secret_access` | Secret JWT akses; ganti dengan nilai acak. |
 | `REFRESH_TOKEN_KEY` | **Ya** | `ganti_dengan_secret_refresh` | Secret JWT refresh; harus berbeda dari access token. |
 | `ACCESS_TOKEN_AGE` | Tidak | `24h` | Masa berlaku access token. |
@@ -131,6 +133,10 @@ Buka `.env` di root repository dan sesuaikan nilai berikut:
 | `GEMINI_API_KEY` | Tidak | kosong | Dibutuhkan chatbot; forecasting tetap berjalan tanpa key. |
 | `GEMINI_MODEL` | Tidak | `gemini-2.5-flash` | Model Gemini untuk chatbot. |
 | `VITE_API_URL` | Tidak | `http://localhost:3000` | URL backend yang diakses browser. |
+| `TELEGRAM_ENABLED` | Tidak | `false` | Aktifkan notifikasi stok menipis/kritis via Telegram Bot API. |
+| `TELEGRAM_BOT_TOKEN` | Tidak | kosong | Token bot Telegram dari `@BotFather` (hanya dibaca backend). |
+| `TELEGRAM_CHAT_ID` | Tidak | kosong | ID grup/chat tujuan notifikasi Telegram (hanya dibaca backend). |
+| `PUBLIC_APP_URL` | Tidak | `http://localhost:5173` | URL frontend untuk tautan di pesan notifikasi Telegram. |
 | `WATCH_POLLING` | Tidak | `false` | Set `true` jika hot reload tidak berjalan, terutama di Windows. |
 
 Contoh membuat secret acak:
@@ -181,7 +187,7 @@ curl http://localhost:8000/health
 Respons backend yang diharapkan berisi status API berjalan. Respons AI Service yang diharapkan:
 
 ```json
-{"status":"ok","service":"asis-amal-mulia-unified-ai","modules":["chatbot","forecasting"]}
+{"status":"ok","service":"asis-amal-mulia-unified-ai","modules":["chatbot","public_chatbot","forecasting","smart_insight"]}
 ```
 
 Lalu buka <http://localhost:5173> di browser.
@@ -221,9 +227,9 @@ docker compose down                        # hentikan layanan, data tetap tersim
 docker compose up -d --build -V            # build ulang dan perbarui volume node_modules
 ```
 
-Data PostgreSQL disimpan di volume `pgdata`, sedangkan sesi chatbot disimpan di volume `chatbot-data`. Keduanya tetap ada setelah `docker compose down`.
+Data PostgreSQL disimpan di volume `pgdata`, indeks pencarian Elasticsearch di volume `esdata`, dan sesi chatbot di volume `chatbot-data`. Ketiganya tetap ada setelah `docker compose down`.
 
-> **Peringatan:** `docker compose down -v` menghapus volume database dan sesi chatbot. Jangan jalankan jika data masih dibutuhkan.
+> **Peringatan:** `docker compose down -v` menghapus volume database (`pgdata`), indeks Elasticsearch (`esdata`), dan sesi chatbot (`chatbot-data`). Jangan jalankan jika data masih dibutuhkan.
 
 ### 4.7 Mode mirip produksi (opsional)
 
@@ -434,8 +440,8 @@ Jangan mencampur konfigurasi Docker dan manual. Jika berpindah jalur, hentikan l
 ### 7.1 Pemeriksaan cepat setelah aplikasi berjalan
 
 - <http://localhost:3000/health> mengembalikan respons sukses.
-- <http://localhost:8000/health> mengembalikan `modules` berisi `chatbot` dan `forecasting`.
-- <http://localhost:5173> menampilkan halaman login.
+- <http://localhost:8000/health> mengembalikan `modules` berisi `chatbot`, `public_chatbot`, `forecasting`, dan `smart_insight`.
+- <http://localhost:5173> menampilkan landing page publik dan <http://localhost:5173/login> menampilkan halaman login.
 - Login dengan akun owner berhasil.
 - Halaman produk dan transaksi dapat dibuka.
 - Menu forecasting dapat meminta prediksi saat AI service aktif.
@@ -492,7 +498,7 @@ docker compose down -v
 docker compose up --build
 ```
 
-Perintah di atas **menghapus permanen** database dan sesi chatbot lokal. Cadangkan data terlebih dahulu jika diperlukan.
+Perintah di atas **menghapus permanen** database, indeks Elasticsearch, dan sesi chatbot lokal. Cadangkan data terlebih dahulu jika diperlukan.
 
 ## 9. Ringkasan Alur dari Nol sampai Running
 

@@ -11,6 +11,11 @@ Layanan kecerdasan buatan berbasis **FastAPI** untuk **Toko Seragam Asis Amal Mu
 
 Versi demo berjalan online di VPS tim (lihat [bagian 11](#11-deploy)).
 
+### Latar Belakang Masalah & Pengguna Sasaran
+
+- **Pengguna sasaran:** pemilik toko (**Ibu Iis**) untuk menentukan prioritas jahit konveksi dan memantau kinerja penjualan, **staf/kasir** Toko Seragam Asis Amal Mulia Family untuk memeriksa stok per ukuran serta melayani transaksi harian, dan **pembeli umum** yang mengakses halaman depan aplikasi.
+- **Kondisi sebelum solusi:** pencatatan buku kasir manual umumnya hanya menulis total nota tanpa melacak saldo stok per ukuran sehingga pemeriksaan fisik satu ukuran di antara 401 varian membutuhkan sekitar 10 menit; batas stok minimum masih memakai patokan statis 5/10/15 unit tanpa mengikuti lonjakan musim tahun ajaran baru (Mei–Juli); rekap produk terlaris maupun tren penjualan harus dihitung manual; serta pertanyaan berulang pembeli (jam buka, lokasi, katalog harga, ukuran, grosir, dan bordir) dijawab satu per satu melalui WhatsApp.
+
 ---
 
 ## 1. Cakupan Fitur & Hasil Kerja
