@@ -95,7 +95,7 @@ def main() -> None:
             )
             acuan = "handoff vs ai-service, produk_dan_stok, & cek ukuran katalog privat (harga mentah tidak dipublikasikan)"
         else:
-            raw_note = "Cek foto katalog asli privat terpisah via audit_sumber.py"
+            raw_note = "Sampel ini hanya memeriksa berkas proyek. Katalog asli disimpan terpisah."
             acuan = "handoff/products.csv vs ai-service/dataset/products.csv & hasil/produk_dan_stok.csv"
 
         rows.append(

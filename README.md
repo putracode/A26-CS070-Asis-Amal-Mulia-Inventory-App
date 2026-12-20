@@ -26,7 +26,7 @@ asis-inventory-app/
 ├── backend/                # [Full-Stack] Node.js + Express REST API, PostgreSQL + Prisma, JWT + bcrypt — Deploy Railway
 ├── data-science/           # [Data Science] Data Wrangling, Data Dictionary, EDA & Dasbor Streamlit
 ├── ai-service/             # [Next-Gen AI] FastAPI, Forecasting, Data Insight & Chatbot Gemini — Deploy Hugging Face Spaces
-├── docs/                   # [Semua] API Contract, ERD Database, Data Dictionary & Panduan Pengguna
+├── docs/                   # [Semua] Kontrak API dan panduan menjalankan aplikasi
 ├── .gitignore              # Unified Git ignore rules (Node.js + Python + Secrets)
 └── README.md               # Dokumentasi utama proyek
 ```
@@ -45,7 +45,8 @@ asis-inventory-app/
 ---
 
 ## 4. Alur Kerja Kontrak API (Contract-First)
-Seluruh skema data request dan response disepakati pada dokumen [`docs/api-contract.md`](docs/api-contract.md) bersama [`docs/data-dictionary.md`](docs/data-dictionary.md) sejak Minggu 1, memungkinkan Frontend, Backend, Data Science, dan AI Service bekerja secara paralel dengan data contoh (mock) tanpa saling menunggu.
+
+[Kontrak API](docs/api-contract.md) menjelaskan pembagian tugas tim dan cara aplikasi memakai hasil Data Science. Untuk menyiapkan atau memeriksa data demo, lihat [kontrak berkas CSV dan JSON](data-science/handoff/README.md) serta [kamus data](data-science/analisis/Kamus-data.csv).
 
 ## 5. Panduan Development dengan Docker
 
