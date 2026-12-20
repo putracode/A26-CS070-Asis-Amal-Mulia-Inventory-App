@@ -4,6 +4,8 @@
 
 Pemilik perlu menentukan apa yang diproduksi dan kapan. Buku Kasir belum cukup rinci untuk menghitung kebutuhan setiap ukuran. Kami memakai data aplikasi untuk menguji alur keputusan, mencocokkan angka antarbagian sistem, dan memisahkan bukti dari buku asli.
 
+Untuk integrasi, lihat [kontrak berkas CSV dan JSON](handoff/README.md) dan [cara backend menyajikan prediksi DS](../docs/api-contract.md#prediksi-ds-di-backend).
+
 ## Mulai di sini
 
 1. **Dasbor Streamlit:** baca panduan di [`dashboard/README.md`](dashboard/README.md), lalu jalankan `streamlit run data-science/dashboard/app.py`. Aplikasi ini bisa membaca PostgreSQL langsung (`DATABASE_URL`) dengan mode cadangan otomatis beserta jam sinkronisasi terakhir saat koneksi putus, atau berjalan langsung dari CSV lokal tanpa database.
@@ -21,8 +23,25 @@ Pemilik perlu menentukan apa yang diproduksi dan kapan. Buku Kasir belum cukup r
 - **Catatan permintaan gagal ([`analisis/Permintaan.csv`](analisis/Permintaan.csv)):** templat CSV kosong tanpa nama atau identitas pembeli untuk mencatat tanggal, kode SKU, satuan, jumlah diminta, jumlah terpenuhi, dan kekurangan. Pencatatan ini dibutuhkan setelah demo agar tingkat layanan 95% di toko dapat dihitung dari permintaan nyata.
 - **Cakupan fitur tambahan:**
   - **Kelompok kecepatan laku ABC (`Cepat`, `Sedang`, `Lambat`):** sudah terpasang di `analisis/hasil/produk_dan_stok.csv`, `analisis/hasil/Dashboard.html`, dan `dashboard/app.py`. Perhitungannya dipisah per satuan pada Mei–Oktober 2026: Cepat untuk 70% penjualan pertama, Sedang untuk 70%–90%, dan Lambat untuk 10% sisanya atau belum terjual.
-  - **Model Klasifikasi Risiko Permintaan & Prioritas Jahit 4 Minggu per SKU (`analisis/model_prediksi.py`):** melengkapi prakiraan agregat AI (`88,3%` toko / `81,2%` kategori) dengan klasifikasi biner `scikit-learn` (`random_state=42`, target `prioritas_jahit_4m`: `sum(units_umum[t:t+4]) >= 2` unit) yang bebas kebocoran waktu (*zero-leakage*, diverifikasi lewat `assert` dan uji perturbasi 2025/2026). Tiga algoritma (`Logistic Regression`, `Random Forest`, `HistGradientBoosting`) dibandingkan pada Set Fitur Baseline vs *Feature Engineering* DS (kalender siklikal, jendela puncak Juli, lag musiman tahunan diperhalus, dan pangsa/ABC historis SKU khusus dari tahun latih sebelumnya). Model terpilih pada validasi 2025 adalah **Logistic Regression (`Dengan Feature Engineering DS`)** (`val_f1 = 0,6012`, ambang `0,25`) dengan performa holdout 2026 **`F1 = 0,5685`**, **`PR-AUC = 0,6210`**, **`ROC-AUC = 0,8412`** — naik **`+17,4` poin F1**, **`+23,2` poin PR-AUC**, dan **`+12,8` poin ROC-AUC** dibanding baseline tanpa fitur musiman. Untuk periode `7 Des 2026 – 3 Jan 2027`, hasilnya memetakan **4 SKU `TINGGI`** (mencakup seluruh 3 SKU `KRITIS` AI + `SKU-0398`), **18 SKU `SEDANG`**, dan **379 SKU `RENDAH`**, disimpan ke [`handoff/ds_stockout_risk_predictions.json`](handoff/ds_stockout_risk_predictions.json) untuk integrasi langsung dengan backend Express (`/insights` dan `/ds-predictions`), React (`/dasbor`), `Dashboard.html`, serta `dashboard/app.py`.
   - **Unggah berkas CSV atau Excel:** tidak dimasukkan ke paket utama. Pembaruan data dilakukan lewat koneksi PostgreSQL baca-saja (`dashboard/app.py` dan `analisis/lokal.cjs`) atau penggantian berkas CSV di `handoff/`.
+
+## Klasifikasi permintaan dan prioritas jahit
+
+[Model DS](analisis/model_prediksi.py) memperkirakan peluang total permintaan pembeli `UMUM` mencapai dua unit atau lebih per SKU dalam empat minggu (`prioritas_jahit_4m`). Setelah klasifikasi, kami memakai stok saat ini dan batas minimum dari prakiraan AI untuk menentukan [prioritas jahit](handoff/README.md#prioritas-jahit-dan-status-stok).
+
+Untuk 7 Desember 2026 sampai 3 Januari 2027, [hasil DS](handoff/ds_stockout_risk_predictions.json) mencatat 4 SKU berprioritas `TINGGI`, 18 `SEDANG`, dan 379 `RENDAH`. Empat SKU teratas mencakup tiga produk berstatus `KRITIS` dan satu produk berstatus `MENIPIS` (`SKU-0398`). Jumlah di dasbor web dapat berubah saat stok atau filter jenjang berubah.
+
+### Evaluasi model
+
+Kami membandingkan Logistic Regression, Random Forest, dan HistGradientBoosting dengan dan tanpa fitur musiman di scikit-learn (`random_state=42`). Fitur tambahan mencakup siklus mingguan, puncak Juli, permintaan tahun sebelumnya, serta pangsa penjualan dan kelompok ABC historis. Skrip menguji kebocoran data dengan mengubah data periode mendatang dan memeriksa apakah fitur sebelumnya tetap sama.
+
+Logistic Regression dengan fitur tambahan terpilih pada validasi 2025 (F1 0,6012, ambang 0,25). [Perbandingan model](analisis/bukti/ablation_feature_engineering_ds.csv) memakai data uji 2026 yang terpisah.
+
+| Metrik uji 2026 | Tanpa fitur musiman | Dengan fitur tambahan |
+| --- | ---: | ---: |
+| F1 | 0,3946 | 0,5685 |
+| PR-AUC | 0,3888 | 0,6210 |
+| ROC-AUC | 0,7132 | 0,8412 |
 
 ## Sumber dan batas penggunaan data
 
@@ -63,8 +82,8 @@ python -m venv .venv
 
 Untuk mengekspor ulang HTML dari notebook yang sudah dijalankan dan disimpan, jalankan `jupyter nbconvert --to html --no-input --output-dir hasil Analisis.ipynb`.
 
-- **Untuk AI:** gunakan `analisis/hasil/train_sku_mingguan.csv.gz` (107 minggu, 18 Des 2023 – 29 Des 2025, 42.907 baris) dan `analisis/hasil/test_sku_mingguan.csv.gz` (48 minggu, 5 Jan – 30 Nov 2026, 19.248 baris) dengan kunci gabungan `(week_start, sku_code)` dan kolom `sumber_data = 'sintetis'`. Fitur musiman dan lag mingguan tersedia di `ai-service/dataset/{train,test}_mingguan.csv` (seluruh 21 kolomnya tercatat di `analisis/Kamus-data.csv`, selisih agregat `0,0`). Jangan memakai stok saat ini sebagai fitur masa lalu.
-- **Untuk Full-Stack:** gunakan PostgreSQL lokal khusus demo dan konfigurasi `backend/.env.example`. Dari folder `backend/`, jalankan `npm ci`, `npm run migrate up`, lalu `npm run seed:ds`. Jalankan prediksi setelah impor karena nilai awal `min_stock = 1` dan `order_up_to = 2` masih bawaan. Hasil model klasifikasi risiko DS tersedia di `data-science/handoff/ds_stockout_risk_predictions.json` (dibaca backend pada `GET /insights` dan `GET /ds-predictions` lalu diperkaya dengan posisi stok PostgreSQL terkini).
+- [Data mingguan per SKU](analisis/hasil/pemisahan.csv) memakai kunci `(week_start, sku_code)` dan penanda `sumber_data = 'sintetis'`. [Data latih](analisis/hasil/train_sku_mingguan.csv.gz) mencakup 107 minggu (42.907 baris) dan [data uji](analisis/hasil/test_sku_mingguan.csv.gz) mencakup 48 minggu (19.248 baris). Agregatnya cocok dengan data mingguan di [dataset AI](../ai-service/dataset/). Jangan memakai stok saat ini sebagai fitur masa lalu.
+- Untuk demo dengan PostgreSQL lokal, ikuti [panduan impor backend](../backend/README.md#tanpa-docker). Jalankan prakiraan AI setelah impor untuk memperbarui nilai awal `min_stock = 1` dan `order_up_to = 2`. Untuk memperbarui peluang permintaan DS, jalankan `model_prediksi.py` sesuai langkah di atas.
 - **Dasbor Streamlit (`dashboard/app.py`):** lihat [`dashboard/README.md`](dashboard/README.md) untuk menjalankan di komputer lokal (`streamlit run data-science/dashboard/app.py`) atau menayangkan lewat HTTPS di Streamlit Community Cloud, lalu isi `VITE_STREAMLIT_URL` di frontend.
 - **Dasbor HTML dengan DB lokal (`analisis/lokal.cjs`):** isi `DS_LOCAL_URL` ke PostgreSQL pada `127.0.0.1` dengan akun baca-saja, jalankan `node lokal.cjs`, dan buka `http://127.0.0.1:8765/`. Jika database lokal tidak dapat dihubungi, server tetap membalas HTTP 200 dalam **mode cadangan** (salinan terakhir atau `hasil/Dashboard.html`) lengkap dengan pesan peringatan dan jam sinkronisasi terakhir. Jalankan `node uji_lokal_fallback.cjs` untuk menguji perilaku ini. Alat lokal ini tidak memakai login, jangan dibuka ke jaringan publik.
 - **Uji API (`analisis/uji_api.py`):** khusus database lokal sekali pakai dengan `DS_API` (`http://127.0.0.1:...`), `DS_TOKEN`, dan `DS_DB_SEMENTARA=YA`. Jangan menyimpan token di berkas proyek.
