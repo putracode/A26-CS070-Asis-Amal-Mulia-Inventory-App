@@ -161,6 +161,7 @@ Isi landing page dipisah dari tampilan, sehingga teks dan harga bisa diubah tanp
 
 ### Warna dan desain
 
+- Mockup antarmuka dibuat di Figma sebelum pengembangan: [Figma - Asis Amal Mulia](https://www.figma.com/design/kKBgLHNYuNKsS5dQT8vku1/Untitled?node-id=0-1).
 - Token warna aplikasi internal (`brand`, `fg`, `line`, dan lainnya) didefinisikan sebagai CSS variable di `src/index.css` dan dipetakan di `tailwind.config.js`.
 - Landing page memakai warna logo toko: `asis-blue` (`#004AAD`), `asis-red` (`#EC0C0A`), dan `asis-yellow` (`#FFDF5A`).
 - Font utama: **Geist**.
@@ -188,3 +189,10 @@ Komponen interaktif memakai elemen semantik (`button`, `nav`, `dialog`), atribut
 ```bash
 docker build --target prod --build-arg VITE_API_URL=https://api.contoh.com -t asis-frontend ./frontend
 ```
+
+Versi demo berjalan di VPS tim (Docker Compose + Nginx, HTTPS):
+
+| Halaman | Alamat |
+| --- | --- |
+| Landing page | <https://asisamalmulia.store> |
+| Login aplikasi | <https://asisamalmulia.store/login> |
