@@ -163,3 +163,75 @@ docker compose -f compose.prod.yaml up --build
 ```
 
 Frontend mode ini tersedia di http://localhost:8080. Mode prod menggunakan volume terpisah dan `VITE_API_URL` ditentukan saat build. Hentikan dengan `docker compose -f compose.prod.yaml down`. Konfigurasi ini belum merupakan panduan deployment publik yang aman.
+
+---
+
+## 6. Akses Deployment Demo
+
+Deployment demo berjalan di satu domain HTTPS dengan Nginx sebagai reverse proxy: frontend dilayani dari `/`, sedangkan backend dari `/api/`. Pencarian produk memakai PostgreSQL (tanpa Elasticsearch), AI service berjalan di jaringan internal Docker, dan integrasi Gemini serta notifikasi Telegram aktif pada instance demo.
+
+### 6.1 Alamat Layanan
+
+| Layanan | URL |
+| --- | --- |
+| Landing page | https://asisamalmulia.store |
+| Login admin | https://asisamalmulia.store/login |
+| API base URL | https://asisamalmulia.store/api |
+| Health check API | https://asisamalmulia.store/api/health |
+| Swagger UI | https://asisamalmulia.store/api/docs/ |
+| OpenAPI JSON | https://asisamalmulia.store/openapi.json |
+
+Gunakan trailing slash pada alamat Swagger UI (`/api/docs/`).
+
+### 6.2 Akun Uji
+
+| Peran | Email |
+| --- | --- |
+| Owner (super admin) | `admin@asisamalmulia.com` |
+
+Password akun uji diberikan terpisah melalui kanal pengujian dan tidak ditulis di repositori.
+
+### 6.3 Swagger dan Autentikasi API
+
+1. Buka Swagger UI di https://asisamalmulia.store/api/docs/.
+2. Jalankan `POST /authentications` dengan body:
+   ```json
+   {
+     "email": "admin@asisamalmulia.com",
+     "password": "<password akun uji>"
+   }
+   ```
+3. Salin nilai `data.accessToken`.
+4. Klik **Authorize** di Swagger UI, masukkan access token, lalu klik **Authorize**.
+5. Endpoint ber-token dapat diuji melalui tombol **Try it out**.
+
+Contoh pengambilan token lewat terminal:
+
+```bash
+TOKEN=$(curl -s -X POST https://asisamalmulia.store/api/authentications \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@asisamalmulia.com","password":"<password akun uji>"}' \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["data"]["accessToken"])')
+
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://asisamalmulia.store/api/products?limit=5"
+```
+
+### 6.4 Endpoint Utama
+
+Base URL: `https://asisamalmulia.store/api`
+
+| Kelompok | Endpoint | Keterangan |
+| --- | --- | --- |
+| Health | `GET /health` | Publik |
+| Autentikasi | `POST /authentications`, `PUT /authentications`, `DELETE /authentications` | Login, refresh token, logout |
+| Pengguna | `GET /users/me`, `GET/POST /users`, `PUT/DELETE /users/{id}` | Pengelolaan akun khusus owner |
+| Produk | `GET/POST /products`, `GET /products/search`, `GET /products/low-stock`, `GET/PUT/DELETE /products/{id}` | Katalog, pencarian, stok menipis; hapus produk khusus owner |
+| Stok | `GET/POST /stock-movements` | Riwayat dan pencatatan pergerakan stok |
+| Penjualan | `GET/POST /transactions`, `GET /transactions/{id}` | Riwayat dan pencatatan transaksi |
+| Prediksi | `GET /forecasts`, `GET /forecasts/latest`, `POST /forecasts/generate`, dan alias `/predictions/*` | Forecasting dan rekomendasi restock |
+| Insight | `GET /insights`, `GET /ds-predictions` | Insight bisnis dan prediksi risiko Data Science |
+| AI | `GET /chatbot/health`, `POST /chatbot`, `POST /chatbot/public` | Asisten AI internal dan chatbot publik |
+| Telegram | `GET /notifications/telegram/status`, `PUT /notifications/telegram/alerts`, `POST /notifications/telegram/test`, `POST /notifications/telegram/low-stock` | Khusus owner |
+
+Kontrak lengkap tersedia di Swagger UI dan https://asisamalmulia.store/openapi.json.
